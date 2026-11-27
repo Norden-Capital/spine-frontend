@@ -37,6 +37,7 @@ import { daysBetween } from "@/lib/repeat-schedule";
 import { formatMoney } from "@/lib/transactions-types";
 import { SpLinkButton } from "@/components/transactions/sp-link";
 import { ConfirmSheet } from "@/components/admin/confirm-sheet";
+import { QuickSites } from "@/components/transactions/quick-sites";
 
 const MONEY_ICON = <span className="text-[1rem] font-medium text-(--sp-text-muted)">$</span>;
 const GlobeIcon = CATEGORY_ICON_MAP.globe;
@@ -251,6 +252,7 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
               maxLength={255}
             />
           </SpField>
+          <QuickSites value={website} onPick={setWebsite} surface="panel" />
           <SpField label="Category" htmlFor="b-cat" hint="Recharges are saved as expenses in this category.">
             <SpSelect
               id="b-cat"

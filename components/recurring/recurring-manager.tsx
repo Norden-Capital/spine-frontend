@@ -40,6 +40,7 @@ import { RepeatRow } from "./repeat-row";
 import { RepeatHistory } from "./repeat-history";
 import { RepeatSheet, type RepeatView } from "./repeat-sheet";
 import { SkipOccurrence } from "./skip-occurrence";
+import { QuickSites } from "@/components/transactions/quick-sites";
 
 const MAX_DESCRIPTION = 200;
 /** Same limit as parseAmountInput: up to 10 whole digits. */
@@ -419,6 +420,7 @@ function RecurringForm({
           aria-invalid={fieldError?.field === "website" || undefined}
         />
       </SpField>
+      <QuickSites value={website} onPick={setWebsite} surface="panel" />
 
       <FrequencyPicker
         unit={unit}

@@ -14,6 +14,7 @@ import { useDates } from "@/components/prefs/prefs-provider";
 import { cn } from "@/lib/utils";
 import { ProofPicker, proofFromRef, type ProofItem } from "./proof-picker";
 import { SpLinkButton } from "./sp-link";
+import { QuickSites } from "@/components/transactions/quick-sites";
 
 const MAX_DESCRIPTION = 200;
 /** Same limit as parseAmountInput: up to 10 whole digits. */
@@ -342,6 +343,7 @@ function TransactionFormBody({
           aria-invalid={Boolean(websiteError) || undefined}
         />
       </SpField>
+      {!wallet && <QuickSites value={website} onPick={setWebsite} />}
 
       <div className="space-y-[8px]">
         <CategoryPicker
