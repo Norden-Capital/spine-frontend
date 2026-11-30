@@ -80,6 +80,7 @@ import { REFRESH_DOCK_MOCKS } from "./refresh-dock-mocks";
 import { BUDGET_HISTORY_MOCKS } from "./budget-history-mocks";
 import { LOGO_MOCKS } from "./logo-mocks";
 import { QUICK_SITES_MOCKS } from "./quick-sites-mocks";
+import { PROOF_LOADING_MOCKS } from "./proof-loading-mocks";
 
 // Full-page mocks of the redesigned pages (dev only). Fake data.
 // Each mock is the page content; the [mock] route wraps it in a themed frame.
@@ -2259,6 +2260,7 @@ const MOCKS: Record<string, () => ReactNode> = {
   ...BUDGET_HISTORY_MOCKS,
   ...LOGO_MOCKS,
   ...QUICK_SITES_MOCKS,
+  ...PROOF_LOADING_MOCKS,
   home: () => <HomeMock />,
   "date-fields": () => <DateFieldsMock />,
   "date-sheet": () => <DateSheetMock />,

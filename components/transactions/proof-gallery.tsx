@@ -4,6 +4,7 @@ import { useState } from "react";
 import { IconChevronRight, IconClose, IconFile } from "@/components/spine-ui";
 import { formatSize, type FileRef } from "@/lib/transactions-types";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { LoadingImage } from "./loading-image";
 
 const fileUrl = (f: FileRef) => `/api/files/${encodeURIComponent(f.id)}`;
 const isImage = (f: FileRef) => f.contentType.startsWith("image/");
@@ -38,10 +39,9 @@ export function ProofGallery({ files }: { files: FileRef[] }) {
               aria-label={label(f)}
               className="flex min-h-[64px] w-full items-center gap-[12px] py-[8px] pr-[10px] pl-[8px] text-left outline-none transition hover:bg-(--sp-soft-hover) focus-visible:ring-3 focus-visible:ring-(--sp-ring) focus-visible:ring-inset active:bg-(--sp-soft-hover) motion-reduce:transition-none"
             >
-              <span className="flex size-[48px] shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-(--sp-panel) text-(--sp-text-muted) [&_svg]:size-[22px]">
+              <span className="relative flex size-[48px] shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-(--sp-panel) text-(--sp-text-muted) [&_svg]:size-[22px]">
                 {isImage(f) ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- private file behind the session
-                  <img src={fileUrl(f)} alt="" className="size-full object-cover" />
+                  <LoadingImage src={fileUrl(f)} alt="" className="size-full object-cover" />
                 ) : (
                   <IconFile />
                 )}
@@ -79,9 +79,15 @@ export function ProofGallery({ files }: { files: FileRef[] }) {
           </div>
           {open && (
             // Pinch-zoom works on the phone (touch-action: pinch-zoom on the image).
-            <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto">
-              {/* eslint-disable-next-line @next/next/no-img-element -- private file behind the session */}
-              <img src={fileUrl(open)} alt={open.name} className="max-h-full max-w-full touch-pinch-zoom object-contain" />
+            <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-auto">
+              <LoadingImage
+                key={open.id}
+                src={fileUrl(open)}
+                alt={open.name}
+                className="max-h-full max-w-full touch-pinch-zoom object-contain"
+                // Big photo: only a turning ring in the middle while it comes in.
+                loader="spinner"
+              />
             </div>
           )}
         </DialogContent>
