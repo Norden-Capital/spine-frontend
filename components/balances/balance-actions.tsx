@@ -7,7 +7,7 @@ import { AddPill, AmountField, BottomSheet, DateField, IconEdit, IconReceipt, Sp
 import { api, ApiError, errorMessage, fieldErrorText } from "@/lib/api";
 import { useDates } from "@/components/prefs/prefs-provider";
 import { ProofPicker, type ProofItem } from "@/components/transactions/proof-picker";
-import { aboutDay, balanceApiPath, guessEmptyDate, type Balance } from "@/lib/balances-types";
+import { aboutDay, balanceApiPath, cutPlans, guessEmptyDate, type Balance } from "@/lib/balances-types";
 import { formatMoney } from "@/lib/transactions-types";
 import { BulkIcon } from "./balance-parts";
 
@@ -36,7 +36,7 @@ export function RechargeButton({ b, today, categoryText }: { b: Balance; today: 
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState(() => {
-    const cut = Number(b.cut);
+    const cut = Number(b.biggestCut);
     const start = Number(b.startAmount);
     return String(start > 0 ? start : cut > 0 ? cut : 10);
   });
@@ -159,7 +159,7 @@ export function FixButton({ b, today }: { b: Balance; today: string }) {
   const [error, setError] = useState<string | null>(null);
 
   const value = money(amount, true);
-  const empty = value !== null ? guessEmptyDate(Number(value), Number(b.cut), b.nextCut, b.unit, b.every, today) : null;
+  const empty = value !== null ? guessEmptyDate(Number(value), cutPlans(b.cuts), today) : null;
 
   async function save() {
     if (value === null || pending) return;

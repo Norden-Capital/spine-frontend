@@ -76,7 +76,7 @@ export function BalanceTrashList({ items, dates }: { items: Balance[] | null; da
                       subtitle={
                         <span className="inline-flex max-w-full items-center gap-[5px] align-middle">
                           <span className="shrink-0">
-                            {frequencyLabel(b.unit, b.every)}
+                            {b.cuts.length > 1 ? `${b.cuts.length} cuts` : b.cuts[0] ? frequencyLabel(b.cuts[0].unit, b.cuts[0].every) : ""}
                             {b.deletedAt ? ` · deleted ${formatDay(b.deletedAt.slice(0, 10), dates)}` : ""}
                             {by ? " ·" : ""}
                           </span>

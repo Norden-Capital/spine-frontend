@@ -90,7 +90,7 @@ export default async function BalancesPage() {
         ))}
       </section>
       <p className="px-[4px] text-[0.6875rem] leading-snug text-(--sp-text-muted)">
-        Guessed from the cut and how often. Most urgent first.
+        Guessed from all the cuts. Most urgent first.
       </p>
     </div>
   );

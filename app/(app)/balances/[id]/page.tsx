@@ -28,6 +28,7 @@ import {
   heroStatus,
   inWords,
   type Balance,
+  type BalanceCut,
   type BalanceHistoryItem,
 } from "@/lib/balances-types";
 import { shortDay } from "@/lib/repeat-schedule";
@@ -94,6 +95,10 @@ export default async function BalancePage({ params }: { params: Promise<{ id: st
         : days === 0
           ? "Today"
           : `${aboutDay(b.emptyDate, fmt)} · in ${inWords(days)}`;
+  // 1 cut: the page stays as before (3 tiles, "How often" in Details). 2+: 2 tiles and "The cuts".
+  const many = b.cuts.length > 1;
+  const only = b.cuts[0];
+  const nextDay = shortDay(b.nextCut, { ...fmt, weekday: true });
 
   return (
     <div className="flex flex-col gap-[16px]" data-testid="balance-page" data-urgency={b.urgency}>
@@ -135,24 +140,58 @@ export default async function BalancePage({ params }: { params: Promise<{ id: st
       </section>
 
       <StatTiles
-        items={[
-          { icon: <IconCalendar />, tone: "violet", value: formatMoney(b.perMonth), label: "A month" },
-          { icon: <IconReceipt />, tone: "sun", value: formatMoney(b.cut), label: `Each cut · ${frequencyShort(b.unit, b.every)}` },
-          {
-            icon: <IconClock />,
-            tone: "ink",
-            value: shortDay(b.nextCut, { dateFormat: dates.dateFormat }),
-            label: `Next cut · ${shortDay(b.nextCut, { ...fmt, weekday: true }).split(" ")[0]}`,
-          },
-        ]}
+        items={
+          many || !only
+            ? [
+                { icon: <IconCalendar />, tone: "violet", value: formatMoney(b.perMonth), label: `A month · ${b.cuts.length} cuts` },
+                { icon: <IconClock />, tone: "ink", value: formatMoney(b.nextCutAmount), label: `Next cut · ${nextDay}` },
+              ]
+            : [
+                { icon: <IconCalendar />, tone: "violet", value: formatMoney(b.perMonth), label: "A month" },
+                { icon: <IconReceipt />, tone: "sun", value: formatMoney(only.amount), label: `Each cut · ${frequencyShort(only.unit, only.every)}` },
+                {
+                  icon: <IconClock />,
+                  tone: "ink",
+                  value: shortDay(b.nextCut, { dateFormat: dates.dateFormat }),
+                  label: `Next cut · ${nextDay.split(" ")[0]}`,
+                },
+              ]
+        }
       />
 
       {canEdit ? <FixButton b={b} today={today} /> : null}
 
+      {many && (
+        <SpPanel title="The cuts" aside={<span className="text-[0.625rem] text-(--sp-text-faint)">Soonest first</span>}>
+          <ul className="space-y-[14px]" data-testid="balance-cuts">
+            {b.cuts.map((c, i) => (
+              <li key={c.id} className="flex items-start gap-[12px]">
+                <span className="flex size-[33px] shrink-0 items-center justify-center rounded-full bg-(--sp-soft) text-(--sp-text) [&_svg]:size-[15px]">
+                  <IconReceipt aria-hidden />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[0.8125rem] leading-snug font-medium text-(--sp-text)">{cutName(c, i)}</p>
+                  <p className="mt-[2px] text-[0.6875rem] leading-snug text-(--sp-text-muted)">
+                    {frequencyLabel(c.unit, c.every)} · next {shortDay(c.nextCut, { ...fmt, weekday: true })}
+                  </p>
+                </div>
+                <p className="shrink-0 text-[0.8125rem] leading-snug font-semibold text-(--sp-text) tabular-nums">
+                  −{formatMoney(c.amount)}
+                </p>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-[14px] flex items-center justify-between border-t border-(--sp-divider) pt-[12px] text-[0.8125rem] leading-snug">
+            <span className="text-(--sp-text-muted)">Total a month</span>
+            <span className="font-semibold text-(--sp-text) tabular-nums">{formatMoney(b.perMonth)}</span>
+          </div>
+        </SpPanel>
+      )}
+
       <InfoList
         title="Details"
         rows={[
-          { label: "How often", value: frequencyLabel(b.unit, b.every) },
+          ...(!many && only ? [{ label: "How often", value: frequencyLabel(only.unit, only.every) }] : []),
           {
             label: "Low limit",
             value: b.lowLimit
@@ -183,6 +222,20 @@ export default async function BalancePage({ params }: { params: Promise<{ id: st
   );
 }
 
+/** The cut's label, or "Cut N" (N in the soonest-first order, like the edit form). */
+const cutName = (c: BalanceCut, i: number) => c.label?.trim() || `Cut ${i + 1}`;
+
+/**
+ * The cut a CUTS line is about: by the label or id the backend sends, else the one
+ * cut with that amount (only when no other cut has the same amount).
+ */
+function cutOf(b: Balance, h: BalanceHistoryItem): BalanceCut | null {
+  if (h.cutId) return b.cuts.find((c) => c.id === h.cutId) ?? null;
+  if (h.each == null) return b.cuts.length === 1 ? b.cuts[0] : null;
+  const same = b.cuts.filter((c) => Number(c.amount) === Number(h.each));
+  return same.length === 1 ? same[0] : null;
+}
+
 /** The backend's history (newest first) as timeline entries. */
 function historyEntries(b: Balance, items: BalanceHistoryItem[], category: string, dates: DateSettings): TimelineEntry[] {
   const day = (d: string | null) => (d ? formatDay(d, dates) : "");
@@ -194,11 +247,13 @@ function historyEntries(b: Balance, items: BalanceHistoryItem[], category: strin
       case "CUTS": {
         const n = h.count ?? 0;
         const range = h.from && h.to && h.from !== h.to ? `${day(h.from)} – ${day(h.to)}` : day(h.to ?? h.date);
+        const cut = cutOf(b, h);
+        const label = h.label?.trim() || cut?.label?.trim() || "";
         return {
           id,
           current,
-          title: `${n} ${n === 1 ? "cut" : "cuts"} (guessed)`,
-          meta: `${range} · −${formatMoney(h.each ?? b.cut)} each`,
+          title: label ? `${n === 1 ? "Cut" : `${n} cuts`} (guessed): ${label}` : `${n} ${n === 1 ? "cut" : "cuts"} (guessed)`,
+          meta: `${range} · −${formatMoney(h.each ?? cut?.amount ?? b.nextCutAmount)} each`,
           changes: h.total ? [`−${formatMoney(h.total)} in total`] : undefined,
         };
       }

@@ -6,6 +6,8 @@ import {
   AmountField,
   DateField,
   FilterChip,
+  IconAdd,
+  IconButton,
   IconDelete,
   IconReceipt,
   Segmented,
@@ -30,12 +32,14 @@ import {
   FREQUENCY_PRESETS,
   guessEmptyDate,
   inWords,
+  MAX_CUTS,
   monthlyCost,
   type Balance,
+  type BalanceCut,
   type BalanceUnit,
   type BalanceInput,
 } from "@/lib/balances-types";
-import { daysBetween } from "@/lib/repeat-schedule";
+import { daysBetween, shortDay } from "@/lib/repeat-schedule";
 import { formatMoney } from "@/lib/transactions-types";
 import { SpLinkButton } from "@/components/transactions/sp-link";
 import { ConfirmSheet } from "@/components/admin/confirm-sheet";
@@ -79,6 +83,61 @@ const UNIT_WORD: Record<BalanceUnit, [string, string]> = {
   MONTH: ["month", "months"],
   YEAR: ["year", "years"],
 };
+
+/** One cut in the form. `id` = a saved cut (its series is kept on save). */
+type CutState = {
+  key: number;
+  id?: string;
+  label: string;
+  amount: string;
+  kind: BalanceUnit;
+  count: number;
+  countText: string;
+  custom: boolean;
+  nextCut: string | null;
+  /** The user picked the day (else it follows "How often"). */
+  nextTouched: boolean;
+};
+
+let cutKey = 0;
+
+function savedCut(c: BalanceCut): CutState {
+  return {
+    key: ++cutKey,
+    id: c.id,
+    label: c.label ?? "",
+    amount: Number(c.amount).toFixed(2),
+    kind: c.unit,
+    count: c.every,
+    countText: String(c.every),
+    custom: !FREQUENCY_PRESETS.some((p) => p.unit === c.unit && p.every === c.every),
+    nextCut: c.nextCut,
+    nextTouched: true,
+  };
+}
+
+function newCut(today: string): CutState {
+  return {
+    key: ++cutKey,
+    label: "",
+    amount: "",
+    kind: "MONTH",
+    count: 1,
+    countText: "1",
+    custom: false,
+    nextCut: defaultNextCut(today, "MONTH", 1),
+    nextTouched: false,
+  };
+}
+
+/** A 400 like "cuts[1].amount: must be above 0" → "Cut 2: Must be above 0" (just the text with 1 cut). */
+function saveErrorText(err: ApiError, many: boolean): string {
+  const raw = typeof err.data?.message === "string" ? err.data.message : "";
+  const m = /^cuts\[(\d+)\](?:\.[\w.]+)?:\s*([\s\S]*)$/.exec(raw);
+  if (!m || !m[2]) return fieldErrorText(err);
+  const text = m[2].charAt(0).toUpperCase() + m[2].slice(1);
+  return many ? `Cut ${Number(m[1]) + 1}: ${text}` : text;
+}
 
 type Props = {
   /** null = a new balance. */
@@ -128,15 +187,9 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
   const [start, setStart] = useState("");
   const [startDay, setStartDay] = useState<string | null>(today);
   const [proofs, setProofs] = useState<ProofItem[]>([]);
-  const [cut, setCut] = useState(balance ? Number(balance.cut).toFixed(2) : "");
-  const [kind, setKind] = useState<BalanceUnit>(balance?.unit ?? "MONTH");
-  const [count, setCount] = useState(balance?.every ?? 1);
-  const [countText, setCountText] = useState(String(balance?.every ?? 1));
-  const [custom, setCustom] = useState(
-    () => !!balance && !FREQUENCY_PRESETS.some((p) => p.unit === balance.unit && p.every === balance.every)
+  const [cuts, setCuts] = useState<CutState[]>(() =>
+    balance && balance.cuts.length > 0 ? balance.cuts.map(savedCut) : [newCut(today)]
   );
-  const [nextCut, setNextCut] = useState<string | null>(balance?.nextCut ?? defaultNextCut(today, "MONTH", 1));
-  const [nextTouched, setNextTouched] = useState(edit);
   const [lowLimit, setLowLimit] = useState(balance?.lowLimit ? Number(balance.lowLimit).toFixed(2) : "");
   const [warnDays, setWarnDays] = useState(String(balance?.warnDays ?? 7));
   const [note, setNote] = useState(balance?.note ?? "");
@@ -158,49 +211,43 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
     return opts;
   }, [categories, balance]);
 
-  const cutValue = money(cut);
+  const many = cuts.length > 1;
+  const cutValues = cuts.map((c) => money(c.amount));
+  const cutsReady = cuts.every((c, i) => !!cutValues[i] && !!c.nextCut && c.count >= UNIT_LIMITS[c.kind].min);
+  // The low limit must be at least the biggest cut (with 1 cut: "the cut").
+  const biggest = cutValues.reduce((m, v) => Math.max(m, v ? Number(v) : 0), 0);
+  const cutWord = many ? "the biggest cut" : "the cut";
   const startValue = edit ? Number(balance.guess).toFixed(2) : money(start);
   const done = proofs.filter((p) => p.status === "done" && p.ref);
   const uploading = proofs.some((p) => p.status === "uploading");
   const topUpReady = edit || (!!startDay && done.length > 0 && !uploading);
   const categoryText = options.find((o) => o.value === categoryId)?.label ?? "";
   const lowValue = lowLimit.trim() ? money(lowLimit) : null;
-  const lowBelowCut = lowValue !== null && !!cutValue && Number(lowValue) < Number(cutValue);
+  const lowBelowCut = lowValue !== null && biggest > 0 && Number(lowValue) < biggest;
   const lowBad = (lowLimit.trim() !== "" && lowValue === null) || lowBelowCut;
   const warn = Number(warnDays);
   const warnBad = !/^\d{1,3}$/.test(warnDays) || warn < 0 || warn > 365;
-  const limits = UNIT_LIMITS[kind];
   const ready =
-    name.trim() !== "" && !!categoryId && !!cutValue && startValue !== null && !!nextCut && !lowBad && !warnBad && count >= limits.min && topUpReady;
+    name.trim() !== "" && !!categoryId && cutsReady && startValue !== null && !lowBad && !warnBad && topUpReady;
 
-  function setFrequency(k: BalanceUnit, n: number) {
-    setKind(k);
-    setCount(n);
-    // A new balance: "Next cut" follows the choice until the user picks a day.
-    if (!nextTouched) setNextCut(defaultNextCut(today, k, n));
-  }
+  const patchCut = (key: number, patch: Partial<CutState>) =>
+    setCuts((list) => list.map((c) => (c.key === key ? { ...c, ...patch } : c)));
 
-  function pickPreset(k: BalanceUnit, n: number) {
-    setCustom(false);
-    setCountText(String(n));
-    setFrequency(k, n);
-  }
+  // The total box (2+ cuts): the month cost of the typed cuts and the soonest one.
+  const typed = cuts
+    .map((c, i) => ({ c, v: cutValues[i] }))
+    .filter((x): x is { c: CutState; v: string } => !!x.v);
+  const typedMonth = typed.reduce((t, { c, v }) => t + monthlyCost(Number(v), c.kind, c.count), 0);
+  const soonest = typed
+    .filter(({ c }) => !!c.nextCut)
+    .reduce<{ c: CutState; v: string } | null>((best, x) => (!best || x.c.nextCut! < best.c.nextCut! ? x : best), null);
 
-  function changeCount(raw: string, k = kind) {
-    const digits = raw.replace(/\D/g, "").slice(0, 3);
-    setCountText(digits);
-    if (!digits) return;
-    const lim = UNIT_LIMITS[k];
-    const n = Math.min(lim.max, Math.max(lim.min, Number(digits)));
-    if (Number(digits) > lim.max) setCountText(String(n));
-    setFrequency(k, n);
-  }
-
-  // Live preview of the guess.
+  // Live preview of the guess (all cuts typed).
   const preview = (() => {
-    if (!cutValue) return null;
-    const month = monthlyCost(Number(cutValue), kind, count);
-    const empty = startValue !== null && nextCut ? guessEmptyDate(Number(startValue), Number(cutValue), nextCut, kind, count, today) : null;
+    if (!cutsReady) return null;
+    const month = cuts.reduce((t, c, i) => t + monthlyCost(Number(cutValues[i]), c.kind, c.count), 0);
+    const plans = cuts.map((c, i) => ({ amount: Number(cutValues[i]), unit: c.kind, every: c.count, nextCut: c.nextCut! }));
+    const empty = startValue !== null ? guessEmptyDate(Number(startValue), plans, today) : null;
     let line = "";
     if (empty) {
       const days = daysBetween(today, empty);
@@ -219,10 +266,15 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
       website: website.trim() || null,
       categoryId,
       ...(edit ? {} : { startAmount: startValue!, date: startDay!, fileIds: done.map((p) => p.ref!.id) }),
-      cut: cutValue!,
-      unit: kind,
-      every: count,
-      nextCut: nextCut!,
+      cuts: cuts.map((c, i) => ({
+        ...(c.id ? { id: c.id } : {}),
+        // The label shows only with 2+ cuts.
+        label: many ? c.label.trim() || null : null,
+        amount: cutValues[i]!,
+        unit: c.kind,
+        every: c.count,
+        nextCut: c.nextCut,
+      })),
       lowLimit: lowValue,
       warnDays: warn,
       note: note.trim() || null,
@@ -240,7 +292,7 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
       setPending(false);
       setError(
         err instanceof ApiError && err.status === 400 && err.code !== "proof_required" && err.code !== "future_date"
-          ? fieldErrorText(err)
+          ? saveErrorText(err, many)
           : errorMessage(err)
       );
     }
@@ -321,7 +373,7 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
         </SpPanel>
       )}
 
-      <SpPanel title={edit ? "The money" : "The cuts"}>
+      <SpPanel title="The cuts" description={many ? "Each cut is taken on its own day." : undefined}>
         <div className="space-y-[16px]">
           {edit && (
             <p className="rounded-[16px] bg-(--sp-soft) px-[14px] py-[12px] text-[0.75rem] leading-snug text-(--sp-text-2)">
@@ -329,102 +381,47 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
               change it, use “Fix the real balance” on the balance page.
             </p>
           )}
-          <SpField
-            label="Each cut"
-            htmlFor="b-cut"
-            hint="How much the account takes each time."
-            error={cut.trim() !== "" && !cutValue ? "Please type an amount above 0." : undefined}
-          >
-            <SpInput
-              id="b-cut"
-              icon={MONEY_ICON}
-              value={cut}
-              onChange={(e) => setCut(e.target.value)}
-              inputMode="decimal"
-              placeholder="0.00"
-              className="tabular-nums"
+          {cuts.map((c, i) => (
+            <CutFields
+              key={c.key}
+              cut={c}
+              n={i + 1}
+              many={many}
+              today={today}
+              onChange={(patch) => patchCut(c.key, patch)}
+              onRemove={() => setCuts((list) => (list.length > 1 ? list.filter((x) => x.key !== c.key) : list))}
             />
-          </SpField>
-
-          {/* How often: chips + Custom…, like the repeat expenses. */}
-          <div className="space-y-[8px]" role="group" aria-labelledby="b-often-label">
-            <p id="b-often-label" className="px-[4px] text-[0.8125rem] leading-snug font-medium text-(--sp-text)">
-              How often
+          ))}
+          <SpButton
+            type="button"
+            variant="secondary"
+            icon={<IconAdd aria-hidden />}
+            className="w-full"
+            disabled={cuts.length >= MAX_CUTS}
+            onClick={() => setCuts((list) => (list.length < MAX_CUTS ? [...list, newCut(today)] : list))}
+            data-testid="balance-add-cut"
+          >
+            Add a cut
+          </SpButton>
+          {cuts.length >= MAX_CUTS && (
+            <p className="-mt-[8px] px-[4px] text-[0.6875rem] leading-snug text-(--sp-text-muted)">Up to {MAX_CUTS} cuts.</p>
+          )}
+          {many && typed.length > 0 && (
+            <p
+              className="rounded-[16px] bg-(--sp-soft) px-[14px] py-[12px] text-[0.75rem] leading-snug text-(--sp-text-2)"
+              data-testid="balance-cuts-total"
+            >
+              <span className="font-semibold text-(--sp-text) tabular-nums">{formatMoney(typedMonth)} a month</span> · {cuts.length} cuts
+              {soonest && (
+                <>
+                  <br />
+                  Next cut: <span className="font-semibold text-(--sp-text) tabular-nums">{formatMoney(soonest.v)}</span> on{" "}
+                  {shortDay(soonest.c.nextCut!, { ...fmt, weekday: true })}
+                  {soonest.c.label.trim() ? ` · ${soonest.c.label.trim()}` : ""}
+                </>
+              )}
             </p>
-            <div className="chip-row">
-              {FREQUENCY_PRESETS.map((p) => (
-                <FilterChip
-                  key={p.label}
-                  type="button"
-                  surface="panel"
-                  label={p.label}
-                  active={!custom && kind === p.unit && count === p.every}
-                  onClick={() => pickPreset(p.unit, p.every)}
-                />
-              ))}
-              <FilterChip
-                type="button"
-                surface="panel"
-                label="Custom…"
-                active={custom}
-                onClick={() => {
-                  setCustom(true);
-                  // "Once a month" opens as "1 time a month" (same cost), so the 3 kinds show.
-                  if (kind === "MONTH" && count === 1) setFrequency("TIMES_A_MONTH", 1);
-                }}
-              />
-            </div>
-            {custom && (
-              <div className="space-y-[10px] rounded-[16px] bg-(--sp-soft) p-[10px]">
-                <Segmented
-                  label="Kind"
-                  surface="page"
-                  value={kind}
-                  onValueChange={(v) => {
-                    const k = v as BalanceUnit;
-                    const lim = UNIT_LIMITS[k];
-                    const n = Math.min(lim.max, Math.max(lim.min, count));
-                    setCountText(String(n));
-                    setFrequency(k, n);
-                  }}
-                  items={kindItems(kind)}
-                />
-                <div className="flex items-center gap-[10px]">
-                  {kind === "TIMES_A_MONTH" ? null : (
-                    <span className="text-[0.8125rem] font-medium text-(--sp-text)">Every</span>
-                  )}
-                  <SpInput
-                    aria-label="How many"
-                    value={countText}
-                    onChange={(e) => changeCount(e.target.value)}
-                    onBlur={() => setCountText(String(count))}
-                    inputMode="numeric"
-                    className="w-[84px] shrink-0 bg-(--sp-panel) px-[14px] text-center tabular-nums"
-                  />
-                  <span className="text-[0.8125rem] text-(--sp-text-muted)">
-                    {UNIT_WORD[kind][count === 1 ? 0 : 1]}
-                  </span>
-                </div>
-                <p className="px-[4px] text-[0.6875rem] leading-snug text-(--sp-text-muted)">
-                  {kind === "TIMES_A_MONTH"
-                    ? `${count} ${count === 1 ? "cut" : "cuts"} a month, about every ${Math.max(1, Math.round(30.44 / count))} days.`
-                    : `From ${limits.min} to ${limits.max} ${UNIT_WORD[kind][1]}.`}
-                </p>
-              </div>
-            )}
-          </div>
-
-          <DateField
-            label="Next cut"
-            value={nextCut}
-            onChange={(d) => {
-              setNextTouched(true);
-              setNextCut(d);
-            }}
-            hint="Spine counts the cuts from this day."
-            today={today}
-            surface="panel"
-          />
+          )}
         </div>
       </SpPanel>
 
@@ -436,7 +433,7 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
             htmlFor="b-limit"
             error={
               lowBelowCut
-                ? `Must be at least the cut (${formatMoney(cutValue!)}).`
+                ? `Must be at least ${cutWord} (${formatMoney(biggest)}).`
                 : lowBad
                   ? "Please type an amount above 0, or leave it empty."
                   : undefined
@@ -453,8 +450,8 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
             />
             {/* Always shown (SpField hides its hint when there is an error). */}
             <p className="px-[4px] text-[0.6875rem] leading-snug text-(--sp-text-muted)">
-              {cutValue ? `At least the cut (${formatMoney(cutValue)}).` : "At least the cut."} If the balance goes under
-              one cut, the next payment can fail, so you get the alert in time.
+              {biggest > 0 ? `At least ${cutWord} (${formatMoney(biggest)}).` : `At least ${cutWord}.`} If the balance goes
+              under one cut, the next payment can fail, so you get the alert in time.
             </p>
           </SpField>
           <SpField label="Warn me before it runs out" htmlFor="b-days" error={warnBad ? "From 0 to 365 days." : undefined}>
@@ -492,7 +489,11 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
           {preview ? `${formatMoney(preview.month)} a month` : "—"}
         </p>
         <p className="mt-[2px] text-[0.75rem] leading-snug">
-          {preview?.line || "Type the cut and how often to see when it runs out."}
+          {preview
+            ? [many ? `${cuts.length} cuts` : "", preview.line].filter(Boolean).join(" · ")
+            : many
+              ? "Type each cut and how often to see when it runs out."
+              : "Type the cut and how often to see when it runs out."}
         </p>
       </div>
 
@@ -515,6 +516,156 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
         </div>
       </div>
     </form>
+  );
+}
+
+/** One cut's fields. `many` = 2+ cuts: a "Cut N" header, a remove button and a label field. */
+function CutFields({
+  cut,
+  n,
+  many,
+  today,
+  onChange,
+  onRemove,
+}: {
+  cut: CutState;
+  n: number;
+  many: boolean;
+  today: string;
+  onChange: (patch: Partial<CutState>) => void;
+  onRemove: () => void;
+}) {
+  const { kind, count, custom } = cut;
+  const id = n === 1 ? "b-cut" : `b-cut-${n}`;
+  const value = money(cut.amount);
+  const limits = UNIT_LIMITS[kind];
+
+  /** A new cut: "Next cut" follows the choice until the user picks a day. */
+  const frequency = (k: BalanceUnit, c: number, extra: Partial<CutState> = {}) =>
+    onChange({ kind: k, count: c, ...(cut.nextTouched ? {} : { nextCut: defaultNextCut(today, k, c) }), ...extra });
+
+  function changeCount(raw: string) {
+    const digits = raw.replace(/\D/g, "").slice(0, 3);
+    if (!digits) return onChange({ countText: digits });
+    const c = Math.min(limits.max, Math.max(limits.min, Number(digits)));
+    frequency(kind, c, { countText: Number(digits) > limits.max ? String(c) : digits });
+  }
+
+  return (
+    <div className={many && n > 1 ? "space-y-[16px] border-t border-(--sp-divider) pt-[16px]" : "space-y-[16px]"} data-testid="balance-cut">
+      {many && (
+        <div className="-my-[6px] flex items-center justify-between gap-[8px]">
+          <p className="text-[0.8125rem] leading-[1.5] font-semibold text-(--sp-text)">Cut {n}</p>
+          <IconButton
+            type="button"
+            variant="ghost"
+            label={`Remove cut ${n}`}
+            icon={<IconDelete aria-hidden />}
+            className="-mr-[10px] text-(--sp-text-muted)"
+            onClick={onRemove}
+          />
+        </div>
+      )}
+      {many && (
+        <SpField label="Label" optional htmlFor={`${id}-label`}>
+          <SpInput
+            id={`${id}-label`}
+            value={cut.label}
+            onChange={(e) => onChange({ label: e.target.value })}
+            placeholder="e.g. Cloud VPS 4"
+            maxLength={60}
+            autoComplete="off"
+          />
+        </SpField>
+      )}
+      <SpField
+        label={many ? "Amount" : "Each cut"}
+        htmlFor={id}
+        hint={many ? undefined : "How much the account takes each time."}
+        error={cut.amount.trim() !== "" && !value ? "Please type an amount above 0." : undefined}
+      >
+        <SpInput
+          id={id}
+          icon={MONEY_ICON}
+          value={cut.amount}
+          onChange={(e) => onChange({ amount: e.target.value })}
+          inputMode="decimal"
+          placeholder="0.00"
+          className="tabular-nums"
+        />
+      </SpField>
+
+      {/* How often: chips + Custom…, like the repeat expenses. */}
+      <div className="space-y-[8px]" role="group" aria-labelledby={`${id}-often-label`}>
+        <p id={`${id}-often-label`} className="px-[4px] text-[0.8125rem] leading-snug font-medium text-(--sp-text)">
+          How often{many ? <span className="sr-only">, cut {n}</span> : null}
+        </p>
+        <div className="chip-row">
+          {FREQUENCY_PRESETS.map((p) => (
+            <FilterChip
+              key={p.label}
+              type="button"
+              surface="panel"
+              label={p.label}
+              active={!custom && kind === p.unit && count === p.every}
+              onClick={() => frequency(p.unit, p.every, { custom: false, countText: String(p.every) })}
+            />
+          ))}
+          <FilterChip
+            type="button"
+            surface="panel"
+            label="Custom…"
+            active={custom}
+            onClick={() =>
+              // "Once a month" opens as "1 time a month" (same cost), so the 3 kinds show.
+              kind === "MONTH" && count === 1 ? frequency("TIMES_A_MONTH", 1, { custom: true }) : onChange({ custom: true })
+            }
+          />
+        </div>
+        {custom && (
+          <div className="space-y-[10px] rounded-[16px] bg-(--sp-soft) p-[10px]">
+            <Segmented
+              label="Kind"
+              surface="page"
+              value={kind}
+              onValueChange={(v) => {
+                const k = v as BalanceUnit;
+                const lim = UNIT_LIMITS[k];
+                const c = Math.min(lim.max, Math.max(lim.min, count));
+                frequency(k, c, { countText: String(c) });
+              }}
+              items={kindItems(kind)}
+            />
+            <div className="flex items-center gap-[10px]">
+              {kind === "TIMES_A_MONTH" ? null : <span className="text-[0.8125rem] font-medium text-(--sp-text)">Every</span>}
+              <SpInput
+                aria-label="How many"
+                value={cut.countText}
+                onChange={(e) => changeCount(e.target.value)}
+                onBlur={() => onChange({ countText: String(count) })}
+                inputMode="numeric"
+                className="w-[84px] shrink-0 bg-(--sp-panel) px-[14px] text-center tabular-nums"
+              />
+              <span className="text-[0.8125rem] text-(--sp-text-muted)">{UNIT_WORD[kind][count === 1 ? 0 : 1]}</span>
+            </div>
+            <p className="px-[4px] text-[0.6875rem] leading-snug text-(--sp-text-muted)">
+              {kind === "TIMES_A_MONTH"
+                ? `${count} ${count === 1 ? "cut" : "cuts"} a month, about every ${Math.max(1, Math.round(30.44 / count))} days.`
+                : `From ${limits.min} to ${limits.max} ${UNIT_WORD[kind][1]}.`}
+            </p>
+          </div>
+        )}
+      </div>
+
+      <DateField
+        label="Next cut"
+        value={cut.nextCut}
+        onChange={(d) => onChange({ nextCut: d, nextTouched: true })}
+        hint={many ? undefined : "Spine counts the cuts from this day."}
+        today={today}
+        surface="panel"
+      />
+    </div>
   );
 }
 

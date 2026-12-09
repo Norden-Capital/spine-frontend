@@ -1,5 +1,6 @@
 // Balances (company space): accounts the company tops up (an API, a toll
-// pass, ads…). Spine guesses the balance from the cut and how often.
+// pass, ads…). Spine guesses the balance from all the cuts (each with its own
+// amount, how often and next day).
 // Shared by server and client code. The API shape (BalanceApi.java) lives here only.
 import type { DateFormat } from "./prefs";
 import { daysBetween, shortDay } from "./repeat-schedule";
@@ -19,18 +20,36 @@ export type BalanceCategory = {
   kind?: string;
 };
 
+/** One cut series of a balance (a balance has 1 to 10). */
+export type BalanceCut = {
+  id: string;
+  /** Short name, e.g. "Cloud VPS 4" (optional). */
+  label: string | null;
+  /** The amount of each cut, decimal as text ("12.00"). */
+  amount: string;
+  unit: BalanceUnit;
+  every: number;
+  /** This series' next cut date after today, "YYYY-MM-DD". */
+  nextCut: string;
+};
+
+/** Max cuts on one balance. */
+export const MAX_CUTS = 10;
+
 export type Balance = {
   id: string;
   name: string;
   website: string | null;
   logoUrls: string[] | null;
   category: BalanceCategory;
-  /** Each cut, decimal as text ("12.00"). */
-  cut: string;
-  unit: BalanceUnit;
-  every: number;
-  /** The next cut date after today, "YYYY-MM-DD". */
+  /** Soonest first. */
+  cuts: BalanceCut[];
+  /** The soonest cut date after today (all cuts), "YYYY-MM-DD". */
   nextCut: string;
+  /** The amount taken on `nextCut`. */
+  nextCutAmount: string;
+  /** The biggest cut (the low limit must be at least this). */
+  biggestCut: string;
   lowLimit: string | null;
   warnDays: number;
   note: string | null;
@@ -41,6 +60,7 @@ export type Balance = {
   guess: string;
   /** guess / startAmount, 0–100 (the bar). */
   percent: number;
+  /** The cost a month of all the cuts together. */
   perMonth: string;
   /** The cut date that takes the guess to $0 (past or today when empty); null = too far. */
   emptyDate: string | null;
@@ -69,7 +89,7 @@ export type BalanceHistoryType = "CREATED" | "RECHARGE" | "FIX" | "DELETED" | "R
  * CREATED / RECHARGE / FIX: amount (start amount, money added, real balance typed),
  * guessBefore (RECHARGE, FIX), startAfter, by; RECHARGE also transactionId.
  * DELETED / RESTORED (moved to / out of the trash): by, guessBefore (the guess then).
- * CUTS: count, from / to (first and last cut date), each, total.
+ * CUTS: count, from / to (first and last cut date), each, total; label / cutId when the backend sends them.
  */
 export type BalanceHistoryItem = {
   type: BalanceHistoryType;
@@ -84,6 +104,10 @@ export type BalanceHistoryItem = {
   to: string | null;
   each: string | null;
   total: string | null;
+  /** CUTS: the cut's label (if the backend sends it). */
+  label?: string | null;
+  /** CUTS: the cut's id (if the backend sends it). */
+  cutId?: string | null;
 };
 
 /** History newest first. */
@@ -94,10 +118,8 @@ export type BalanceInput = {
   name: string;
   website: string | null;
   categoryId: string;
-  cut: string;
-  unit: BalanceUnit;
-  every: number;
-  nextCut: string | null;
+  /** 1 to 10 cuts. */
+  cuts: BalanceCutInput[];
   /** Create only: the first top-up (also saved as a company expense). Ignored on edit (use fix). */
   startAmount?: string;
   /** Create only: day of the first top-up, yyyy-MM-dd, not in the future. */
@@ -107,6 +129,16 @@ export type BalanceInput = {
   lowLimit: string | null;
   warnDays: number;
   note: string | null;
+};
+
+/** One cut in the body. Edit: send the saved cut's id to keep its series; new cuts have none. */
+export type BalanceCutInput = {
+  id?: string;
+  label: string | null;
+  amount: string;
+  unit: BalanceUnit;
+  every: number;
+  nextCut: string | null;
 };
 
 /** The page of one balance (read: everyone). */
@@ -220,15 +252,35 @@ export function monthlyCost(cut: number, unit: BalanceUnit, every: number): numb
   return Math.round(v * 100) / 100;
 }
 
+/** A cut for the guess below (numbers, not text). */
+export type CutPlan = { amount: number; unit: BalanceUnit; every: number; nextCut: string };
+
 /**
- * Preview of the empty date for a new start: `balance` today, the series starts
- * at `nextCut` (after today). The ceil(balance / cut)-th cut; today when 0.
+ * Preview of the empty date for a new start: `balance` today, each series starts
+ * at its own `nextCut` (after today). Each cut is taken on its own day; the date
+ * of the cut that takes the balance to 0 or less. Today when 0; null = too far.
  */
-export function guessEmptyDate(balance: number, cut: number, nextCut: string, unit: BalanceUnit, every: number, today: string): string | null {
-  if (!(cut > 0) || !nextCut) return null;
+export function guessEmptyDate(balance: number, cuts: CutPlan[], today: string): string | null {
+  const live = cuts.filter((c) => c.amount > 0 && !!c.nextCut);
+  if (live.length === 0) return null;
   if (balance <= 0) return today;
-  return cutDate(nextCut, unit, every, Math.ceil(balance / cut) - 1);
+  let left = Math.round(balance * 100);
+  const k = live.map(() => 0);
+  const at = live.map((c) => c.nextCut);
+  for (let n = 0; n < 20_000; n++) {
+    let i = 0;
+    for (let j = 1; j < live.length; j++) if (at[j] < at[i]) i = j;
+    left -= Math.round(live[i].amount * 100);
+    if (left <= 0) return at[i];
+    k[i] += 1;
+    at[i] = cutDate(live[i].nextCut, live[i].unit, live[i].every, k[i]);
+  }
+  return null;
 }
+
+/** The cuts of a saved balance as plans (for the guess). */
+export const cutPlans = (cuts: BalanceCut[]): CutPlan[] =>
+  cuts.map((c) => ({ amount: Number(c.amount), unit: c.unit, every: c.every, nextCut: c.nextCut }));
 
 /** The default "Next cut": one step after today (BalanceMath.oneStepAfter). */
 export function defaultNextCut(today: string, unit: BalanceUnit, every: number): string {

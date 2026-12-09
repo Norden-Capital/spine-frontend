@@ -35,7 +35,7 @@ export function BalanceLogo({ b, size = 40, onCard }: { b: Pick<Balance, "logoUr
       )}
       style={{ width: size, height: size }}
     >
-      <TxLogo logoUrls={b.logoUrls} icon={b.category.icon} />
+      <TxLogo logoUrls={b.logoUrls} icon={b.category.icon} onCard={onCard} />
     </span>
   );
 }
