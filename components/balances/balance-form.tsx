@@ -165,7 +165,8 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
   const topUpReady = edit || (!!startDay && done.length > 0 && !uploading);
   const categoryText = options.find((o) => o.value === categoryId)?.label ?? "";
   const lowValue = lowLimit.trim() ? money(lowLimit) : null;
-  const lowBad = lowLimit.trim() !== "" && lowValue === null;
+  const lowBelowCut = lowValue !== null && !!cutValue && Number(lowValue) < Number(cutValue);
+  const lowBad = (lowLimit.trim() !== "" && lowValue === null) || lowBelowCut;
   const warn = Number(warnDays);
   const warnBad = !/^\d{1,3}$/.test(warnDays) || warn < 0 || warn > 365;
   const limits = UNIT_LIMITS[kind];
@@ -433,8 +434,13 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
             label="Low limit"
             optional
             htmlFor="b-limit"
-            hint="Alert when the guessed balance goes below it."
-            error={lowBad ? "Please type an amount above 0, or leave it empty." : undefined}
+            error={
+              lowBelowCut
+                ? `Must be at least the cut (${formatMoney(cutValue!)}).`
+                : lowBad
+                  ? "Please type an amount above 0, or leave it empty."
+                  : undefined
+            }
           >
             <SpInput
               id="b-limit"
@@ -445,6 +451,11 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
               placeholder="0.00"
               className="tabular-nums"
             />
+            {/* Always shown (SpField hides its hint when there is an error). */}
+            <p className="px-[4px] text-[0.6875rem] leading-snug text-(--sp-text-muted)">
+              {cutValue ? `At least the cut (${formatMoney(cutValue)}).` : "At least the cut."} If the balance goes under
+              one cut, the next payment can fail, so you get the alert in time.
+            </p>
           </SpField>
           <SpField label="Warn me before it runs out" htmlFor="b-days" error={warnBad ? "From 0 to 365 days." : undefined}>
             <div className="flex items-center gap-[10px]">
