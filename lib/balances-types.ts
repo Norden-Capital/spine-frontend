@@ -8,7 +8,7 @@ import { formatMoney, type PersonRef } from "./transactions-types";
 
 /** DAY / WEEK / MONTH / YEAR = every N units; TIMES_A_MONTH = N times a month. */
 export type BalanceUnit = "DAY" | "WEEK" | "MONTH" | "YEAR" | "TIMES_A_MONTH";
-/** RED = empty or under the low limit; AMBER = empty within the warn days, or the next cut goes under the limit. */
+/** RED = empty or under the low limit; AMBER = empty within the biggest remind day, or the next cut goes under the limit. */
 export type BalanceUrgency = "RED" | "AMBER" | "GREEN";
 
 export type BalanceCategory = {
@@ -51,7 +51,8 @@ export type Balance = {
   /** The biggest cut (the low limit must be at least this). */
   biggestCut: string;
   lowLimit: string | null;
-  warnDays: number;
+  /** Days before empty that send a reminder, biggest first (empty = no reminders). */
+  remindDays: number[];
   note: string | null;
   /** The start point: the balance at the end of startDate (last create, recharge or fix). */
   startAmount: string;
@@ -87,7 +88,7 @@ export type BalanceHistoryType = "CREATED" | "RECHARGE" | "FIX" | "DELETED" | "R
 
 /**
  * CREATED / RECHARGE / FIX: amount (start amount, money added, real balance typed),
- * guessBefore (RECHARGE, FIX), startAfter, by; RECHARGE also transactionId.
+ * guessBefore (RECHARGE, FIX), startAfter, by; RECHARGE and CREATED also transactionId (the expense).
  * DELETED / RESTORED (moved to / out of the trash): by, guessBefore (the guess then).
  * CUTS: count, from / to (first and last cut date), each, total; label / cutId when the backend sends them.
  */
@@ -127,7 +128,8 @@ export type BalanceInput = {
   /** Create only: proof files of the first top-up (at least one). */
   fileIds?: string[];
   lowLimit: string | null;
-  warnDays: number;
+  /** 0 to 5 days, each 1–365, no duplicates. Empty = no reminders. */
+  remindDays: number[];
   note: string | null;
 };
 
@@ -145,6 +147,25 @@ export type BalanceCutInput = {
 export const balancePath = (id: string) => `/balances/${encodeURIComponent(id)}`;
 /** Writes (create, edit, delete = move to trash, recharge, fix): everyone in the company. */
 export const balanceApiPath = (id?: string) => (id ? `/balances/${encodeURIComponent(id)}` : "/balances");
+
+/* ---------- reminders ---------- */
+
+/** Max reminder days on one balance, and the range of each. */
+export const MAX_REMIND_DAYS = 5;
+export const REMIND_MIN = 1;
+export const REMIND_MAX = 365;
+/** The day chips of the form, and the ones on for a new balance. */
+export const REMIND_PRESETS = [14, 7, 3, 1];
+export const DEFAULT_REMIND_DAYS = [7, 3, 1];
+
+/** "7, 3 and 1 day" / "14 and 7 days" / "7 days" / "" (biggest first). */
+export function remindWords(days: number[]): string {
+  const list = [...days].sort((a, b) => b - a);
+  if (list.length === 0) return "";
+  const last = list[list.length - 1];
+  const nums = list.length === 1 ? `${last}` : `${list.slice(0, -1).join(", ")} and ${last}`;
+  return `${nums} ${last === 1 ? "day" : "days"}`;
+}
 
 /* ---------- how often ---------- */
 

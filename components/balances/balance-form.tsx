@@ -28,6 +28,12 @@ import {
   balanceApiPath,
   balancePath,
   defaultNextCut,
+  DEFAULT_REMIND_DAYS,
+  MAX_REMIND_DAYS,
+  REMIND_MAX,
+  REMIND_MIN,
+  REMIND_PRESETS,
+  remindWords,
   UNIT_LIMITS,
   FREQUENCY_PRESETS,
   guessEmptyDate,
@@ -191,7 +197,7 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
     balance && balance.cuts.length > 0 ? balance.cuts.map(savedCut) : [newCut(today)]
   );
   const [lowLimit, setLowLimit] = useState(balance?.lowLimit ? Number(balance.lowLimit).toFixed(2) : "");
-  const [warnDays, setWarnDays] = useState(String(balance?.warnDays ?? 7));
+  const [remindDays, setRemindDays] = useState<number[]>(() => sortDays(balance?.remindDays ?? DEFAULT_REMIND_DAYS));
   const [note, setNote] = useState(balance?.note ?? "");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -225,10 +231,7 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
   const lowValue = lowLimit.trim() ? money(lowLimit) : null;
   const lowBelowCut = lowValue !== null && biggest > 0 && Number(lowValue) < biggest;
   const lowBad = (lowLimit.trim() !== "" && lowValue === null) || lowBelowCut;
-  const warn = Number(warnDays);
-  const warnBad = !/^\d{1,3}$/.test(warnDays) || warn < 0 || warn > 365;
-  const ready =
-    name.trim() !== "" && !!categoryId && cutsReady && startValue !== null && !lowBad && !warnBad && topUpReady;
+  const ready = name.trim() !== "" && !!categoryId && cutsReady && startValue !== null && !lowBad && topUpReady;
 
   const patchCut = (key: number, patch: Partial<CutState>) =>
     setCuts((list) => list.map((c) => (c.key === key ? { ...c, ...patch } : c)));
@@ -276,7 +279,7 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
         nextCut: c.nextCut,
       })),
       lowLimit: lowValue,
-      warnDays: warn,
+      remindDays: sortDays(remindDays),
       note: note.trim() || null,
     };
     try {
@@ -454,22 +457,10 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
               under one cut, the next payment can fail, so you get the alert in time.
             </p>
           </SpField>
-          <SpField label="Warn me before it runs out" htmlFor="b-days" error={warnBad ? "From 0 to 365 days." : undefined}>
-            <div className="flex items-center gap-[10px]">
-              <SpInput
-                id="b-days"
-                value={warnDays}
-                onChange={(e) => setWarnDays(e.target.value.replace(/\D/g, "").slice(0, 3))}
-                inputMode="numeric"
-                className="w-[84px] shrink-0 px-[14px] text-center tabular-nums"
-              />
-              <span className="text-[0.8125rem] text-(--sp-text-muted)">days before</span>
-            </div>
-          </SpField>
+          <RemindDays value={remindDays} onChange={setRemindDays} />
           <p className="rounded-[16px] bg-(--sp-soft) px-[14px] py-[12px] text-[0.75rem] leading-snug text-(--sp-text-2)">
-            Everyone in the company gets all of these alerts, so anyone can remind the team to recharge:{" "}
-            {lowValue ? "below the limit, " : ""}
-            {warnBad ? "" : `${warn} ${warn === 1 ? "day" : "days"} before empty, `}and when it reaches $0.
+            Everyone in the company gets these alerts, also on their phone: {lowValue ? "below the limit, " : ""}
+            {remindDays.length ? `${remindWords(remindDays)} before empty, ` : ""}and when it reaches $0.
           </p>
         </div>
       </SpPanel>
@@ -516,6 +507,120 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
         </div>
       </div>
     </form>
+  );
+}
+
+/** Biggest first, no duplicates. */
+const sortDays = (days: number[]) => [...new Set(days)].sort((a, b) => b - a);
+
+const dayLabel = (d: number) => (d === 1 ? "1 day" : `${d} days`);
+
+/**
+ * "Remind before it runs out": day chips (tap = on / off) and "Other…" for any day.
+ * Up to 5 days, each from 1 to 365. A custom day stays as a chip, even when off.
+ */
+function RemindDays({ value, onChange }: { value: number[]; onChange: (days: number[]) => void }) {
+  // Days that are not presets, loaded or added here: they stay as chips while the form is open.
+  const [extra, setExtra] = useState<number[]>(() => value.filter((d) => !REMIND_PRESETS.includes(d)));
+  const [other, setOther] = useState(false);
+  const [otherText, setOtherText] = useState("");
+  const [otherError, setOtherError] = useState<string | null>(null);
+  const full = value.length >= MAX_REMIND_DAYS;
+  const chips = sortDays([...REMIND_PRESETS, ...extra, ...value]);
+
+  const toggle = (d: number) => {
+    if (value.includes(d)) onChange(value.filter((x) => x !== d));
+    else if (!full) onChange(sortDays([...value, d]));
+  };
+
+  function add() {
+    const n = Number(otherText);
+    if (!/^\d{1,3}$/.test(otherText) || n < REMIND_MIN || n > REMIND_MAX) {
+      setOtherError(`Please type a number from ${REMIND_MIN} to ${REMIND_MAX}.`);
+      return;
+    }
+    if (value.includes(n)) {
+      setOtherError(`${dayLabel(n)} is already on.`);
+      return;
+    }
+    if (full) {
+      setOtherError(`Up to ${MAX_REMIND_DAYS} days. Turn one off first.`);
+      return;
+    }
+    if (!REMIND_PRESETS.includes(n)) setExtra((list) => (list.includes(n) ? list : [...list, n]));
+    onChange(sortDays([...value, n]));
+    setOtherText("");
+    setOtherError(null);
+    setOther(false);
+  }
+
+  return (
+    <div className="space-y-[8px]" role="group" aria-labelledby="b-remind-label" data-testid="balance-remind">
+      <p id="b-remind-label" className="px-[4px] text-[0.8125rem] leading-snug font-medium text-(--sp-text)">
+        Remind before it runs out
+      </p>
+      <div className="flex flex-wrap gap-[8px]">
+        {chips.map((d) => (
+          <FilterChip
+            key={d}
+            type="button"
+            surface="panel"
+            label={dayLabel(d)}
+            active={value.includes(d)}
+            disabled={full && !value.includes(d)}
+            className="disabled:opacity-50"
+            onClick={() => toggle(d)}
+          />
+        ))}
+        <FilterChip
+          type="button"
+          surface="panel"
+          label="Other…"
+          active={other}
+          aria-expanded={other}
+          onClick={() => {
+            setOther((o) => !o);
+            setOtherError(null);
+          }}
+        />
+      </div>
+      {other && (
+        <div className="space-y-[6px]">
+          <div className="flex items-center gap-[10px] rounded-[16px] bg-(--sp-soft) p-[10px]">
+            <SpInput
+              aria-label="Days before"
+              value={otherText}
+              onChange={(e) => {
+                setOtherText(e.target.value.replace(/\D/g, "").slice(0, 3));
+                setOtherError(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  add();
+                }
+              }}
+              inputMode="numeric"
+              placeholder="5"
+              autoFocus
+              className="w-[84px] shrink-0 bg-(--sp-panel) px-[14px] text-center tabular-nums"
+            />
+            <span className="flex-1 text-[0.8125rem] text-(--sp-text-muted)">days before</span>
+            <SpButton type="button" size="md" onClick={add} disabled={!otherText}>
+              Add
+            </SpButton>
+          </div>
+          {otherError && (
+            <p role="alert" className="px-[4px] text-[0.6875rem] leading-snug text-(--sp-danger)">
+              {otherError}
+            </p>
+          )}
+        </div>
+      )}
+      <p className="px-[4px] text-[0.6875rem] leading-snug text-(--sp-text-muted)">
+        Tap to turn a day on or off. Up to {MAX_REMIND_DAYS} days, from {REMIND_MIN} to {REMIND_MAX}.
+      </p>
+    </div>
   );
 }
 

@@ -11,11 +11,9 @@ import {
   PageHeader,
   SpPanel,
   StatTiles,
-  Timeline,
-  type TimelineEntry,
 } from "@/components/spine-ui";
 import { requireUser } from "@/lib/auth";
-import { formatDay, todayIn, type DateSettings } from "@/lib/prefs";
+import { todayIn } from "@/lib/prefs";
 import { getDateSettings } from "@/lib/prefs-server";
 import { getActiveCategories } from "@/lib/catalog-server";
 import { getBalance } from "@/lib/balances-server";
@@ -27,14 +25,13 @@ import {
   frequencyShort,
   heroStatus,
   inWords,
-  type Balance,
-  type BalanceCut,
-  type BalanceHistoryItem,
+  remindWords,
 } from "@/lib/balances-types";
 import { shortDay } from "@/lib/repeat-schedule";
 import { formatMoney } from "@/lib/transactions-types";
 import { BalanceBar, BalanceLogo, categoryPath } from "@/components/balances/balance-parts";
 import { FixButton, RechargeButton } from "@/components/balances/balance-actions";
+import { BalanceActivity, cutName } from "@/components/balances/balance-activity";
 import { SpIconLink, SpLinkButton } from "@/components/transactions/sp-link";
 import { PLAIN_STATE_ICON } from "@/components/nav/state-icon";
 
@@ -44,7 +41,7 @@ export const metadata: Metadata = { title: "Balance" };
 export const instant = false;
 
 /**
- * One balance: hero (guess, bar, empty date, Recharge), tiles, Fix, details, history.
+ * One balance: hero (guess, bar, empty date, Recharge), tiles, Fix, activity, cuts, details.
  * Everyone in the company changes it. In the trash (the owner only sees it): read only.
  */
 export default async function BalancePage({ params }: { params: Promise<{ id: string }> }) {
@@ -161,6 +158,8 @@ export default async function BalancePage({ params }: { params: Promise<{ id: st
 
       {canEdit ? <FixButton b={b} today={today} /> : null}
 
+      <BalanceActivity b={b} history={res.data.history} fmt={fmt} showNext={!trashed} />
+
       {many && (
         <SpPanel title="The cuts" aside={<span className="text-[0.625rem] text-(--sp-text-faint)">Soonest first</span>}>
           <ul className="space-y-[14px]" data-testid="balance-cuts">
@@ -199,19 +198,17 @@ export default async function BalancePage({ params }: { params: Promise<{ id: st
               : "None",
           },
           {
+            label: "Reminders",
+            value: b.remindDays?.length ? `${remindWords(b.remindDays)} before empty` : "Off",
+          },
+          {
             label: "Alerts",
-            value: [b.lowLimit ? "Below limit" : null, `${b.warnDays} ${b.warnDays === 1 ? "day" : "days"} before`, "at $0"]
-              .filter(Boolean)
-              .join(" · "),
+            value: [b.lowLimit ? `Below ${formatMoney(b.lowLimit)}` : null, "at $0"].filter(Boolean).join(" · "),
           },
           { label: "Category", value: category },
           ...(b.note ? [{ label: "Note", value: b.note }] : []),
         ]}
       />
-
-      <SpPanel title="History" aside={<span className="text-[0.625rem] text-(--sp-text-faint)">Newest first</span>}>
-        <Timeline entries={historyEntries(b, res.data.history, category, dates)} />
-      </SpPanel>
 
       {trashed && (
         <p className="px-[4px] text-[0.6875rem] leading-snug text-(--sp-text-muted)" data-testid="balance-in-trash">
@@ -220,91 +217,4 @@ export default async function BalancePage({ params }: { params: Promise<{ id: st
       )}
     </div>
   );
-}
-
-/** The cut's label, or "Cut N" (N in the soonest-first order, like the edit form). */
-const cutName = (c: BalanceCut, i: number) => c.label?.trim() || `Cut ${i + 1}`;
-
-/**
- * The cut a CUTS line is about: by the label or id the backend sends, else the one
- * cut with that amount (only when no other cut has the same amount).
- */
-function cutOf(b: Balance, h: BalanceHistoryItem): BalanceCut | null {
-  if (h.cutId) return b.cuts.find((c) => c.id === h.cutId) ?? null;
-  if (h.each == null) return b.cuts.length === 1 ? b.cuts[0] : null;
-  const same = b.cuts.filter((c) => Number(c.amount) === Number(h.each));
-  return same.length === 1 ? same[0] : null;
-}
-
-/** The backend's history (newest first) as timeline entries. */
-function historyEntries(b: Balance, items: BalanceHistoryItem[], category: string, dates: DateSettings): TimelineEntry[] {
-  const day = (d: string | null) => (d ? formatDay(d, dates) : "");
-  return items.map((h, i): TimelineEntry => {
-    const id = `${h.type}-${h.date}-${i}`;
-    const who = h.by?.name ? ` by ${h.by.name}` : "";
-    const current = i === 0;
-    switch (h.type) {
-      case "CUTS": {
-        const n = h.count ?? 0;
-        const range = h.from && h.to && h.from !== h.to ? `${day(h.from)} – ${day(h.to)}` : day(h.to ?? h.date);
-        const cut = cutOf(b, h);
-        const label = h.label?.trim() || cut?.label?.trim() || "";
-        return {
-          id,
-          current,
-          title: label ? `${n === 1 ? "Cut" : `${n} cuts`} (guessed): ${label}` : `${n} ${n === 1 ? "cut" : "cuts"} (guessed)`,
-          meta: `${range} · −${formatMoney(h.each ?? cut?.amount ?? b.nextCutAmount)} each`,
-          changes: h.total ? [`−${formatMoney(h.total)} in total`] : undefined,
-        };
-      }
-      case "RECHARGE":
-        return {
-          id,
-          current,
-          title: `Recharge +${formatMoney(h.amount ?? 0)}${who}`,
-          meta: day(h.date),
-          changes: [
-            `Expense added: ${formatMoney(h.amount ?? 0)} · ${category}`,
-            ...(h.startAfter ? [`New balance: ${formatMoney(h.startAfter)}`] : []),
-          ],
-        };
-      case "FIX": {
-        const diff = h.guessBefore != null ? Number(h.amount ?? 0) - Number(h.guessBefore) : 0;
-        return {
-          id,
-          current,
-          title: `Real balance fixed to ${formatMoney(h.amount ?? 0)}${who}`,
-          meta: day(h.date),
-          changes:
-            h.guessBefore != null
-              ? [`Spine guessed ${formatMoney(h.guessBefore)}${diff ? ` (off by ${formatMoney(Math.abs(diff))})` : ""}`]
-              : undefined,
-        };
-      }
-      case "DELETED":
-        return {
-          id,
-          current,
-          title: `Moved to trash${who}`,
-          meta: day(h.date),
-          changes: h.guessBefore != null ? [`Spine guessed ${formatMoney(h.guessBefore)}`] : undefined,
-        };
-      case "RESTORED":
-        return {
-          id,
-          current,
-          title: `Restored${who}`,
-          meta: day(h.date),
-          changes: h.guessBefore != null ? [`Spine guessed ${formatMoney(h.guessBefore)}`] : undefined,
-        };
-      default:
-        return {
-          id,
-          current,
-          title: `Added${who}`,
-          meta: day(h.date),
-          changes: h.amount != null ? [`Balance: ${formatMoney(h.amount)}`] : undefined,
-        };
-    }
-  });
 }

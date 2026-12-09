@@ -84,6 +84,7 @@ import { PROOF_LOADING_MOCKS } from "./proof-loading-mocks";
 import { BALANCE_FIRST_MOCKS } from "./balance-first-mocks";
 import { BALANCE_CUTS_MOCKS } from "./balance-cuts-mocks";
 import { LOGO_LOADING_MOCKS } from "./logo-loading-mocks";
+import { BALANCE_HISTORY_MOCKS } from "./balance-history-mocks";
 
 // Full-page mocks of the redesigned pages (dev only). Fake data.
 // Each mock is the page content; the [mock] route wraps it in a themed frame.
@@ -2267,6 +2268,7 @@ const MOCKS: Record<string, () => ReactNode> = {
   ...BALANCE_FIRST_MOCKS,
   ...BALANCE_CUTS_MOCKS,
   ...LOGO_LOADING_MOCKS,
+  ...BALANCE_HISTORY_MOCKS,
   home: () => <HomeMock />,
   "date-fields": () => <DateFieldsMock />,
   "date-sheet": () => <DateSheetMock />,
