@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import { SpineLogo } from "./spine-logo";
 import { SpMoney, type MoneyDirection } from "./sp-money";
 import { GlassRims } from "./glass";
+import { FitText } from "./fit-text";
 
 export type BalanceCardProps = {
   /** Small text top-right, e.g. "Company". */
@@ -54,18 +55,20 @@ export function BalanceCard({ tag, amountLabel, amount, detail, footer, action, 
       {tag ? <span className="absolute top-[21px] right-[18px] -my-[0.25em] text-[13px]">{tag}</span> : null}
 
       <p className="absolute top-[60px] left-[17px] -my-[0.25em] text-[12px] text-(--sp-card-front-muted)">{amountLabel}</p>
-      <p className="absolute top-[77px] left-[16px] -my-[0.25em] max-w-[calc(100%-120px)] truncate text-[34px] font-semibold tabular-nums">
-        {amount}
-      </p>
-
-      {detail ? (
-        <div className="absolute top-[76px] right-[18px] text-right">
-          <p className="-my-[0.25em] text-[10px] text-(--sp-card-front-muted)">{detail.label}</p>
-          <p className="mt-[calc(3.5px-0.25em)] -mb-[0.25em] text-[14.5px] font-medium tabular-nums">
-            {detail.direction ? <SpMoney direction={detail.direction} on="card">{detail.value}</SpMoney> : detail.value}
-          </p>
-        </div>
-      ) : null}
+      {/* Amount and detail share one row: the amount gets smaller to fit, never under the detail. */}
+      <div className="absolute top-[68px] right-[18px] left-[16px] flex h-[52px] items-center gap-[12px]">
+        <FitText max={34} min={20} className="min-w-0 flex-1 font-semibold tabular-nums">
+          {amount}
+        </FitText>
+        {detail ? (
+          <div className="shrink-0 text-right">
+            <p className="-my-[0.25em] text-[10px] text-(--sp-card-front-muted)">{detail.label}</p>
+            <p className="mt-[calc(3.5px-0.25em)] -mb-[0.25em] text-[14.5px] font-medium tabular-nums">
+              {detail.direction ? <SpMoney direction={detail.direction} on="card">{detail.value}</SpMoney> : detail.value}
+            </p>
+          </div>
+        ) : null}
+      </div>
 
       {footer ? (
         <div className={cn("absolute top-[132px] left-[17px]", action ? "right-[150px]" : "right-[18px]")}>

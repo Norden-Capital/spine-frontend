@@ -3,9 +3,11 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  AmountField,
   DateField,
   FilterChip,
   IconDelete,
+  IconReceipt,
   Segmented,
   SpButton,
   SpField,
@@ -38,6 +40,7 @@ import { formatMoney } from "@/lib/transactions-types";
 import { SpLinkButton } from "@/components/transactions/sp-link";
 import { ConfirmSheet } from "@/components/admin/confirm-sheet";
 import { QuickSites } from "@/components/transactions/quick-sites";
+import { ProofPicker, type ProofItem } from "@/components/transactions/proof-picker";
 
 const MONEY_ICON = <span className="text-[1rem] font-medium text-(--sp-text-muted)">$</span>;
 const GlobeIcon = CATEGORY_ICON_MAP.globe;
@@ -49,6 +52,12 @@ function money(raw: string, zero = false): string | null {
   const n = Number(cleaned);
   if (!(n > 0) && !(zero && n === 0)) return null;
   return n.toFixed(2);
+}
+
+/** "50" +1 → "60" (steps of 10, never below 0). */
+function step(raw: string, delta: 1 | -1): string {
+  const n = Number((raw || "0").replace(",", ".")) || 0;
+  return String(Math.max(0, Math.round((n + delta * 10) * 100) / 100));
 }
 
 /** Custom: "A month" (N times a month), Days, Weeks; Months / Years only for a balance saved that way. */
@@ -115,7 +124,10 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
   const [name, setName] = useState(balance?.name ?? "");
   const [website, setWebsite] = useState(balance?.website ?? "");
   const [categoryId, setCategoryId] = useState(balance?.category.id ?? "");
+  // Create only: the first top-up (a company expense with a required proof).
   const [start, setStart] = useState("");
+  const [startDay, setStartDay] = useState<string | null>(today);
+  const [proofs, setProofs] = useState<ProofItem[]>([]);
   const [cut, setCut] = useState(balance ? Number(balance.cut).toFixed(2) : "");
   const [kind, setKind] = useState<BalanceUnit>(balance?.unit ?? "MONTH");
   const [count, setCount] = useState(balance?.every ?? 1);
@@ -147,14 +159,18 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
   }, [categories, balance]);
 
   const cutValue = money(cut);
-  const startValue = edit ? Number(balance.guess).toFixed(2) : money(start, true);
+  const startValue = edit ? Number(balance.guess).toFixed(2) : money(start);
+  const done = proofs.filter((p) => p.status === "done" && p.ref);
+  const uploading = proofs.some((p) => p.status === "uploading");
+  const topUpReady = edit || (!!startDay && done.length > 0 && !uploading);
+  const categoryText = options.find((o) => o.value === categoryId)?.label ?? "";
   const lowValue = lowLimit.trim() ? money(lowLimit) : null;
   const lowBad = lowLimit.trim() !== "" && lowValue === null;
   const warn = Number(warnDays);
   const warnBad = !/^\d{1,3}$/.test(warnDays) || warn < 0 || warn > 365;
   const limits = UNIT_LIMITS[kind];
   const ready =
-    name.trim() !== "" && !!categoryId && !!cutValue && startValue !== null && !!nextCut && !lowBad && !warnBad && count >= limits.min;
+    name.trim() !== "" && !!categoryId && !!cutValue && startValue !== null && !!nextCut && !lowBad && !warnBad && count >= limits.min && topUpReady;
 
   function setFrequency(k: BalanceUnit, n: number) {
     setKind(k);
@@ -201,7 +217,7 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
       name: name.trim(),
       website: website.trim() || null,
       categoryId,
-      ...(edit ? {} : { startAmount: startValue! }),
+      ...(edit ? {} : { startAmount: startValue!, date: startDay!, fileIds: done.map((p) => p.ref!.id) }),
       cut: cutValue!,
       unit: kind,
       every: count,
@@ -221,7 +237,11 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
       router.refresh();
     } catch (err) {
       setPending(false);
-      setError(err instanceof ApiError && err.status === 400 ? fieldErrorText(err) : errorMessage(err));
+      setError(
+        err instanceof ApiError && err.status === 400 && err.code !== "proof_required" && err.code !== "future_date"
+          ? fieldErrorText(err)
+          : errorMessage(err)
+      );
     }
   }
 
@@ -265,30 +285,48 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
         </div>
       </SpPanel>
 
-      <SpPanel title="The money">
+      {!edit && (
+        <SpPanel title="First top-up">
+          <div className="space-y-[16px]">
+            <AmountField
+              id="b-bal"
+              label="Amount"
+              symbol="$"
+              value={start}
+              onChange={(e) => setStart(e.target.value)}
+              onStep={(d) => setStart((v) => step(v, d))}
+              canDecrement={(Number(start) || 0) >= 10}
+            />
+            <DateField label="Date" value={startDay} onChange={setStartDay} today={today} max={today} surface="panel" />
+            <div className="space-y-[8px]">
+              <p className="px-[4px] text-[0.8125rem] leading-snug font-medium text-(--sp-text)">Proof</p>
+              <ProofPicker items={proofs} onChange={setProofs} surface="panel" />
+              {done.length === 0 && (
+                <p className="px-[4px] text-[0.6875rem] leading-snug text-(--sp-text-muted)">
+                  Required. “Add balance” turns on once a proof is added.
+                </p>
+              )}
+            </div>
+            <div className="flex gap-[10px] rounded-[16px] bg-[color-mix(in_oklab,var(--sp-card-front)_12%,var(--sp-panel))] px-[14px] py-[12px]">
+              <span className="mt-[1px] text-(--sp-card-front) [&_svg]:size-[18px]">
+                <IconReceipt aria-hidden />
+              </span>
+              <p className="text-[0.75rem] leading-snug text-(--sp-text)">
+                A <span className="font-semibold">{formatMoney(startValue ?? 0)}</span> company expense will be added:{" "}
+                {[name.trim() ? `${name.trim()} recharge` : "Recharge", categoryText, website.trim()].filter(Boolean).join(" · ")}.
+              </p>
+            </div>
+          </div>
+        </SpPanel>
+      )}
+
+      <SpPanel title={edit ? "The money" : "The cuts"}>
         <div className="space-y-[16px]">
-          {edit ? (
+          {edit && (
             <p className="rounded-[16px] bg-(--sp-soft) px-[14px] py-[12px] text-[0.75rem] leading-snug text-(--sp-text-2)">
               Guessed now: <span className="font-semibold text-(--sp-text)">{formatMoney(balance.guess)}</span>. To
               change it, use “Fix the real balance” on the balance page.
             </p>
-          ) : (
-            <SpField
-              label="Balance now"
-              htmlFor="b-bal"
-              hint="What the account shows today."
-              error={start.trim() !== "" && startValue === null ? "Please type an amount, like 84.00." : undefined}
-            >
-              <SpInput
-                id="b-bal"
-                icon={MONEY_ICON}
-                value={start}
-                onChange={(e) => setStart(e.target.value)}
-                inputMode="decimal"
-                placeholder="0.00"
-                className="tabular-nums"
-              />
-            </SpField>
           )}
           <SpField
             label="Each cut"

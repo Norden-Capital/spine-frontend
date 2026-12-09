@@ -98,8 +98,12 @@ export type BalanceInput = {
   unit: BalanceUnit;
   every: number;
   nextCut: string | null;
-  /** Create only: the balance now. Ignored on edit (use fix). */
+  /** Create only: the first top-up (also saved as a company expense). Ignored on edit (use fix). */
   startAmount?: string;
+  /** Create only: day of the first top-up, yyyy-MM-dd, not in the future. */
+  date?: string;
+  /** Create only: proof files of the first top-up (at least one). */
+  fileIds?: string[];
   lowLimit: string | null;
   warnDays: number;
   note: string | null;

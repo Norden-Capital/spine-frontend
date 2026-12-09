@@ -29,6 +29,8 @@ export const MOCK_LIST: { name: string; title: string; kind: "app" | "auth" }[] 
   { name: "sites-3-all", title: "Quick sites 3 · All", kind: "app" },
   { name: "sites-4-real-form", title: "Quick sites 4 · Real form", kind: "app" },
   { name: "proof-loading", title: "Proof image loading", kind: "app" },
+  { name: "balance-first-1-no-proof", title: "New balance · first top-up, no proof", kind: "app" },
+  { name: "balance-first-2-ready", title: "New balance · first top-up, ready", kind: "app" },
   { name: "budget-live", title: "Budget page (real component)", kind: "app" },
   { name: "budget-live-empty", title: "Budget page empty (real component)", kind: "app" },
   { name: "early-1-form", title: "Early reminders 1 · Repeat form", kind: "app" },
