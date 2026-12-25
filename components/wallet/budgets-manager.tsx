@@ -72,10 +72,10 @@ export function BudgetsManager({
   const month = budgetMonthOf(today);
 
   return (
-    <div className="flex flex-col gap-[12px]">
+    <div className="dk-narrow flex flex-col gap-[12px]">
       {budgets.length > 0 && <BudgetsMonthCard budgets={budgets} month={month} />}
       <SpButton
-        className="w-full"
+        className="w-full lg:w-fit"
         icon={<IconAdd aria-hidden />}
         onClick={() => setAddOpen(true)}
         data-testid="budget-add"

@@ -21,9 +21,10 @@ export const instant = false;
  * ?copy={id}: start from that transaction (no proof, date today).
  * ?occurrence={id}: save a repeat-expense reminder (owner and members): the form
  * starts filled from it and the POST marks the reminder done.
+ * ?type=INCOME: start as an income. ?proof=1: start at the proof (desktop action tab).
  */
 export default async function NewTransactionPage({ searchParams }: PageProps<"/transactions/new">) {
-  const { copy, occurrence } = await searchParams;
+  const { copy, occurrence, type, proof } = await searchParams;
   const occurrenceId = typeof occurrence === "string" && occurrence ? occurrence : null;
   const [categories, dates, source, reminder] = await Promise.all([
     getActiveCategories(),
@@ -63,6 +64,9 @@ export default async function NewTransactionPage({ searchParams }: PageProps<"/t
         occurrence={due ? { id: due.id, date: due.dueDate <= today ? due.dueDate : today } : null}
         categories={categories ?? []}
         today={today}
+        closeHref={due ? duePath(due.id) : "/transactions"}
+        startType={type === "INCOME" ? "INCOME" : undefined}
+        startAtProof={proof === "1"}
       />
     </div>
   );

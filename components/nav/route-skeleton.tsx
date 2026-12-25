@@ -2,6 +2,7 @@
 
 import { createContext, use, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
+import { DeskSkeleton } from "@/components/desktop/desk-skeleton";
 import { CardSkeleton, ListItemSkeleton, PageHeader } from "@/components/spine-ui";
 import { cn } from "@/lib/utils";
 import {
@@ -1309,7 +1310,8 @@ export function RouteSkeleton({ scope = "app", path }: { scope?: SkeletonScope; 
   return (
     <div role="status" aria-busy="true" className={inLayout ? "flex flex-col gap-[16px]" : undefined}>
       <span className="sr-only">Loading…</span>
-      {body}
+      <div className={inLayout ? "contents lg:hidden" : "lg:hidden"}>{body}</div>
+      <DeskSkeleton path={path ?? pathname} noTitle={scope === "admin"} />
     </div>
   );
 }

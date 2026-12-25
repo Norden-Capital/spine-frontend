@@ -150,7 +150,7 @@ export function CatalogAdmin({
   }
 
   return (
-    <div className="flex flex-col gap-[16px]">
+    <div className="dk-narrow flex flex-col gap-[16px]">
       <div data-testid="category-kind-switch">
         <Segmented
           label="Category kind"
@@ -163,7 +163,7 @@ export function CatalogAdmin({
         />
       </div>
 
-      <SpButton className="w-full" icon={<IconAdd />} onClick={() => setCategoryEdit({ item: null })}>
+      <SpButton className="w-full lg:w-fit" icon={<IconAdd />} onClick={() => setCategoryEdit({ item: null })}>
         {kind === "INCOME" ? "Add income category" : "Add expense category"}
       </SpButton>
 

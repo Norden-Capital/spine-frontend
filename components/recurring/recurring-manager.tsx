@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AmountField,
@@ -60,7 +60,10 @@ export function CompanyRecurringManager({
   due,
   categories,
   today,
+  startNew,
 }: {
+  /** Open the "Add" sheet at once (?new=1). */
+  startNew?: boolean;
   items: CompanyRecurring[];
   /** Reminders waiting now (GET /api/recurring/due), oldest first. */
   due: Occurrence[];
@@ -76,6 +79,13 @@ export function CompanyRecurringManager({
     setList(items);
   }
   const [edit, setEdit] = useState<{ item: CompanyRecurring | null } | null>(null);
+  // ?new=1: open the sheet, then clean the address, so the same link works again.
+  useEffect(() => {
+    if (!startNew) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the address asks for it, once
+    setEdit({ item: null });
+    router.replace("/recurring", { scroll: false });
+  }, [startNew, router]);
   const [remove, setRemove] = useState<CompanyRecurring | null>(null);
   const [removeOpen, setRemoveOpen] = useState(false);
   const [sheetId, setSheetId] = useState<string | null>(null);
@@ -124,7 +134,7 @@ export function CompanyRecurringManager({
 
   return (
     <div className="flex flex-col gap-[16px]">
-      <SpButton icon={<IconAdd />} className="w-full" onClick={() => setEdit({ item: null })} data-testid="recurring-add">
+      <SpButton icon={<IconAdd />} className="w-full lg:w-fit" onClick={() => setEdit({ item: null })} data-testid="recurring-add">
         Add a repeat expense
       </SpButton>
       {notice && <NoticeBox notice={notice} />}
@@ -135,7 +145,7 @@ export function CompanyRecurringManager({
           text="Add rent or a subscription once. You get a reminder on each date."
         />
       ) : (
-        <ul className="flex flex-col gap-[12px]" data-testid="recurring-list">
+        <ul className="dk-cards flex flex-col gap-[12px]" data-testid="recurring-list">
           {list.map((r) => {
             const first = due.find((o) => o.recurringId === r.id) ?? null;
             return (

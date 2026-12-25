@@ -49,17 +49,17 @@ export function BottomSheet({
             "data-ending-style:opacity-0 data-starting-style:opacity-0 data-swiping:duration-0 motion-reduce:transition-none"
           )}
         />
-        <Drawer.Viewport className="fixed inset-0 z-50 flex items-end justify-center">
+        <Drawer.Viewport className="sp-sheet-viewport fixed inset-0 z-50 flex items-end justify-center">
           <Drawer.Popup
             className={cn(
-              "sp flex max-h-[85dvh] w-full max-w-[430px] flex-col rounded-t-(--sp-radius) bg-(--sp-sheet) text-(--sp-text) outline-none",
+              "sp sp-sheet flex max-h-[85dvh] w-full max-w-[430px] flex-col rounded-t-(--sp-radius) bg-(--sp-sheet) text-(--sp-text) outline-none",
               "[transform:translateY(var(--drawer-swipe-movement-y))] transition-transform duration-[400ms]",
               EASE,
               "data-ending-style:[transform:translateY(100%)] data-starting-style:[transform:translateY(100%)] data-swiping:select-none motion-reduce:transition-none",
               className
             )}
           >
-            <div aria-hidden className="mx-auto mt-[8px] h-[5px] w-[36px] shrink-0 rounded-full bg-(--sp-sheet-handle)" />
+            <div aria-hidden className="sp-sheet-handle mx-auto mt-[8px] h-[5px] w-[36px] shrink-0 rounded-full bg-(--sp-sheet-handle)" />
             <div className="shrink-0 px-(--sp-gutter) pt-[16px] pb-[12px] leading-[1.5]">
               <Drawer.Title className="-my-[0.25em] text-[16px] font-medium">{title}</Drawer.Title>
               {description ? (

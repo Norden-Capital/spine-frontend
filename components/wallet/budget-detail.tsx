@@ -75,7 +75,7 @@ export function BudgetDetail({
   const spent = walletMoneyParts(b.spent, b.currency).main;
 
   return (
-    <div className="flex flex-col gap-[16px]">
+    <div className="dk-masonry flex flex-col gap-[16px]">
       <div className="flex flex-col gap-[8px]">
         <PageHeader
           back={{ href: "/wallet/budgets", label: "Back to budgets" }}

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
@@ -21,6 +22,9 @@ import { getList } from "@/lib/list-server";
 import { monthLabel, monthOf } from "@/lib/transactions-types";
 import { FilterBar, type PersonOption } from "@/components/filters/filter-bar";
 import { TxList } from "@/components/transactions/tx-list";
+import { TransactionDetail } from "@/components/transactions/transaction-detail";
+import { SidePanel, TransactionPanelSk } from "@/components/desktop/side-panel";
+import { cn } from "@/lib/utils";
 import { PageEmpty } from "@/components/nav/page-empty";
 import { HeaderAddLink } from "@/components/nav/header-add-link";
 
@@ -51,6 +55,11 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
   if (filters.month && filters.month > current) redirect("/transactions");
   const query = filtersToQuery(filters);
 
+  // ?open=<id>: that transaction beside the list (desktop). On a phone the address shows it alone.
+  const open = typeof params.open === "string" && params.open ? params.open : null;
+  const listQuery = filtersToQuery({ ...filters, month: filters.month === current ? undefined : filters.month });
+  const closeHref = `/transactions${listQuery ? `?${listQuery}` : ""}`;
+
   const [list, categories, people] = await Promise.all([
     getList("/transactions", query),
     getActiveCategories(),
@@ -58,63 +67,73 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
   ]);
 
   return (
-    <div className="flex flex-col gap-4">
-      <PageHeader
-        title="Expenses"
-        subtitle="Company"
-        action={
-          // Repeat expenses (/recurring) then "+" (right-most): round 44 links, 8 apart.
-          <div className="flex items-center gap-[8px]">
-            <Link
-              href="/recurring"
-              aria-label="Repeat expenses"
-              title="Repeat expenses"
-              data-testid="repeat-expenses-link"
-              className="flex size-[44px] shrink-0 items-center justify-center rounded-full bg-(--sp-icon-btn) text-(--sp-icon-btn-text) outline-none focus-visible:ring-3 focus-visible:ring-(--sp-ring) active:scale-95 [&_svg]:size-[20px] [&_svg]:stroke-[1.6]"
-            >
-              <IconCalendarRepeat aria-hidden />
-            </Link>
-            <HeaderAddLink href="/transactions/new" label="Add expense" />
-          </div>
-        }
-      />
-
-      <FilterBar
-        filters={filters}
-        today={today}
-        categories={categories ?? []}
-        people={people}
-        apiPath="/transactions"
-        placeholder="Search transactions"
-        totalItems={list?.totalItems}
-        totals={list?.totals ?? undefined}
-        autoFocusSearch={params.search === "1"}
-      />
-
-      {list ? (
-        <TxList
-          key={query}
-          first={list}
-          query={query}
-          apiPath="/transactions"
-          hrefBase="/transactions"
-          empty={
-            hasFilters(filters) ? (
-              <PageEmpty icon={<IconNoResults />} title="Nothing matches these filters" />
-            ) : (
-              <Empty month={filters.month} />
-            )
+    <div className="dk-split">
+      <div className={cn("flex min-w-0 flex-col gap-4", open && "max-lg:hidden")}>
+        <PageHeader
+          title="Expenses"
+          subtitle="Company"
+          action={
+            // Repeat expenses (/recurring) then "+" (right-most): round 44 links, 8 apart.
+            <div className="flex items-center gap-[8px]">
+              <Link
+                href="/recurring"
+                aria-label="Repeat expenses"
+                title="Repeat expenses"
+                data-testid="repeat-expenses-link"
+                className="flex size-[44px] shrink-0 items-center justify-center rounded-full bg-(--sp-icon-btn) text-(--sp-icon-btn-text) outline-none focus-visible:ring-3 focus-visible:ring-(--sp-ring) active:scale-95 [&_svg]:size-[20px] [&_svg]:stroke-[1.6]"
+              >
+                <IconCalendarRepeat aria-hidden />
+              </Link>
+              <HeaderAddLink href="/transactions/new" label="Add expense" />
+            </div>
           }
         />
-      ) : (
-        <EmptyState
-          framed
-          tone="danger"
-          icon={<IconWarning aria-hidden />}
-          title="Transactions could not be loaded"
-          text="Please try again later."
+
+        <FilterBar
+          filters={filters}
+          today={today}
+          categories={categories ?? []}
+          people={people}
+          apiPath="/transactions"
+          placeholder="Search transactions"
+          totalItems={list?.totalItems}
+          totals={list?.totals ?? undefined}
+          autoFocusSearch={params.search === "1"}
         />
-      )}
+
+        {list ? (
+          <TxList
+            key={query}
+            first={list}
+            query={query}
+            apiPath="/transactions"
+            hrefBase="/transactions"
+            beside={{ open }}
+            empty={
+              hasFilters(filters) ? (
+                <PageEmpty icon={<IconNoResults />} title="Nothing matches these filters" />
+              ) : (
+                <Empty month={filters.month} />
+              )
+            }
+          />
+        ) : (
+          <EmptyState
+            framed
+            tone="danger"
+            icon={<IconWarning aria-hidden />}
+            title="Transactions could not be loaded"
+            text="Please try again later."
+          />
+        )}
+      </div>
+      {open ? (
+        <SidePanel closeHref={closeHref} label="Transaction">
+          <Suspense key={open} fallback={<TransactionPanelSk />}>
+            <TransactionDetail id={open} beside />
+          </Suspense>
+        </SidePanel>
+      ) : null}
     </div>
   );
 }

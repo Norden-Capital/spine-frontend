@@ -235,9 +235,9 @@ export function GoalsManager({
   const undoTakeOut = money?.item.type === "TAKE_OUT";
 
   return (
-    <div className="flex flex-col gap-[12px]">
+    <div className="dk-narrow flex flex-col gap-[12px]">
       <SpButton
-        className="w-full"
+        className="w-full lg:w-fit"
         icon={<IconAdd aria-hidden />}
         onClick={() => setEdit({ goal: null, open: true })}
         data-testid="goal-add"

@@ -59,7 +59,12 @@ export default async function BalancesPage() {
           title="No balances yet"
           text="Add an account you top up, like an API or a toll pass. Spine guesses when it runs out and warns everyone."
           action={
-            <SpLinkButton href="/balances/new" size="lg" icon={<IconAdd aria-hidden />} data-testid="balances-add-first">
+            <SpLinkButton
+              href="/balances/new"
+              size="lg"
+              icon={<IconAdd aria-hidden />}
+              data-testid="balances-add-first"
+            >
               Add a balance
             </SpLinkButton>
           }
@@ -77,18 +82,23 @@ export default async function BalancesPage() {
   return (
     <div className="flex flex-col gap-[16px]">
       {header}
-      <BalanceCard
-        tag="Company"
-        amountLabel="Cuts a month (guessed)"
-        amount={formatMoney(res.data.summary.perMonth)}
-        detail={{ label: "Need a recharge", value: String(res.data.summary.needRecharge) }}
-        footer={{ label: "Next to run out", value: nextText }}
-      />
-      <section className="rounded-(--sp-radius) bg-(--sp-panel) px-[4px] py-[6px]" data-testid="balances-list">
-        {items.map((b) => (
-          <BalanceRow key={b.id} b={b} today={today} dateFormat={dates.dateFormat} />
-        ))}
-      </section>
+      <div className="contents lg:grid lg:items-start lg:gap-[18px] xl:grid-cols-[340px_minmax(0,1fr)]">
+        <BalanceCard
+          tag="Company"
+          amountLabel="Cuts a month (guessed)"
+          amount={formatMoney(res.data.summary.perMonth)}
+          detail={{ label: "Need a recharge", value: String(res.data.summary.needRecharge) }}
+          footer={{ label: "Next to run out", value: nextText }}
+        />
+        <section
+          className="dk-cards-in rounded-(--sp-radius) bg-(--sp-panel) px-[4px] py-[6px]"
+          data-testid="balances-list"
+        >
+          {items.map((b) => (
+            <BalanceRow key={b.id} b={b} today={today} dateFormat={dates.dateFormat} />
+          ))}
+        </section>
+      </div>
       <p className="px-[4px] text-[0.6875rem] leading-snug text-(--sp-text-muted)">
         Guessed from all the cuts. Most urgent first.
       </p>

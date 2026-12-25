@@ -109,7 +109,7 @@ export function QuickSites({
                   ? "bg-(--sp-text) text-(--sp-panel)"
                   : surface === "panel"
                     ? "bg-(--sp-soft) text-(--sp-text)"
-                    : "bg-(--sp-panel) text-(--sp-text)"
+                    : "bg-(--sp-panel) text-(--sp-text) lg:bg-(--sp-soft)"
               )}
             >
               <span className="flex size-[30px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-white text-black [&_svg]:size-[14px]">

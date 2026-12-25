@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useLayoutEffect, useRef, useState, type ComponentProps } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps } from "react";
 import { useRouter } from "next/navigation";
 import { api, ApiError, errorMessage, fieldErrorText } from "@/lib/api";
 import type { Category } from "@/lib/catalog-types";
@@ -12,6 +12,7 @@ import { DuplicateSheet, type DuplicateMatch } from "./duplicate-sheet";
 import { AmountField, DateField, Segmented, SpButton, SpField, SpInput } from "@/components/spine-ui";
 import { useDates } from "@/components/prefs/prefs-provider";
 import { cn } from "@/lib/utils";
+import { Rail } from "@/components/desktop/rail";
 import { ProofPicker, proofFromRef, type ProofItem } from "./proof-picker";
 import { SpLinkButton } from "./sp-link";
 import { QuickSites } from "@/components/transactions/quick-sites";
@@ -26,7 +27,10 @@ const MAX_WHOLE = 9_999_999_999;
  * the text is not a number.
  */
 function splitAmount(raw: string): { whole: number; cents: number } | null {
-  const cleaned = raw.trim().replace(/[\s ']/g, "").replace(",", ".");
+  const cleaned = raw
+    .trim()
+    .replace(/[\s ']/g, "")
+    .replace(",", ".");
   if (cleaned === "") return { whole: 0, cents: 0 };
   const m = /^(\d{0,10})(?:\.(\d{0,2}))?$/.exec(cleaned);
   if (!m) return null;
@@ -42,10 +46,7 @@ function stepAmount(raw: string, delta: 1 | -1): string {
 }
 
 /** The fields a form can start from (an edited transaction, or a copied one). */
-type Draft = Pick<
-  Transaction,
-  "type" | "amount" | "date" | "description" | "website" | "category" | "files"
-> & {
+type Draft = Pick<Transaction, "type" | "amount" | "date" | "description" | "website" | "category" | "files"> & {
   id?: string;
   /** Wallet only: the item's own currency. */
   currency?: WalletCurrency;
@@ -78,11 +79,11 @@ export function TransactionForm(props: ComponentProps<typeof TransactionFormBody
         setRound((n) => n + 1);
       }
     },
-    []
+    [],
   );
   // The page can be reused for another item (edit B after A, copy of another
   // one): a new item = a new form, filled from that item.
-  const item = `${props.transaction?.id ?? "new"}|${props.copyFrom?.id ?? ""}|${props.occurrence?.id ?? ""}`;
+  const item = `${props.transaction?.id ?? "new"}|${props.copyFrom?.id ?? ""}|${props.occurrence?.id ?? ""}|${props.startType ?? ""}|${props.startAtProof ? "proof" : ""}`;
   return (
     <TransactionFormBody
       key={`${round}|${item}`}
@@ -102,8 +103,17 @@ function TransactionFormBody({
   scope = "company",
   cancelHref,
   occurrence,
+  closeHref,
+  startType,
+  startAtProof,
   onSaved,
 }: {
+  /** New: where "Cancel" goes on desktop (a phone has the × in the header). */
+  closeHref?: string;
+  /** New: Expense or Income to start with (?type=INCOME). */
+  startType?: TxType;
+  /** New: go to the proof first ("Add a receipt"). */
+  startAtProof?: boolean;
   /** Called after a successful save (the wrapper then starts a fresh form). */
   onSaved?: () => void;
   /** null = new transaction. */
@@ -127,9 +137,9 @@ function TransactionFormBody({
   // Wallet only: MAD / USD per item. Starts on the item's own (edit / copy), else my default.
   const walletDefaults = useWalletDefaults();
   const [currency, setCurrency] = useState<WalletCurrency>(
-    base?.currency ? walletCurrencyOf(base.currency) : walletDefaults.currency
+    base?.currency ? walletCurrencyOf(base.currency) : walletDefaults.currency,
   );
-  const [type, setType] = useState<TxType>(base?.type ?? "EXPENSE");
+  const [type, setType] = useState<TxType>(base?.type ?? startType ?? "EXPENSE");
   const [amountText, setAmountText] = useState(base?.amount ?? "");
   const [date, setDate] = useState(transaction?.date ?? occurrence?.date ?? today);
   const [description, setDescription] = useState(base?.description ?? "");
@@ -148,7 +158,9 @@ function TransactionFormBody({
     base && !categories.some((c) => c.id === base.category.id) ? [...categories, base.category] : categories;
   // Only categories of the chosen type (expense / income). No kind = expense (older answers).
   const kindOf = (c: Category): TxType => c.kind ?? "EXPENSE";
-  const pickerCategories = all.filter((c) => kindOf(c) === type || (c.id === transaction?.category.id && c.id === categoryId));
+  const pickerCategories = all.filter(
+    (c) => kindOf(c) === type || (c.id === transaction?.category.id && c.id === categoryId),
+  );
 
   function changeType(next: TxType) {
     setType(next);
@@ -157,6 +169,14 @@ function TransactionFormBody({
     if (chosen && kindOf(chosen) !== next) setCategoryId(null);
     if (fieldError?.field === "categoryId") setFieldError(null);
   }
+
+  const proofBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!startAtProof) return;
+    const button = proofBox.current?.querySelector<HTMLButtonElement>("button:last-of-type");
+    button?.focus();
+    button?.scrollIntoView({ block: "center" });
+  }, [startAtProof]);
 
   const amount = parseAmountInput(amountText);
   const amountParts = splitAmount(amountText);
@@ -206,7 +226,8 @@ function TransactionFormBody({
       if (err instanceof ApiError && err.code === "possible_duplicate") {
         // Same type + amount + date already saved: ask first.
         setDuplicates((err.data?.matches as DuplicateMatch[] | undefined) ?? []);
-      } else if (err instanceof ApiError && err.code === "future_date") setFieldError({ field: "date", text: err.message });
+      } else if (err instanceof ApiError && err.code === "future_date")
+        setFieldError({ field: "date", text: err.message });
       else if (err instanceof ApiError && err.field === "categoryId")
         // "this is an expense category; pick …": the backend's words under the category.
         setFieldError({ field: err.field, text: fieldErrorText(err) });
@@ -225,7 +246,7 @@ function TransactionFormBody({
       ? `≈ ${formatMoney(
           convertMoney(Number(amount), currency, walletDefaults.currency, walletDefaults.usdRate),
           undefined,
-          walletDefaults.currency
+          walletDefaults.currency,
         )} in your totals (${usdRateText(walletDefaults.usdRate)})`
       : null;
   const websiteError = fieldError?.field === "website" ? "Enter a website like example.com." : null;
@@ -257,8 +278,17 @@ function TransactionFormBody({
         </p>
       )}
 
-
+      <Rail
+        label="Type"
+        value={type}
+        onChange={(v) => changeType(v as TxType)}
+        items={[
+          { value: "EXPENSE", label: "Expense", text: "Out" },
+          { value: "INCOME", label: "Income", text: "In" },
+        ]}
+      />
       <Segmented
+        className="lg:hidden"
         label="Type"
         value={type}
         onValueChange={(v) => changeType(v as TxType)}
@@ -268,116 +298,162 @@ function TransactionFormBody({
         ]}
       />
 
-      {wallet && <CurrencySwitch value={currency} onChange={setCurrency} />}
+      {/* Desktop: what it is on the left, proof and Save on the right. A phone: one column ("contents" = no box). */}
+      <div className="contents lg:grid lg:items-start lg:gap-[18px] xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-[16px]">
+          <div className="contents lg:flex lg:flex-col lg:gap-[14px] lg:rounded-[24px] lg:bg-(--sp-panel) lg:p-[16px]">
+            {wallet && <CurrencySwitch value={currency} onChange={setCurrency} />}
 
-      <div className="space-y-[8px]">
-        <AmountField
-          id={`${ids}-amount`}
-          symbol={wallet && currency === "MAD" ? "MAD" : "$"}
-          placeholder="0.00"
-          value={amountText}
-          onChange={(e) => setAmountText(e.target.value)}
-          onStep={(delta) => setAmountText((text) => stepAmount(text, delta))}
-          canDecrement={Boolean(amountParts && amountParts.whole >= 1)}
-          canIncrement={Boolean(amountParts && amountParts.whole < MAX_WHOLE)}
-          aria-invalid={Boolean(amountError) || undefined}
-          aria-describedby={amountError ? `${ids}-amount-error` : undefined}
-          className={cn(amountError && "ring-2 ring-(--sp-danger)")}
-        />
-        {amountError && (
-          <p id={`${ids}-amount-error`} className="px-[4px] text-[0.6875rem] leading-snug text-(--sp-danger)">
-            {amountError}
-          </p>
-        )}
-        {inTotals && (
-          <p className="text-center text-[0.75rem] leading-snug text-(--sp-text-muted) tabular-nums" aria-live="polite">
-            {inTotals}
-          </p>
-        )}
-      </div>
+            <div className="space-y-[8px]">
+              <AmountField
+                id={`${ids}-amount`}
+                symbol={wallet && currency === "MAD" ? "MAD" : "$"}
+                placeholder="0.00"
+                value={amountText}
+                onChange={(e) => setAmountText(e.target.value)}
+                onStep={(delta) => setAmountText((text) => stepAmount(text, delta))}
+                canDecrement={Boolean(amountParts && amountParts.whole >= 1)}
+                canIncrement={Boolean(amountParts && amountParts.whole < MAX_WHOLE)}
+                aria-invalid={Boolean(amountError) || undefined}
+                aria-describedby={amountError ? `${ids}-amount-error` : undefined}
+                className={cn(amountError && "ring-2 ring-(--sp-danger)")}
+              />
+              {amountError && (
+                <p id={`${ids}-amount-error`} className="px-[4px] text-[0.6875rem] leading-snug text-(--sp-danger)">
+                  {amountError}
+                </p>
+              )}
+              {inTotals && (
+                <p
+                  className="text-center text-[0.75rem] leading-snug text-(--sp-text-muted) tabular-nums"
+                  aria-live="polite"
+                >
+                  {inTotals}
+                </p>
+              )}
+            </div>
 
-      <div data-testid="tx-date">
-        <DateField
-          label="Date"
-          value={date || null}
-          onChange={(day) => setDate(day ?? "")}
-          max={today}
-          today={today}
-          format={dates.day}
-          error={dateError ?? undefined}
-        />
-      </div>
+            <div className="contents lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:items-start lg:gap-[14px]">
+              <div data-testid="tx-date">
+                <DateField
+                  label="Date"
+                  value={date || null}
+                  onChange={(day) => setDate(day ?? "")}
+                  max={today}
+                  today={today}
+                  format={dates.day}
+                  error={dateError ?? undefined}
+                />
+              </div>
 
-      <SpField label="Description" htmlFor={`${ids}-description`} error={errorFor("description") ?? undefined}>
-        <SpInput
-          id={`${ids}-description`}
-          autoComplete="off"
-          placeholder="e.g. Taxi to the client"
-          maxLength={MAX_DESCRIPTION}
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          aria-invalid={Boolean(errorFor("description")) || undefined}
-        />
-      </SpField>
+              <SpField label="Description" htmlFor={`${ids}-description`} error={errorFor("description") ?? undefined}>
+                <SpInput
+                  id={`${ids}-description`}
+                  autoComplete="off"
+                  placeholder="e.g. Taxi to the client"
+                  maxLength={MAX_DESCRIPTION}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  aria-invalid={Boolean(errorFor("description")) || undefined}
+                />
+              </SpField>
+            </div>
 
-      <SpField
-        label="Website"
-        htmlFor={`${ids}-website`}
-        optional
-        hint="We show the shop's logo."
-        error={websiteError ?? undefined}
-      >
-        <SpInput
-          id={`${ids}-website`}
-          name="website"
-          type="text"
-          inputMode="url"
-          autoComplete="off"
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          placeholder="e.g. amazon.com"
-          maxLength={2048}
-          value={website}
-          onChange={(e) => setWebsite(e.target.value)}
-          aria-invalid={Boolean(websiteError) || undefined}
-        />
-      </SpField>
-      {!wallet && <QuickSites value={website} onPick={setWebsite} />}
-
-      <div className="space-y-[8px]">
-        <CategoryPicker
-          categories={pickerCategories}
-          value={categoryId}
-          onChange={(id) => {
-            setCategoryId(id);
-            if (fieldError?.field === "categoryId") setFieldError(null);
-          }}
-          invalid={Boolean(categoryError)}
-        />
-        {categoryError && (
-          <p className="px-[4px] text-[0.6875rem] leading-snug text-(--sp-danger)">{categoryError}</p>
-        )}
-      </div>
-
-      {proofField}
-
-      {/* Forms have no dock: the main button sits in a bar at the bottom (thumb zone). */}
-      <div className="sticky bottom-0 z-10 -mx-(--sp-gutter) bg-linear-to-t from-(--sp-bg) from-70% to-transparent px-(--sp-gutter) pt-[20px] pb-[calc(env(safe-area-inset-bottom)+12px)]">
-        {cancelHref ? (
-          <div className="grid grid-cols-[1fr_2fr] gap-[8px]">
-            <SpLinkButton href={cancelHref} variant="secondary" size="lg">
-              Cancel
-            </SpLinkButton>
-            <SpButton type="submit" disabled={!ready || pending}>
-              {saveLabel}
-            </SpButton>
+            <SpField
+              label="Website"
+              htmlFor={`${ids}-website`}
+              optional
+              hint="We show the shop's logo."
+              error={websiteError ?? undefined}
+            >
+              <SpInput
+                id={`${ids}-website`}
+                name="website"
+                type="text"
+                inputMode="url"
+                autoComplete="off"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                placeholder="e.g. amazon.com"
+                maxLength={2048}
+                value={website}
+                onChange={(e) => setWebsite(e.target.value)}
+                aria-invalid={Boolean(websiteError) || undefined}
+              />
+            </SpField>
+            {!wallet && <QuickSites value={website} onPick={setWebsite} />}
           </div>
-        ) : (
-          <SpButton type="submit" className="w-full" disabled={!ready || pending}>
-            {saveLabel}
-          </SpButton>
-        )}
+
+          <div className="space-y-[8px]">
+            <CategoryPicker
+              categories={pickerCategories}
+              value={categoryId}
+              onChange={(id) => {
+                setCategoryId(id);
+                if (fieldError?.field === "categoryId") setFieldError(null);
+              }}
+              invalid={Boolean(categoryError)}
+            />
+            {categoryError && (
+              <p className="px-[4px] text-[0.6875rem] leading-snug text-(--sp-danger)">{categoryError}</p>
+            )}
+          </div>
+        </div>
+        <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-[14px] xl:sticky xl:top-0">
+          <div ref={proofBox} className="dk-proof lg:rounded-[24px] lg:bg-(--sp-panel) lg:p-[16px]">
+            {proofField}
+          </div>
+
+          {/* Desktop: what Save will write. White text only on the purple card. */}
+          <section
+            aria-label="Summary"
+            className="hidden rounded-[24px] bg-(--sp-card-front) px-[17px] py-[14px] text-(--sp-card-front-text) lg:block"
+          >
+            <p className="text-[0.75rem] leading-snug">{transaction ? "After saving" : "You add"}</p>
+            <p className="mt-[2px] text-[1.5rem] leading-snug font-semibold [overflow-wrap:anywhere] tabular-nums">
+              {formatMoney(amount ?? 0, type === "INCOME" ? "+" : "-", wallet ? currency : undefined)}
+            </p>
+            <p className="mt-[2px] text-[0.75rem] leading-snug">
+              {[
+                all.find((c) => c.id === categoryId)?.name ?? "No category yet",
+                date ? dates.day(date) : null,
+                doneProofs.length
+                  ? `${doneProofs.length} ${doneProofs.length === 1 ? "proof" : "proofs"}`
+                  : wallet
+                    ? null
+                    : "No proof yet",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          </section>
+
+          {/* Forms have no dock: the main button sits in a bar at the bottom (thumb zone). */}
+          <div className="dk-save sticky bottom-0 z-10 -mx-(--sp-gutter) bg-linear-to-t from-(--sp-bg) from-70% to-transparent px-(--sp-gutter) pt-[20px] pb-[calc(env(safe-area-inset-bottom)+12px)]">
+            {cancelHref ? (
+              <div className="grid grid-cols-[1fr_2fr] gap-[8px]">
+                <SpLinkButton href={cancelHref} variant="secondary" size="lg">
+                  Cancel
+                </SpLinkButton>
+                <SpButton type="submit" disabled={!ready || pending}>
+                  {saveLabel}
+                </SpButton>
+              </div>
+            ) : (
+              <div className={closeHref ? "lg:grid lg:grid-cols-[1fr_2fr] lg:gap-[8px]" : undefined}>
+                {closeHref ? (
+                  <SpLinkButton href={closeHref} variant="secondary" size="lg" className="hidden lg:inline-flex">
+                    Cancel
+                  </SpLinkButton>
+                ) : null}
+                <SpButton type="submit" className="w-full" disabled={!ready || pending}>
+                  {saveLabel}
+                </SpButton>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
       <DuplicateSheet
         matches={duplicates}

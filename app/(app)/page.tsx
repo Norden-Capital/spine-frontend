@@ -23,6 +23,10 @@ import { DueSoonCard } from "@/components/recurring/due-soon-card";
 import { BalancesCard } from "@/components/balances/balances-card";
 import { BalancesIcon } from "@/components/balances/balance-parts";
 import { getBalances } from "@/lib/balances-server";
+import { ByWidth } from "@/components/desktop/by-width";
+import { DeskHome } from "@/components/desktop/desk-home";
+import { RECENT_ROWS } from "@/components/desktop/paths";
+import { isOwner } from "@/lib/roles";
 import { byUrgency } from "@/lib/balances-types";
 
 // Blocks on the server on purpose (session data), so nothing flashes.
@@ -34,7 +38,7 @@ export const instant = false;
  * due soon, recent. The wallet balance is never loaded here (privacy).
  */
 export default async function HomePage() {
-  const [, dates] = await Promise.all([requireUser("/"), getDateSettings()]);
+  const [user, dates] = await Promise.all([requireUser("/"), getDateSettings()]);
   const today = todayIn(dates.zone);
   const month = monthOf(today);
   // Repeat-expense reminders waiting ("Due soon" card): everyone sees them, like the alerts.
@@ -52,11 +56,10 @@ export default async function HomePage() {
   const income = totals?.in ?? "0";
   const net = totals?.net ?? "0";
 
-  const recent = [...items]
-    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
-    .slice(0, 5);
+  const newest = [...items].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
+  const recent = newest.slice(0, 5);
 
-  return (
+  const phone = (
     <div className="flex flex-col gap-[16px]">
       <PageHeader
         title="Company"
@@ -134,6 +137,24 @@ export default async function HomePage() {
         )}
       </SectionCard>
     </div>
+  );
+
+  // Desktop: Home and the dashboard are one page; its numbers load in the browser, so a phone never loads them.
+  return (
+    <ByWidth
+      phone={phone}
+      desktop={
+        <DeskHome
+          page="/"
+          today={today}
+          canOpen={isOwner(user)}
+          month={totals}
+          recent={newest.slice(0, RECENT_ROWS)}
+          due={due.ok ? due.data : undefined}
+          balances={balances.ok ? balances.data : undefined}
+        />
+      }
+    />
   );
 }
 

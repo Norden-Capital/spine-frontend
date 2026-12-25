@@ -31,7 +31,7 @@ export default async function UserPage({ params }: PageProps<"/admin/users/[id]"
   const name = displayName(user);
 
   return (
-    <div className="flex flex-col gap-[16px]">
+    <div className="dk-masonry flex flex-col gap-[16px]">
       <PageHeader
         back={{ href: "/admin/users", label: "Back to users" }}
         title={name}

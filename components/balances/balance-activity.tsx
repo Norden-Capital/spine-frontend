@@ -196,7 +196,9 @@ export function BalanceActivity({
     <SectionCard title="Activity">
       <div className="pb-[4px]" data-testid="balance-activity">
         {rows.map((row) => (
-          <ActivityRow key={row.key} row={row} b={b} />
+          <div key={row.key} data-activity={row.kind === "guessed" || row.kind === "next" ? "cuts" : "real"}>
+            <ActivityRow row={row} b={b} />
+          </div>
         ))}
       </div>
       <p className="px-[14px] pt-[2px] pb-[12px] text-[10px] leading-snug text-(--sp-text-faint)">

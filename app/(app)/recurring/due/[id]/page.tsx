@@ -70,7 +70,7 @@ export default async function DueReminderPage({ params }: { params: Promise<{ id
     );
 
   return (
-    <div className="flex flex-col gap-[16px]" data-testid="due-page" data-status={o.status}>
+    <div className="dk-masonry flex flex-col gap-[16px]" data-testid="due-page" data-status={o.status}>
       <PageHeader title="Reminder" subtitle="Repeat expense" back={back} />
 
       <section className="flex flex-col items-center gap-[10px] rounded-(--sp-radius) bg-(--sp-panel) px-[16px] py-[22px] text-center">

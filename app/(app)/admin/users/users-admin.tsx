@@ -30,7 +30,7 @@ export function UsersAdmin({ users }: { users: AdminUser[] | null }) {
   );
 
   return (
-    <div className="flex flex-col gap-[16px]">
+    <div className="dk-narrow flex flex-col gap-[16px]">
       <div className="flex gap-[8px]">
         <div className="min-w-0 flex-1">
           <SpInput

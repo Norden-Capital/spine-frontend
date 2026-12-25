@@ -32,7 +32,7 @@ export function SearchBar({
 }: SearchBarProps) {
   const hasText = typeof value === "string" ? value.length > 0 : false;
   return (
-    <div className={cn("flex gap-[8px]", className)}>
+    <div className={cn("sp-search-bar flex gap-[8px]", className)}>
       <div className="relative min-w-0 flex-1">
         <span className="pointer-events-none absolute top-1/2 left-[16px] -translate-y-1/2 text-(--sp-input-icon) [&_svg]:size-[18px]">
           {busy ? (

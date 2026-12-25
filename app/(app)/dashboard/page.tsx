@@ -20,6 +20,8 @@ import { SoFarChart } from "@/components/dashboard/so-far-chart";
 import { SpendTiles } from "@/components/dashboard/spend-tiles";
 import { SpentCard } from "@/components/dashboard/spent-card";
 import { TopCategories } from "@/components/dashboard/top-categories";
+import { ByWidth } from "@/components/desktop/by-width";
+import { DeskHome } from "@/components/desktop/desk-home";
 import { PLAIN_STATE_ICON } from "@/components/nav/state-icon";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -36,7 +38,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
   const date = parseDate(params.date, today);
   const [res, balances] = await Promise.all([getDashboard(period, date), getBalances()]);
 
-  return (
+  const phone = (
     <div className="flex flex-col gap-[16px]">
       <PageHeader back={{ href: "/", label: "Back to Home" }} title="Dashboard" subtitle="Company · USD" />
       <DashboardPeriodView period={period} date={date} today={today}>
@@ -78,5 +80,21 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
         )}
       </DashboardPeriodView>
     </div>
+  );
+
+  // Desktop: the same page as Home (components/desktop/desk-home.tsx).
+  return (
+    <ByWidth
+      phone={phone}
+      desktop={
+        <DeskHome
+          page="/dashboard"
+          today={today}
+          canOpen={isOwner(user)}
+          dashboard={res.ok ? res.data : undefined}
+          balances={balances.ok ? balances.data : undefined}
+        />
+      }
+    />
   );
 }

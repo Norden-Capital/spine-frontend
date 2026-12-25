@@ -50,7 +50,7 @@ export function TrashList({ items, dates }: { items: Transaction[] | null; dates
   }
 
   return (
-    <div className="flex flex-col gap-[16px]">
+    <div className="dk-narrow flex flex-col gap-[16px]">
       {notice && <NoticeBox notice={notice} />}
       {items.length === 0 ? (
         <PageEmpty icon={<IconDelete />} title="The trash is empty" />

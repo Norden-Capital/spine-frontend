@@ -92,7 +92,7 @@ export function SwapStack({ cards, labels, front: frontProp, onFrontChange, defa
         type="button"
         onClick={() => !moving && swap()}
         aria-label={`Show ${labels[back]} in front`}
-        className="absolute inset-x-0 top-0 z-3 rounded-t-(--sp-radius) outline-none focus-visible:ring-3 focus-visible:ring-(--sp-ring)"
+        className="sp-swap-strip absolute inset-x-0 top-0 z-3 rounded-t-(--sp-radius) outline-none focus-visible:ring-3 focus-visible:ring-(--sp-ring)"
         style={{ height: PEEK - 4 }}
       />
       <span className="sr-only" aria-live="polite">

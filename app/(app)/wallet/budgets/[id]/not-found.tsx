@@ -16,7 +16,7 @@ const LINK_PRIMARY =
 
 export default function WalletBudgetNotFound() {
   return (
-    <div style={AREA} className="flex flex-col items-center justify-center">
+    <div style={AREA} className="sp-full-state flex flex-col items-center justify-center">
       <EmptyState
         className={PLAIN_STATE_ICON}
         tone="accent"

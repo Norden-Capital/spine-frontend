@@ -21,7 +21,7 @@ export type PageHeaderProps = {
  */
 export function PageHeader({ title, subtitle, back, action, className }: PageHeaderProps) {
   return (
-    <div className={cn("flex min-h-[44px] items-center gap-[12px]", className)}>
+    <div className={cn("sp-page-header flex min-h-[44px] items-center gap-[12px]", className)}>
       {back ? (
         <Link
           href={back.href}

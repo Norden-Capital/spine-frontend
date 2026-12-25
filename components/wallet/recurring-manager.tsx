@@ -88,7 +88,7 @@ export function RecurringManager({
 
   return (
     <div className="flex flex-col gap-[16px]">
-      <SpButton icon={<IconAdd />} className="w-full" onClick={() => openEdit(null)} data-testid="wallet-recurring-add">
+      <SpButton icon={<IconAdd />} className="w-full lg:w-fit" onClick={() => openEdit(null)} data-testid="wallet-recurring-add">
         Add a recurring item
       </SpButton>
       {notice && <NoticeBox notice={notice} />}
@@ -99,7 +99,7 @@ export function RecurringManager({
           text="Add rent, a subscription or your salary once, and it is added for you."
         />
       ) : (
-        <ul className="flex flex-col gap-[12px]" data-testid="wallet-recurring-list">
+        <ul className="dk-cards flex flex-col gap-[12px]" data-testid="wallet-recurring-list">
           {list.map((r) => (
             <RepeatRow
               key={r.id}

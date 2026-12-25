@@ -64,7 +64,7 @@ export function PeriodBar({
   );
 
   return (
-    <div className={cn("flex min-h-[52px] items-center gap-[8px]", className)}>
+    <div className={cn("sp-period-bar flex min-h-[52px] items-center gap-[8px]", className)}>
       {range ? (
         <>
           <span className="size-[44px] shrink-0" aria-hidden />

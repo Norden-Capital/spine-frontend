@@ -30,7 +30,7 @@ export default async function WalletTxPage({ params }: PageProps<"/wallet/transa
   const kind = tx.type === "INCOME" ? "Income" : "Expense";
 
   return (
-    <div className="flex flex-col gap-[16px]">
+    <div className="dk-masonry flex flex-col gap-[16px]">
       <PageHeader
         back={{ href: `/wallet/transactions?month=${month}`, label: "Back to wallet transactions" }}
         title={`Wallet ${kind.toLowerCase()}`}

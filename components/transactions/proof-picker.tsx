@@ -164,7 +164,7 @@ export function ProofPicker({
   const help = optional
     ? `A photo of the receipt, or a PDF. Up to ${MAX_FILES}, 10 MB each.`
     : `Add at least one: a photo of the receipt, or a PDF. Up to ${MAX_FILES}, 10 MB each.`;
-  const optionBg = surface === "page" ? "bg-(--sp-panel)" : "bg-(--sp-soft)";
+  const optionBg = "sp-proof-box " + (surface === "page" ? "bg-(--sp-panel)" : "bg-(--sp-soft)");
   const optionClass = cn(
     "flex min-h-[56px] w-full min-w-0 items-center justify-center gap-[10px] rounded-[16px] px-[12px] py-[8px] text-left text-(--sp-text) outline-none",
     "touch-manipulation transition-[transform,opacity,filter] duration-150 hover:brightness-95 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100",

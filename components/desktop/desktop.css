@@ -1,0 +1,426 @@
+/* Desktop view (1024 px and wider). EVERYTHING here is inside the media query,
+   except the colours: under 1024 px the phone layout is not touched.
+   The frame: desk-bar.tsx, coming-up.tsx, desk-tools.tsx, in app/(app)/layout.tsx. */
+
+/* One meaning per pastel, on every page: out = money out (purple), in = money in (yellow),
+   rep = repeats (lilac), bal = balances (blue). Dark text on them in light, light text in dark. */
+:root {
+  --dk-page: #eeeeee;
+  --dk-frame: #000000;
+  --dk-work: #eeeeee;
+  --dk-side: #e3e3e3;
+  --dk-out: #ebdafa;
+  --dk-in: #fdf0c4;
+  --dk-rep: #ebe0fb;
+  --dk-bal: #dbe9fc;
+  --dk-plain: #ffffff;
+  --dk-ink: #141414;
+  --dk-ink-2: rgb(0 0 0 / 0.64);
+}
+.dark {
+  --dk-page: #202020;
+  --dk-work: #101010;
+  --dk-side: #070707;
+  --dk-out: #34204a;
+  --dk-in: #3b3216;
+  --dk-rep: #2b2040;
+  --dk-bal: #16293f;
+  --dk-plain: #3a3a3a;
+  --dk-ink: #f3f3f3;
+  --dk-ink-2: rgb(255 255 255 / 0.72);
+}
+
+@media (min-width: 64rem) {
+  /* ---- the frame ---- */
+  /* The black goes to the sides of the window: no edge outside the frame. */
+  body:has(.dk-shell) {
+    background-color: var(--dk-frame);
+  }
+  .dk-shell.dk-shell {
+    position: relative;
+    width: auto;
+    max-width: none;
+    height: 100svh;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: clip;
+    background: var(--dk-frame);
+    --sp-bg: var(--dk-work);
+    --dk-side-w: 272px;
+    --dk-search-w: 200px;
+  }
+  .dk-body {
+    display: flex;
+    flex: 1 1 0;
+    min-height: 0;
+    margin: 0 8px 8px;
+    overflow: hidden;
+    border-radius: 26px;
+    background: var(--dk-work);
+  }
+  /* The work area scrolls, not the window. */
+  .dk-body > main.dk-main {
+    min-width: 0;
+    padding: 22px 24px 104px 106px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    outline: none;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--sp-text) 22%, transparent) transparent;
+  }
+  .dk-body > main.dk-main[data-form] {
+    padding-bottom: 24px;
+  }
+
+  .dk-notch {
+    width: calc(100% + 64px);
+    height: 12px;
+  }
+  /* Top right of the work area, on the page title's line. */
+  .dk-search {
+    position: absolute;
+    top: 86px;
+    right: calc(8px + var(--dk-side-w) + 24px);
+    width: var(--dk-search-w);
+  }
+  .dk-search[data-away] {
+    visibility: hidden;
+  }
+  .dk-search input {
+    font-size: 0.875rem;
+  }
+  /* The black tab at the bottom, with round inside corners. */
+  .dk-actions {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    z-index: 10;
+    transform: translateX(-50%);
+    border-radius: 26px 26px 0 0;
+    background: var(--dk-frame);
+    padding: 12px 14px 16px;
+  }
+  .dk-actions::before,
+  .dk-actions::after {
+    content: "";
+    position: absolute;
+    bottom: 8px;
+    width: 22px;
+    height: 22px;
+  }
+  .dk-actions::before {
+    right: 100%;
+    background: radial-gradient(circle at 0 0, transparent 22px, var(--dk-frame) 22.5px);
+  }
+  .dk-actions::after {
+    left: 100%;
+    background: radial-gradient(circle at 100% 0, transparent 22px, var(--dk-frame) 22.5px);
+  }
+
+  /* ---- PIN screens of the private wallet: no frame, like the sign-in page ---- */
+  .dk-shell:has(main[data-wallet] [data-bare]) {
+    background: var(--dk-page);
+    --sp-bg: var(--dk-page);
+  }
+  .dk-shell:has(main[data-wallet] [data-bare]) .dk-chrome {
+    display: none;
+  }
+  .dk-shell:has(main[data-wallet] [data-bare]) .dk-body {
+    margin: 0;
+    background: var(--dk-page);
+  }
+  .dk-shell:has(main[data-wallet] [data-bare]) main.dk-main {
+    padding: 72px max(24px, calc(50% - 200px));
+  }
+
+  /* ---- page header: big title, its buttons beside it, room for the search ---- */
+  .dk-main .sp-page-header {
+    min-height: 44px;
+    padding-right: calc(var(--dk-search-w) + 20px);
+  }
+  .dk-main .sp-page-header > div {
+    flex: 0 1 auto;
+  }
+  .dk-main .sp-page-header h1 {
+    font-size: 2rem;
+    line-height: 1.25;
+    letter-spacing: -0.025em;
+  }
+  .dk-main .sp-page-header h1 + p {
+    font-size: 0.75rem;
+  }
+
+  /* ---- kit parts, a little bigger for a screen on a desk ---- */
+  .dk-main .sp-section-title {
+    font-size: 1.0625rem;
+  }
+  .dk-main .sp-section-link {
+    font-size: 0.75rem;
+    color: var(--sp-text-muted);
+  }
+
+  /* Lists: month switch left, search + filter button top right. */
+  .dk-main .sp-period-bar {
+    width: fit-content;
+    max-width: 100%;
+    min-height: 44px;
+  }
+  .dk-main .sp-search-bar {
+    position: absolute;
+    top: 22px;
+    right: 24px;
+    width: calc(var(--dk-search-w) + 52px);
+  }
+  .dk-main .sp-search-bar input {
+    height: 44px;
+    font-size: 0.875rem;
+    border-radius: 9999px;
+    background: var(--sp-panel);
+  }
+  .dk-main .sp-search-bar > button {
+    width: 44px;
+    height: 44px;
+  }
+  .dk-main .sp-page-header:has(~ div .sp-search-bar) {
+    padding-right: calc(var(--dk-search-w) + 72px);
+  }
+
+  /* ---- tables: the phone's list rows as columns (desk-table.tsx, ListItem `columns`) ---- */
+  .dk-table {
+    display: block;
+    container-type: inline-size;
+    border-radius: 24px;
+    background: var(--sp-panel);
+    padding: 12px 8px;
+  }
+  /* A table inside a card has the card's own box. */
+  .dk-table-card .dk-table {
+    border-radius: 0;
+    background: none;
+    padding: 0 8px 4px;
+  }
+  .dk-table-day {
+    display: contents;
+  }
+  .dk-table-day > .dk-table-date {
+    display: none;
+  }
+  .dk-row.dk-row,
+  .dk-row-head.dk-row-head {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1.6fr) 5.25rem 7rem;
+    align-items: center;
+    gap: 12px;
+    height: 46px;
+    padding: 0 10px;
+  }
+  .dk-row.dk-row:not(.dk-row-head) {
+    min-height: 2.875rem;
+    border-radius: 16px;
+  }
+  .dk-row-head.dk-row-head {
+    height: 28px;
+    font-size: 0.6875rem;
+    color: var(--sp-text-faint);
+  }
+  .dk-row > * {
+    margin: 0 !important;
+    min-width: 0;
+  }
+  .dk-row > .dk-cell-icon {
+    width: 30px;
+    height: 30px;
+  }
+  .dk-row > .dk-cell-title > :first-child {
+    margin: 0;
+    font-size: 0.8125rem;
+  }
+  .dk-row > .dk-cell-title > :nth-child(2) {
+    display: none;
+  }
+  .dk-row > .dk-cell-date {
+    display: block;
+  }
+  .dk-row > .dk-cell {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.8125rem;
+    color: var(--sp-text-muted);
+  }
+  .dk-row > .dk-cell-amount {
+    text-align: right;
+    font-size: 0.8125rem;
+  }
+  .dk-row[data-current] {
+    background: var(--sp-soft);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sp-text) 10%, transparent);
+  }
+  @container (min-width: 500px) {
+    .dk-row.dk-row,
+    .dk-row-head.dk-row-head {
+      grid-template-columns: 30px minmax(0, 1.6fr) minmax(0, 1fr) 5.25rem 7rem;
+    }
+    .dk-row > .dk-cell-category {
+      display: block;
+    }
+  }
+  @container (min-width: 680px) {
+    .dk-row:has(> .dk-cell-by),
+    .dk-row-head:has(> .dk-cell-by) {
+      grid-template-columns: 30px minmax(0, 1.6fr) minmax(0, 1fr) 5.25rem minmax(0, 0.9fr) 7rem;
+    }
+    .dk-row > .dk-cell-by {
+      display: block;
+    }
+  }
+
+  /* ---- an item open beside the list ---- */
+  /* It starts under the search box (which stays above it) and scrolls on its own when it is long. */
+  .dk-side-panel {
+    position: sticky;
+    top: 0;
+    max-height: calc(100svh - 64px - 8px - 22px - 58px);
+    margin: 58px -4px 0;
+    overflow-y: auto;
+    padding: 0 4px 96px;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--sp-text) 22%, transparent) transparent;
+  }
+  .dk-main .dk-split:has(> .dk-side-panel) .sp-page-header {
+    padding-right: 0;
+  }
+  .dk-split:has(> .dk-side-panel) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    align-items: start;
+    gap: 18px;
+  }
+  /* Under 1280 px there is no room for three columns: "Coming up" waits until you close it. */
+  @media (max-width: 79.999rem) {
+    .dk-shell:has(main[data-path="/transactions"] .dk-side-panel) {
+      --dk-side-w: 0px;
+    }
+    .dk-shell:has(main[data-path="/transactions"] .dk-side-panel) aside.dk-chrome {
+      display: none;
+    }
+  }
+
+  /* ---- settings and short pages: at most two columns, never under 340 px wide ---- */
+  .dk-masonry {
+    display: block;
+    max-width: 1100px;
+    columns: 2 340px;
+    column-gap: 18px;
+  }
+  .dk-masonry > * {
+    break-inside: avoid;
+    margin-bottom: 18px;
+  }
+  .dk-masonry > .sp-page-header,
+  .dk-masonry > [role="status"][aria-busy],
+  .dk-masonry > :has(> .sp-page-header) {
+    column-span: all;
+  }
+
+  /* Card lists: as many columns as fit. `-in` = rows inside one panel. */
+  .dk-cards,
+  .dk-cards-in {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    gap: 14px;
+    align-items: start;
+  }
+  .dk-cards-in {
+    gap: 4px 10px;
+    padding: 10px;
+  }
+
+  /* One list to read or drag: as wide as is easy to read. */
+  .dk-narrow {
+    width: 100%;
+    max-width: 780px;
+  }
+
+  /* ---- one balance: the cuts as blue tiles; the pill filters the activity ---- */
+  .dk-cuts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 10px;
+  }
+  .dk-cuts > li {
+    margin: 0;
+    border-radius: 18px;
+    background: var(--dk-bal);
+    padding: 11px 14px;
+    color: var(--dk-ink);
+  }
+  .dk-cuts > li > :first-child {
+    display: none;
+  }
+  .dk-cuts > li p {
+    color: inherit;
+  }
+  .dk-cuts > li p + p {
+    color: var(--dk-ink-2);
+  }
+  [data-show="real"] [data-activity="cuts"],
+  [data-show="cuts"] [data-activity="real"] {
+    display: none;
+  }
+
+  /* ---- forms ---- */
+  .dk-proof .sp-proof-box {
+    background: var(--sp-soft);
+  }
+  .dk-save {
+    position: static;
+    margin: 0;
+    background: none;
+    padding: 0;
+  }
+
+  /* ---- the two money cards: the strip of the back card is a button, show it to a mouse ---- */
+  .sp-swap-strip {
+    cursor: pointer;
+    transition:
+      background-color 150ms,
+      box-shadow 150ms;
+  }
+  .sp-swap-strip:hover {
+    background-color: rgb(255 255 255 / 0.22);
+  }
+  .sp-swap-strip:focus-visible {
+    box-shadow:
+      inset 0 0 0 2px var(--dk-frame),
+      0 0 0 3px var(--sp-ring);
+  }
+
+  /* Empty and error states: the middle of the work area, not of a phone screen. */
+  .dk-main .sp-full-state {
+    min-height: calc(100svh - 64px - 8px - 22px - 104px) !important;
+  }
+
+  /* Sheets: a normal window in the middle, not a phone sheet at the bottom. */
+  .sp-sheet-viewport.sp-sheet-viewport {
+    align-items: center;
+    padding: 24px;
+  }
+  .sp-sheet.sp-sheet {
+    max-width: 480px;
+    max-height: calc(100dvh - 48px);
+    border-radius: 26px;
+  }
+  .sp-sheet .sp-sheet-handle {
+    visibility: hidden;
+    height: 0;
+  }
+}
+
+@media (min-width: 80rem) {
+  .dk-shell.dk-shell {
+    --dk-side-w: 336px;
+    --dk-search-w: 300px;
+  }
+}

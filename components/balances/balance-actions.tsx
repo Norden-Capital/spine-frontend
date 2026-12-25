@@ -32,9 +32,45 @@ function step(raw: string, delta: 1 | -1): string {
  * Hero "Recharge" (everyone in the company): a sheet with amount, date and a REQUIRED proof.
  * Saves a new start point (guess + amount) and one company expense.
  */
-export function RechargeButton({ b, today, categoryText }: { b: Balance; today: string; categoryText: string }) {
-  const router = useRouter();
+export function RechargeButton({
+  b,
+  today,
+  categoryText,
+}: {
+  b: Balance;
+  today: string;
+  categoryText: string;
+}) {
   const [open, setOpen] = useState(false);
+  return (
+    <>
+      <AddPill
+        glass
+        label="Recharge"
+        icon={<BulkIcon icon={EmptyWalletAdd} className="size-[18px]" />}
+        onClick={() => setOpen(true)}
+        data-testid="balance-recharge"
+      />
+      <RechargeSheet b={b} today={today} categoryText={categoryText} open={open} onOpenChange={setOpen} />
+    </>
+  );
+}
+
+/** The Recharge sheet alone (also opened from the desktop "Coming up" column and the action tab). */
+export function RechargeSheet({
+  b,
+  today,
+  categoryText,
+  open,
+  onOpenChange: setOpen,
+}: {
+  b: Balance;
+  today: string;
+  categoryText: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const router = useRouter();
   const [amount, setAmount] = useState(() => {
     const cut = Number(b.biggestCut);
     const start = Number(b.startAmount);
@@ -78,74 +114,65 @@ export function RechargeButton({ b, today, categoryText }: { b: Balance; today: 
   }
 
   return (
-    <>
-      <AddPill
-        glass
-        label="Recharge"
-        icon={<BulkIcon icon={EmptyWalletAdd} className="size-[18px]" />}
-        onClick={() => setOpen(true)}
-        data-testid="balance-recharge"
-      />
-      <BottomSheet
-        open={open}
-        onOpenChange={(next) => {
-          if (!next && !pending) {
-            setOpen(false);
-            reset();
-          }
-        }}
-        title={`Recharge ${b.name}`}
-        description={`Now about ${formatMoney(guess)}. After: about ${formatMoney(after)}.`}
-        footer={
-          <div className="grid grid-cols-[1fr_2fr] gap-[8px]">
-            <SpButton variant="secondary" onClick={() => setOpen(false)} disabled={pending}>
-              Cancel
-            </SpButton>
-            <SpButton onClick={save} disabled={!ready || pending} data-testid="recharge-save">
-              {pending ? "Saving…" : `Recharge ${formatMoney(value ?? 0)}`}
-            </SpButton>
-          </div>
+    <BottomSheet
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && !pending) {
+          setOpen(false);
+          reset();
         }
-      >
-        <div className="space-y-[16px]" data-testid="recharge-sheet">
-          <AmountField
-            id="r-amount"
-            label="Amount"
-            symbol="$"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            onStep={(d) => setAmount((v) => step(v, d))}
-            canDecrement={(Number(amount) || 0) >= 10}
-          />
-          <DateField label="Date" value={day} onChange={setDay} today={today} min={b.startDate} max={today} surface="panel" />
-          <div className="space-y-[8px]">
-            <p className="px-[4px] text-[0.8125rem] leading-snug font-medium text-(--sp-text)">Proof</p>
-            <ProofPicker items={proofs} onChange={setProofs} surface="panel" />
-            {/* The picker already says what a proof is; only say why Recharge is off. */}
-            {done.length === 0 && (
-              <p className="px-[4px] text-[0.6875rem] leading-snug text-(--sp-text-muted)">
-                Required. Recharge turns on once a proof is added.
-              </p>
-            )}
-          </div>
-          <div className="flex gap-[10px] rounded-[16px] bg-[color-mix(in_oklab,var(--sp-card-front)_12%,var(--sp-panel))] px-[14px] py-[12px]">
-            <span className="mt-[1px] text-(--sp-card-front) [&_svg]:size-[18px]">
-              <IconReceipt aria-hidden />
-            </span>
-            <p className="text-[0.75rem] leading-snug text-(--sp-text)">
-              A <span className="font-semibold">{formatMoney(value ?? 0)}</span> company expense will be added: {b.name} ·{" "}
-              {categoryText}
-              {b.website ? ` · ${b.website}` : ""}.
-            </p>
-          </div>
-          {error && (
-            <p role="alert" className="px-[4px] text-[0.8125rem] leading-snug text-(--sp-danger)">
-              {error}
+      }}
+      title={`Recharge ${b.name}`}
+      description={`Now about ${formatMoney(guess)}. After: about ${formatMoney(after)}.`}
+      footer={
+        <div className="grid grid-cols-[1fr_2fr] gap-[8px]">
+          <SpButton variant="secondary" onClick={() => setOpen(false)} disabled={pending}>
+            Cancel
+          </SpButton>
+          <SpButton onClick={save} disabled={!ready || pending} data-testid="recharge-save">
+            {pending ? "Saving…" : `Recharge ${formatMoney(value ?? 0)}`}
+          </SpButton>
+        </div>
+      }
+    >
+      <div className="space-y-[16px]" data-testid="recharge-sheet">
+        <AmountField
+          id="r-amount"
+          label="Amount"
+          symbol="$"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          onStep={(d) => setAmount((v) => step(v, d))}
+          canDecrement={(Number(amount) || 0) >= 10}
+        />
+        <DateField label="Date" value={day} onChange={setDay} today={today} min={b.startDate} max={today} surface="panel" />
+        <div className="space-y-[8px]">
+          <p className="px-[4px] text-[0.8125rem] leading-snug font-medium text-(--sp-text)">Proof</p>
+          <ProofPicker items={proofs} onChange={setProofs} surface="panel" />
+          {/* The picker already says what a proof is; only say why Recharge is off. */}
+          {done.length === 0 && (
+            <p className="px-[4px] text-[0.6875rem] leading-snug text-(--sp-text-muted)">
+              Required. Recharge turns on once a proof is added.
             </p>
           )}
         </div>
-      </BottomSheet>
-    </>
+        <div className="flex gap-[10px] rounded-[16px] bg-[color-mix(in_oklab,var(--sp-card-front)_12%,var(--sp-panel))] px-[14px] py-[12px]">
+          <span className="mt-[1px] text-(--sp-card-front) [&_svg]:size-[18px]">
+            <IconReceipt aria-hidden />
+          </span>
+          <p className="text-[0.75rem] leading-snug text-(--sp-text)">
+            A <span className="font-semibold">{formatMoney(value ?? 0)}</span> company expense will be added: {b.name} ·{" "}
+            {categoryText}
+            {b.website ? ` · ${b.website}` : ""}.
+          </p>
+        </div>
+        {error && (
+          <p role="alert" className="px-[4px] text-[0.8125rem] leading-snug text-(--sp-danger)">
+            {error}
+          </p>
+        )}
+      </div>
+    </BottomSheet>
   );
 }
 

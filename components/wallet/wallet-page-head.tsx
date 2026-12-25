@@ -19,6 +19,7 @@ export function WalletLoadError({ what }: { what: string }) {
   return (
     <EmptyState
       framed
+      className="lg:mt-[62px]"
       tone="danger"
       icon={<IconWarning aria-hidden />}
       title={`${what} could not be loaded`}

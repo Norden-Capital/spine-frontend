@@ -8,5 +8,5 @@ const TABS = [
 
 /** Admin > Trash: expenses, repeat expenses or balances (the owner only, like the whole Admin area). */
 export function TrashTabs({ value }: { value: "expenses" | "repeats" | "balances" }) {
-  return <Segmented label="Trash" size="sm" value={value} items={TABS} />;
+  return <Segmented className="dk-narrow" label="Trash" size="sm" value={value} items={TABS} />;
 }

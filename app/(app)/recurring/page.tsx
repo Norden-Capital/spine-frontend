@@ -16,9 +16,10 @@ export const instant = false;
 
 /**
  * Company repeat expenses: reminders only. Everyone adds; the person who
- * added one (or the owner) changes it.
+ * added one (or the owner) changes it. ?new=1 opens the "Add" sheet (desktop action tab).
  */
-export default async function RecurringPage() {
+export default async function RecurringPage({ searchParams }: PageProps<"/recurring">) {
+  const params = await searchParams;
   await requireUser("/recurring");
   const [items, due, categories, dates] = await Promise.all([
     getCompanyRecurring(),
@@ -35,6 +36,7 @@ export default async function RecurringPage() {
           due={due.ok ? due.data : []}
           categories={categories ?? []}
           today={todayIn(dates.zone)}
+          startNew={params.new === "1"}
         />
       ) : (
         <EmptyState

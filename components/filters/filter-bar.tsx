@@ -3,10 +3,11 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { Category } from "@/lib/catalog-types";
-import { DATE_PRESETS, filtersToQuery, hasFilters, matchPreset, rangeLabel, type Filters } from "@/lib/filters";
+import { DATE_PRESETS, filtersToQuery, fitsType, hasFilters, matchPreset, rangeLabel, type Filters } from "@/lib/filters";
 import { addMonths, formatMoney, signedMoney, type Currency } from "@/lib/transactions-types";
 import { CategoryIcon } from "@/components/expenses/category-icon";
 import { ActiveFilters, PeriodBar, SearchBar, SpMoney, type ActiveFilter } from "@/components/spine-ui";
+import { Rail } from "@/components/desktop/rail";
 import { FilterSheet, type PersonOption } from "./filter-sheet";
 import { longMonth } from "./period";
 
@@ -175,6 +176,22 @@ export function FilterBar({
 
   return (
     <div className="flex flex-col gap-3">
+      {/* Desktop: the tool pill on the left edge (on a phone the type is in the filter sheet). */}
+      <Rail
+        label="Type"
+        value={filters.type ?? "ALL"}
+        onChange={(v) => {
+          const type = v === "EXPENSE" || v === "INCOME" ? v : undefined;
+          // Categories of the other kind would match nothing.
+          const categoryIds = filters.categoryIds?.filter((id) => fitsType(byId.get(id) ?? {}, type));
+          go({ ...filters, type, categoryIds });
+        }}
+        items={[
+          { value: "ALL", label: "All", text: "All" },
+          { value: "EXPENSE", label: "Money out", text: "Out" },
+          { value: "INCOME", label: "Money in", text: "In" },
+        ]}
+      />
       <PeriodBar
         label={range ? (presetLabel ?? rangeLabel(filters.from, filters.to)) : longMonth(month)}
         summary={summary}
@@ -189,6 +206,8 @@ export function FilterBar({
       <SearchBar
         ref={searchRef}
         aria-label="Search"
+        // Desktop: this box sits at the top right, and "/" goes to it (components/desktop/desk-tools.tsx).
+        data-desk-search=""
         placeholder={placeholder}
         value={text}
         maxLength={100}

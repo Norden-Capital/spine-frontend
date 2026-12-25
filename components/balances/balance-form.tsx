@@ -303,6 +303,9 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-[16px]" noValidate data-testid="balance-form">
+      {/* Desktop: two columns. A phone: one ("contents" = no box). */}
+      <div className="contents lg:grid lg:items-start lg:gap-[18px] xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-[16px]">
       <SpPanel title="The account">
         <div className="space-y-[16px]">
           <SpField label="Name" htmlFor="b-name">
@@ -428,6 +431,8 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
         </div>
       </SpPanel>
 
+      </div>
+      <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-[16px]">
       <SpPanel title="Alerts">
         <div className="space-y-[16px]">
           <SpField
@@ -496,7 +501,7 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
 
       {edit && <DeleteBalance id={balance.id} name={balance.name} onDeleted={onSaved} />}
 
-      <div className="sticky bottom-0 z-10 -mx-(--sp-gutter) bg-linear-to-t from-(--sp-bg) from-70% to-transparent px-(--sp-gutter) pt-[20px] pb-[calc(env(safe-area-inset-bottom)+12px)]">
+      <div className="dk-save sticky bottom-0 z-10 -mx-(--sp-gutter) bg-linear-to-t from-(--sp-bg) from-70% to-transparent px-(--sp-gutter) pt-[20px] pb-[calc(env(safe-area-inset-bottom)+12px)]">
         <div className="grid grid-cols-[1fr_2fr] gap-[8px]">
           <SpLinkButton href={edit ? balancePath(balance.id) : "/balances"} variant="secondary" size="lg">
             Cancel
@@ -505,6 +510,8 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
             {pending ? "Saving…" : edit ? "Save" : "Add balance"}
           </SpButton>
         </div>
+      </div>
+      </div>
       </div>
     </form>
   );

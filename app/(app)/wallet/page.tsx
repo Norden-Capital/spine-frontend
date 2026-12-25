@@ -5,13 +5,18 @@ import {
   IconCalendarRepeat,
   IconCategories,
   IconGoal,
+  IconOffice,
   IconSavings,
   IconSearch,
+  IconWallet,
   ListItem,
   PageHeader,
   SectionCard,
   SwapStack,
 } from "@/components/spine-ui";
+import { Rail } from "@/components/desktop/rail";
+import { TableHead } from "@/components/desktop/desk-table";
+import { shortDay } from "@/lib/repeat-schedule";
 import { formatDay, todayIn } from "@/lib/prefs";
 import { getDateSettings, getPreferences } from "@/lib/prefs-server";
 import { txDirection } from "@/lib/transactions-types";
@@ -54,9 +59,7 @@ export default async function WalletPage() {
     getPreferences(),
   ]);
   if (!res.ok) {
-    return (
-      <WalletLoadError what="Your wallet" />
-    );
+    return <WalletLoadError what="Your wallet" />;
   }
   const d = res.data;
   const month = d.thisMonth;
@@ -76,100 +79,133 @@ export default async function WalletPage() {
       <div className="sp-space-wallet flex flex-col gap-[16px]">
         <PageHeader title="Wallet" subtitle="Personal · only you" action={<WalletHeaderActions currency={cur} />} />
 
-        <SwapStack
-          labels={["Personal wallet", "Savings"]}
-          cards={[
-            <div key="wallet" className="sp-card-sun">
-              <BalanceCard
-                tag="Personal wallet"
-                amountLabel="Balance"
-                // The balance is a state, not a movement: no "+" (a "−" stays when below 0).
-                amount={walletBalance(d.balance ?? "0", cur)}
-                detail={month ? { label: "Out this month", value: walletSigned(month.out, "out", cur) } : undefined}
-                // How the other currency is counted: "USD counted at" / "1 USD = 10.00 MAD".
-                footer={rateFooter(cur, usdRate)}
-                action={<LinkAddPill glass href="/wallet/transactions/new" label="Expense" testId="wallet-add-expense" />}
-              />
-            </div>,
-            <div key="savings" className="sp-card-ink" data-testid="wallet-savings-card">
-              {savings.count === 0 ? (
-                <BalanceCard
-                  tag="Savings"
-                  amountLabel="Saved in goals"
-                  amount={walletMoney(0, cur)}
-                  footer={{ label: "Savings", value: "No savings goal yet" }}
-                  action={<SheetPill glass sheet="goal" label="Set a goal" icon={<IconGoal aria-hidden />} />}
-                />
-              ) : (
-                <BalanceCard
-                  tag={`Savings · ${savings.count} ${savings.count === 1 ? "goal" : "goals"}`}
-                  amountLabel="Saved in goals"
-                  amount={walletMoney(savedInGoals, cur)}
-                  detail={{ label: "In", value: walletSigned(savedThisMonth, "in", cur) }}
-                  footer={{
-                    label: "Progress",
-                    value: `${savings.percent}% of ${walletMoney(savings.target, cur)}`,
-                  }}
-                  action={
-                    <LinkAddPill glass href="/wallet/goals" label="Goals" icon={<IconGoal aria-hidden />} testId="savings-goals" />
-                  }
-                />
-              )}
-            </div>,
+        <Rail
+          label="Space"
+          value="wallet"
+          items={[
+            { value: "company", label: "Company", icon: <IconOffice aria-hidden />, href: "/" },
+            { value: "wallet", label: "Personal wallet", icon: <IconWallet aria-hidden />, href: "/wallet" },
           ]}
         />
 
-        {/* No "Add": the card's "+ Expense" pill does it. */}
-        <QuickActionsPanel>
-          <LinkQuickAction href="/wallet/recurring" label="Recurring" icon={<IconCalendarRepeat />} />
-          <SheetQuickAction sheet="goal" label="Set a goal" icon={<IconGoal />} />
-          <SheetQuickAction sheet="budget" label="Set a budget" icon={<IconSavings />} />
-          <LinkQuickAction href="/wallet/transactions?search=1" label="Search" icon={<IconSearch />} />
-        </QuickActionsPanel>
+        {/* Desktop: cards left, lists right. A phone: one column ("contents" = no box). */}
+        <div className="contents lg:grid lg:items-start lg:gap-[18px] xl:grid-cols-[340px_minmax(0,1fr)] xl:grid-rows-[auto_1fr]">
+          <div className="contents lg:flex lg:flex-col lg:gap-[16px]">
+            <SwapStack
+              labels={["Personal wallet", "Savings"]}
+              cards={[
+                <div key="wallet" className="sp-card-sun">
+                  <BalanceCard
+                    tag="Personal wallet"
+                    amountLabel="Balance"
+                    // The balance is a state, not a movement: no "+" (a "−" stays when below 0).
+                    amount={walletBalance(d.balance ?? "0", cur)}
+                    detail={month ? { label: "Out this month", value: walletSigned(month.out, "out", cur) } : undefined}
+                    // How the other currency is counted: "USD counted at" / "1 USD = 10.00 MAD".
+                    footer={rateFooter(cur, usdRate)}
+                    action={
+                      <LinkAddPill glass href="/wallet/transactions/new" label="Expense" testId="wallet-add-expense" />
+                    }
+                  />
+                </div>,
+                <div key="savings" className="sp-card-ink" data-testid="wallet-savings-card">
+                  {savings.count === 0 ? (
+                    <BalanceCard
+                      tag="Savings"
+                      amountLabel="Saved in goals"
+                      amount={walletMoney(0, cur)}
+                      footer={{ label: "Savings", value: "No savings goal yet" }}
+                      action={<SheetPill glass sheet="goal" label="Set a goal" icon={<IconGoal aria-hidden />} />}
+                    />
+                  ) : (
+                    <BalanceCard
+                      tag={`Savings · ${savings.count} ${savings.count === 1 ? "goal" : "goals"}`}
+                      amountLabel="Saved in goals"
+                      amount={walletMoney(savedInGoals, cur)}
+                      detail={{ label: "In", value: walletSigned(savedThisMonth, "in", cur) }}
+                      footer={{
+                        label: "Progress",
+                        value: `${savings.percent}% of ${walletMoney(savings.target, cur)}`,
+                      }}
+                      action={
+                        <LinkAddPill
+                          glass
+                          href="/wallet/goals"
+                          label="Goals"
+                          icon={<IconGoal aria-hidden />}
+                          testId="savings-goals"
+                        />
+                      }
+                    />
+                  )}
+                </div>,
+              ]}
+            />
 
-        {recurring.ok && <WalletDueCard items={recurring.data} today={today} dateFormat={dates.dateFormat} />}
+            {/* No "Add": the card's "+ Expense" pill does it. */}
+            <QuickActionsPanel>
+              <LinkQuickAction href="/wallet/recurring" label="Recurring" icon={<IconCalendarRepeat />} />
+              <SheetQuickAction sheet="goal" label="Set a goal" icon={<IconGoal />} />
+              <SheetQuickAction sheet="budget" label="Set a budget" icon={<IconSavings />} />
+              <LinkQuickAction href="/wallet/transactions?search=1" label="Search" icon={<IconSearch />} />
+            </QuickActionsPanel>
+          </div>
+          <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-[16px] xl:col-start-2 xl:row-span-2 xl:row-start-1">
+            {recurring.ok && <WalletDueCard items={recurring.data} today={today} dateFormat={dates.dateFormat} />}
 
-        <SectionCard title="Budgets this month" action={{ label: "View All", href: "/wallet/budgets" }}>
-          {d.budgets.length === 0 ? (
-            <Hint href="/wallet/budgets" text="Set a monthly limit to see how much is left." cta="Add a budget" />
-          ) : (
-            <ul className="flex flex-col gap-4 px-[14px] pb-3">
-              {d.budgets.slice(0, 3).map((b) => (
-                <BudgetRow key={b.id} b={b} />
-              ))}
-            </ul>
-          )}
-        </SectionCard>
+            <SectionCard title="Budgets this month" action={{ label: "View All", href: "/wallet/budgets" }}>
+              {d.budgets.length === 0 ? (
+                <Hint href="/wallet/budgets" text="Set a monthly limit to see how much is left." cta="Add a budget" />
+              ) : (
+                <ul className="flex flex-col gap-4 px-[14px] pb-3">
+                  {d.budgets.slice(0, 3).map((b) => (
+                    <BudgetRow key={b.id} b={b} />
+                  ))}
+                </ul>
+              )}
+            </SectionCard>
 
-        <SectionCard title="Recent" action={{ label: "View All", href: "/wallet/transactions" }}>
-          {d.recent.length === 0 ? (
-            <Hint href="/wallet/transactions/new" text="Nothing yet." cta="Add your first one" />
-          ) : (
-            d.recent.map((tx) => {
-              const dir = txDirection(tx.type);
-              return (
-                <ListItem
-                  key={tx.id}
-                  href={`/wallet/transactions/${encodeURIComponent(tx.id)}`}
-                  icon={<TxLogo logoUrls={tx.logoUrls} icon={tx.category.icon} />}
-                  title={tx.description || tx.category.name}
-                  meta={`${tx.category.name} • ${formatDay(tx.date, dates)}`}
-                  amount={walletSigned(tx.amount, dir, tx.currency)}
-                  tone={dir === "in" ? "income" : "expense"}
-                />
-              );
-            })
-          )}
-        </SectionCard>
-
-        <div className="flex justify-center">
-          <Link
-            href="/wallet/categories"
-            className="inline-flex min-h-[44px] items-center py-[8px] gap-[8px] rounded-full bg-(--sp-panel) px-[18px] text-[0.8125rem] leading-snug font-medium text-(--sp-text) outline-none focus-visible:ring-3 focus-visible:ring-(--sp-ring) active:scale-[0.97] [&_svg]:size-[18px]"
-          >
-            <IconCategories aria-hidden />
-            Categories
-          </Link>
+            <SectionCard
+              title="Recent"
+              className="dk-table-card"
+              action={{ label: "View All", href: "/wallet/transactions" }}
+            >
+              {d.recent.length === 0 ? (
+                <Hint href="/wallet/transactions/new" text="Nothing yet." cta="Add your first one" />
+              ) : (
+                <div className="dk-table contents">
+                  <TableHead />
+                  {d.recent.map((tx) => {
+                    const dir = txDirection(tx.type);
+                    return (
+                      <ListItem
+                        key={tx.id}
+                        href={`/wallet/transactions/${encodeURIComponent(tx.id)}`}
+                        icon={<TxLogo logoUrls={tx.logoUrls} icon={tx.category.icon} />}
+                        title={tx.description || tx.category.name}
+                        meta={`${tx.category.name} • ${formatDay(tx.date, dates)}`}
+                        amount={walletSigned(tx.amount, dir, tx.currency)}
+                        tone={dir === "in" ? "income" : "expense"}
+                        columns={{
+                          category: tx.category.name,
+                          date: shortDay(tx.date, { dateFormat: dates.dateFormat, today, weekday: true }),
+                        }}
+                      />
+                    );
+                  })}
+                </div>
+              )}
+            </SectionCard>
+          </div>
+          <div className="flex justify-center">
+            <Link
+              href="/wallet/categories"
+              className="inline-flex min-h-[44px] items-center py-[8px] gap-[8px] rounded-full bg-(--sp-panel) px-[18px] text-[0.8125rem] leading-snug font-medium text-(--sp-text) outline-none focus-visible:ring-3 focus-visible:ring-(--sp-ring) active:scale-[0.97] [&_svg]:size-[18px]"
+            >
+              <IconCategories aria-hidden />
+              Categories
+            </Link>
+          </div>
         </div>
       </div>
     </WalletSheets>

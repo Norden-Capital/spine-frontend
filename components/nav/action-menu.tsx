@@ -14,17 +14,19 @@ export function ActionMenu({
   trigger,
   children,
   align = "end",
+  side = "bottom",
 }: {
   /** The button that opens the menu, e.g. <IconButton variant="ghost" …/>. */
   trigger: ReactElement;
   children: ReactNode;
   align?: "start" | "center" | "end";
+  side?: "top" | "bottom";
 }) {
   return (
     <Menu.Root>
       <Menu.Trigger render={trigger} />
       <Menu.Portal>
-        <Menu.Positioner className="isolate z-50 outline-none" align={align} side="bottom" sideOffset={6}>
+        <Menu.Positioner className="isolate z-50 outline-none" align={align} side={side} sideOffset={6}>
           <Menu.Popup
             className={cn(
               "min-w-[200px] max-w-[calc(100vw-2rem)] origin-(--transform-origin) rounded-[16px] bg-(--sp-sheet) p-[4px] text-(--sp-text) outline-none",

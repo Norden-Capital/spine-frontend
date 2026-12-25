@@ -18,7 +18,7 @@ const LINK_SECONDARY =
 
 export default function AppError({ reset }: { error: Error; reset: () => void }) {
   return (
-    <div style={AREA} className="flex flex-col items-center justify-center">
+    <div style={AREA} className="sp-full-state flex flex-col items-center justify-center">
       <EmptyState
         className={PLAIN_STATE_ICON}
         tone="danger"

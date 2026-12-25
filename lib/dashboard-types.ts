@@ -131,15 +131,20 @@ export function movePeriod(period: DashboardPeriod, day: string, n: number): str
   return new Date(Date.UTC(Number(start.slice(0, 4)), monthIndex(start) + n * step, 1)).toISOString().slice(0, 10);
 }
 
-/** The page address; the current period needs no date, the month no period. */
-export function dashboardHref(period: DashboardPeriod, date: string, today: string): string {
+/** The page address; the current period needs no date, the month no period. `page`: on desktop Home shows the dashboard too. */
+export function dashboardHref(
+  period: DashboardPeriod,
+  date: string,
+  today: string,
+  page: "/" | "/dashboard" = "/dashboard"
+): string {
   const q = new URLSearchParams();
   if (period !== "MONTH") q.set("period", period);
   if (periodStart(period, date) !== periodStart(period, today)) {
     q.set("period", period);
     q.set("date", date);
   }
-  return `/dashboard${q.size ? `?${q}` : ""}`;
+  return `${page}${q.size ? `?${q}` : ""}`;
 }
 
 /* ---------- words ---------- */

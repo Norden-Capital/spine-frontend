@@ -2,8 +2,9 @@
 
 import { usePathname } from "next/navigation";
 import { IconAdmin, IconExpenses, IconHome, IconRestore, IconSettings, IconWallet } from "@/components/spine-ui";
-import { createContext, use, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, use, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { DOCK_SPACE_CLASS, FloatingDock, type DockItem } from "@/components/spine-ui";
+import { isWalletPath } from "@/components/desktop/paths";
 import { hasSkeleton, OwnerContext, RouteSkeleton } from "@/components/nav/route-skeleton";
 
 /** Add / edit forms hide the dock: their Save button sits in a bottom bar instead. */
@@ -36,7 +37,7 @@ const GIVE_UP_MS = 8_000;
 const PendingPathContext = createContext<string | null>(null);
 
 /** Where the user is, or is going (right after a tap). */
-function useShownPath(): string {
+export function useShownPath(): string {
   const pathname = usePathname();
   return use(PendingPathContext) ?? pathname;
 }
@@ -84,6 +85,7 @@ export function NavPending({ owner, children }: { owner: boolean; children: Reac
         if (here.current !== from) return; // already there
         setPending({ to: url.pathname, from });
         window.scrollTo(0, 0);
+        document.getElementById("main")?.scrollTo(0, 0); // desktop: the work area scrolls
       }, SHOW_AFTER_MS);
       giveUpTimer = window.setTimeout(() => setPending(null), GIVE_UP_MS);
     };
@@ -134,20 +136,63 @@ export function AppMain({ children }: { children: ReactNode }) {
     el.setAttribute("data-sp-enter", "");
   }, [shown]);
 
+  useDeskScroll(ref);
+
   return (
     <main
       ref={ref}
+      id="main"
+      // Focus target of "Skip to the page" (desktop).
+      tabIndex={-1}
+      data-form={isFormPath(shown) ? "" : undefined}
+      data-path={shown}
+      data-wallet={isWalletPath(shown) ? "" : undefined}
       aria-busy={pending ? true : undefined}
       onAnimationEnd={(e) => {
         if (e.target === e.currentTarget) e.currentTarget.removeAttribute("data-sp-enter");
       }}
-      className={`relative flex-1 pt-[17.5px] ${isFormPath(shown) ? "" : DOCK_SPACE_CLASS}`}
+      className={`dk-main relative flex-1 outline-none pt-[17.5px] ${isFormPath(shown) ? "" : DOCK_SPACE_CLASS}`}
     >
       {/* The old page stays mounted (its state is kept), only hidden. */}
       <div className={pending ? "hidden" : "contents"}>{children}</div>
       {pending ? <RouteSkeleton path={pending} /> : null}
     </main>
   );
+}
+
+/**
+ * Desktop: the work area (<main>) scrolls, not the window, so the browser does not keep its place.
+ * A new page starts at the top; back / forward goes where you were. (On a phone <main> never scrolls.)
+ */
+function useDeskScroll(ref: RefObject<HTMLElement | null>) {
+  const pathname = usePathname();
+  const places = useRef(new Map<string, number>());
+  const popped = useRef(false);
+  const last = useRef(pathname);
+
+  useEffect(() => {
+    const onPop = () => {
+      popped.current = true;
+    };
+    window.addEventListener("popstate", onPop, true);
+    return () => window.removeEventListener("popstate", onPop, true);
+  }, []);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const onScroll = () => places.current.set(last.current, el.scrollTop);
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => el.removeEventListener("scroll", onScroll);
+  }, [ref]);
+
+  useLayoutEffect(() => {
+    if (last.current !== pathname) {
+      last.current = pathname;
+      ref.current?.scrollTo(0, popped.current ? (places.current.get(pathname) ?? 0) : 0);
+    }
+    popped.current = false;
+  }, [pathname, ref]);
 }
 
 /**
@@ -174,7 +219,7 @@ export function AppDock({ owner }: { owner: boolean }) {
   ];
   // The main dock is unchanged; a small refresh dock sits on its right.
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex items-center justify-center gap-[8px] px-[8px] pb-[calc(env(safe-area-inset-bottom)+var(--sp-dock-gap))]">
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex lg:hidden items-center justify-center gap-[8px] px-[8px] pb-[calc(env(safe-area-inset-bottom)+var(--sp-dock-gap))]">
       <FloatingDock items={items} position="static" />
       <RefreshDock />
     </div>

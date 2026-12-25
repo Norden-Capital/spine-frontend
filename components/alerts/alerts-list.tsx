@@ -85,8 +85,8 @@ export function AlertsList({ items, unread }: { items: Alert[]; unread: number }
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-[12px]">
+    <div className="dk-narrow flex flex-col gap-4">
+      <div className="sp-page-header flex items-center justify-between gap-[12px]">
         <h1 className="text-[1.375rem] leading-snug font-medium text-(--sp-text)">Alerts</h1>
         {(count > 0 || unread > 0) && (
           <SpButton

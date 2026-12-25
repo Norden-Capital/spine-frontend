@@ -3,6 +3,8 @@
 @import "shadcn/tailwind.css";
 /* Spine UI kit (Design): --sp-* tokens, light/dark via the .dark class on <html>. */
 @import "../components/spine-ui/tokens.css";
+/* Desktop view: every rule inside "min-width: 64rem". */
+@import "../components/desktop/desktop.css";
 
 @custom-variant dark (&:is(.dark *));
 
