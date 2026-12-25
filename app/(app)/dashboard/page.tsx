@@ -6,6 +6,7 @@ import { getDashboard } from "@/lib/dashboard-server";
 import { parseDate, parsePeriod, periodPhrase } from "@/lib/dashboard-types";
 import { todayIn } from "@/lib/prefs";
 import { getDateSettings } from "@/lib/prefs-server";
+import { isOwner } from "@/lib/roles";
 import { BiggestExpenses } from "@/components/dashboard/biggest-expenses";
 import { ByMember } from "@/components/dashboard/by-member";
 import { ComingPayments } from "@/components/dashboard/coming-payments";
@@ -26,10 +27,10 @@ export const metadata: Metadata = { title: "Dashboard" };
 // Blocks on the server on purpose (session/URL data), so nothing flashes.
 export const instant = false;
 
-/** Company dashboard: where the money goes and what is coming. Everyone sees it; "By member" is the owner's. */
+/** Company dashboard: where the money goes and what is coming. Everyone sees all of it. */
 export default async function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   const params = await searchParams;
-  const [, dates] = await Promise.all([requireUser("/dashboard"), getDateSettings()]);
+  const [user, dates] = await Promise.all([requireUser("/dashboard"), getDateSettings()]);
   const today = todayIn(dates.zone);
   const period = parsePeriod(params.period);
   const date = parseDate(params.date, today);
@@ -64,7 +65,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/dashbo
             <ComingPayments coming={res.data.coming} dateFormat={dates.dateFormat} />
             <RunningOut items={balances.ok ? balances.data.items : null} today={today} dateFormat={dates.dateFormat} />
             <DayGrid d={res.data} dateFormat={dates.dateFormat} />
-            <ByMember d={res.data} />
+            <ByMember d={res.data} canOpen={isOwner(user)} />
           </>
         ) : (
           <EmptyState

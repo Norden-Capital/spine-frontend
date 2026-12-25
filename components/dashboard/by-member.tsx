@@ -13,8 +13,11 @@ const MUTED = "text-(--sp-text-muted)";
 /** More people than this: the smallest ones go together in "Other". */
 const MOST = 8;
 
-/** Spend per person: the owner only (the server sends null to members). The biggest one on top. */
-export function ByMember({ d }: { d: Dashboard }) {
+/**
+ * Spend per person, for everyone. The biggest one on top.
+ * `canOpen`: a tile opens that person's expenses. Owner only, like the "By" filter on the list.
+ */
+export function ByMember({ d, canOpen }: { d: Dashboard; canOpen: boolean }) {
   const people = d.members?.filter((m) => Number(m.out) > 0) ?? [];
   if (people.length === 0) return null;
   const [first, ...others] = people;
@@ -26,7 +29,7 @@ export function ByMember({ d }: { d: Dashboard }) {
     name: m.user.name,
     seed: seedOf(m.user),
     out: m.out,
-    href: expensesHref(d, { createdBy: m.user.id }),
+    href: canOpen ? expensesHref(d, { createdBy: m.user.id }) : undefined,
   }));
   if (rest.length)
     tiles.push({
@@ -49,7 +52,7 @@ export function ByMember({ d }: { d: Dashboard }) {
         <ul className="mt-[12px] flex flex-col gap-[6px]">
           <li>
             <Box
-              href={expensesHref(d, { createdBy: first.user.id })}
+              href={canOpen ? expensesHref(d, { createdBy: first.user.id }) : undefined}
               className={cn("gap-[12px] rounded-[22px] p-[14px]", INK, TILE_BG.out)}
             >
               <UserAvatar seed={seedOf(first.user)} size={72} />
@@ -90,13 +93,12 @@ export function ByMember({ d }: { d: Dashboard }) {
             );
           })}
         </ul>
-        <p className={cn("mt-[10px]", TILE_SMALL, MUTED)}>Only the owner sees this card.</p>
       </div>
     </SectionCard>
   );
 }
 
-/** A person's tile opens their expenses; "Other" opens nothing. */
+/** With `href` a tile is a link; without ("Other", or a member looking) it is plain. */
 function Box({ href, className, children }: { href?: string; className: string; children: ReactNode }) {
   const box = cn("flex w-full min-w-0 items-center", className);
   return href ? (

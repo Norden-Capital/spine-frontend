@@ -73,7 +73,7 @@ export type Dashboard = {
   biggest: BiggestExpense[];
   /** One entry a day: `current` up to today, `previous` = the whole period before. Both empty for YEAR. */
   daily: { current: DashboardDay[]; previous: DashboardDay[] };
-  /** Owner only; null for members. */
+  /** Spend per person, for everyone. null only from an older server. */
   members: DashboardMember[] | null;
   coming: { from: string; to: string; newMoney: string; fromBalances: string; items: ComingItem[] };
 };
