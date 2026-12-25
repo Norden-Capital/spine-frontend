@@ -6,7 +6,7 @@ import { changeText, shareOf, shareText } from "@/lib/dashboard-types";
 import { formatMoney } from "@/lib/transactions-types";
 import { cn } from "@/lib/utils";
 
-// Tiles shared by the dashboard cards: bigger tile = more money. Yellow = money out, green = money in.
+// Tiles shared by the dashboard cards: bigger tile = more money. Spine's own colors, like the two cards: purple = money out, yellow = money in.
 // Sizes follow the card's own width, not the screen (phone, or a desktop column).
 
 /** Text on a pastel tile. */
@@ -17,13 +17,13 @@ const SPOT = "flex shrink-0 items-center justify-center rounded-full bg-white da
 
 export type TileTone = "out" | "in";
 export const TILE_BG: Record<TileTone, string> = {
-  out: "bg-[#fdf0c4] dark:bg-[#3b3216]",
-  in: "bg-[#d5f2dc] dark:bg-[#163322]",
+  out: "bg-[#ebdafa] dark:bg-[#34204a]",
+  in: "bg-[#fdf0c4] dark:bg-[#3b3216]",
 };
 /** Darker for more money: 1st, 2nd, 3rd + 4th, the rest. */
 const SHADES: Record<TileTone, [string, string, string, string]> = {
-  out: ["bg-[#ffe08a] dark:bg-[#6b5217]", "bg-[#ffe9a8] dark:bg-[#533f15]", TILE_BG.out, "bg-[#fdf6de] dark:bg-[#2b2613]"],
-  in: ["bg-[#a8e3b9] dark:bg-[#22593a]", "bg-[#bfebcc] dark:bg-[#1c472f]", TILE_BG.in, "bg-[#e6f7ea] dark:bg-[#13271b]"],
+  out: ["bg-[#d3aef2] dark:bg-[#5d2d85]", "bg-[#dfc4f6] dark:bg-[#482667]", TILE_BG.out, "bg-[#f4ebfc] dark:bg-[#261a34]"],
+  in: ["bg-[#ffd975] dark:bg-[#6b5217]", "bg-[#ffe59c] dark:bg-[#533f15]", TILE_BG.in, "bg-[#fdf6de] dark:bg-[#2b2613]"],
 };
 
 export const TILE_SMALL = "text-[0.6875rem] leading-snug";

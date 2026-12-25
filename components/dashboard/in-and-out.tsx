@@ -169,13 +169,13 @@ function Months({ d }: { d: Dashboard }) {
             <span key={m.month} className="min-w-0 flex-1">
               <span className="flex items-end justify-center" style={{ height: H }}>
                 <span
-                  className={cn("rounded-t-[7px] rounded-b-[2px] bg-[#7fd09a] dark:bg-[#3f9a62]", many ? "w-[12px]" : "w-[18px]")}
+                  className={cn("rounded-t-[7px] rounded-b-[2px] bg-[#fccf55] dark:bg-[#d9ab35]", many ? "w-[12px]" : "w-[18px]")}
                   style={{ height: px(m.in) }}
                 />
               </span>
               <span className="mt-[3px] flex items-start justify-center" style={{ height: H }}>
                 <span
-                  className={cn("rounded-t-[2px] rounded-b-[7px] bg-[#f7d062] dark:bg-[#c39a2e]", many ? "w-[12px]" : "w-[18px]")}
+                  className={cn("rounded-t-[2px] rounded-b-[7px] bg-(--sp-card-front)", many ? "w-[12px]" : "w-[18px]")}
                   style={{ height: px(m.out) }}
                 />
               </span>

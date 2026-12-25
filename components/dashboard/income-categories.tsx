@@ -4,7 +4,7 @@ import { CategoryTiles } from "./category-tiles";
 import { expensesHref } from "./rows";
 import { EASY_LINK } from "./tiles";
 
-/** Where the money comes from: the same tiles as "Top categories", in green. */
+/** Where the money comes from: the same tiles as "Top categories", in yellow. */
 export function IncomeCategories({ d }: { d: Dashboard }) {
   const items = d.incomeCategories.filter((c) => Number(c.in) > 0).map((c) => ({ ...c, now: c.in, before: c.previousIn }));
   if (items.length === 0)
