@@ -159,7 +159,7 @@ export function AppDock({ owner }: { owner: boolean }) {
   const pathname = useShownPath();
   if (isFormPath(pathname)) return null;
   const items: DockItem[] = [
-    { href: "/", label: "Home", icon: <IconHome />, active: pathname === "/" },
+    { href: "/", label: "Home", icon: <IconHome />, active: pathname === "/" || pathname.startsWith("/dashboard") },
     {
       href: "/transactions",
       label: "Expenses",

@@ -356,6 +356,54 @@ function HomeSk() {
   );
 }
 
+/** Dashboard: header, period tabs + ‹ period ›, purple card, tiles, "so far" chart, top categories, rows. */
+function DashboardSk() {
+  return (
+    <Col>
+      <PageHeadSk back title={130} sub={90} />
+      <div aria-hidden className="flex flex-col gap-[10px]">
+        <TabsSk n={3} widths={[44, 52, 32]} />
+        <div className="flex items-center gap-[8px]">
+          <RoundSk />
+          <Lines fs={FS.t15} lh={LH.snug} center w={130} className="flex-1" />
+          <RoundSk />
+        </div>
+      </div>
+      <BalanceCardSk action={false} />
+      <StatTilesSk n={2} labelLines={1} />
+      <SectionCardSk title={104} action={0}>
+        <div className="px-[14px] pt-[14px] pb-[14px]">
+          <S className="ml-[38px] h-[170px] rounded-[12px]" />
+          <Lines fs="10px" lh={1} w="100%" className="mt-[8px] ml-[38px]" />
+          <Lines fs={FS.t11} lh={LH.snug} w="80%" className="mt-[12px]" />
+        </div>
+      </SectionCardSk>
+      <SectionCardSk title={96} action={16}>
+        <div className="space-y-[14px] px-[14px] pb-[14px]">
+          {[110, 130, 120, 90, 60, 120].map((w, i) => (
+            <div key={i} className="flex items-start gap-[11px]">
+              <RoundSk size={33} />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-[8px]">
+                  <Lines fs={FS.t12} lh={LH.snug} w={w} />
+                  <Lines fs={FS.t13} lh={LH.snug} w={64} />
+                </div>
+                <S className="mt-[6px] h-[6px] w-full" />
+                <Lines fs={FS.t10} lh={LH.snug} w={140} className="mt-[5px]" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </SectionCardSk>
+      <SectionCardSk title={104} action={0}>
+        {Array.from({ length: 5 }, (_, i) => (
+          <ListItemSkeleton key={i} />
+        ))}
+      </SectionCardSk>
+    </Col>
+  );
+}
+
 /** Expenses / wallet transactions: header, period + search, days. */
 function TxListPageSk({ wallet }: { wallet?: boolean }) {
   return (
@@ -1185,6 +1233,7 @@ function skeletonFor(pathname: string, scope: SkeletonScope, owner: boolean): Re
   let m: RegExpMatchArray | null;
 
   if (p === "/") return <HomeSk />;
+  if (p === "/dashboard") return <DashboardSk />;
   if (p === "/alerts") return <AlertsSk />;
 
   if (p === "/transactions") return <TxListPageSk />;

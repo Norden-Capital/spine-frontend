@@ -4,6 +4,7 @@ import {
   IconExpenses,
   IconLock,
   IconRepeat,
+  IconReports,
   IconSearch,
   ListItem,
   PageHeader,
@@ -95,12 +96,12 @@ export default async function HomePage() {
         ]}
       />
 
-      {/* Same for every role. No "Add": the card's "+ Expense" pill does it. No "Alerts": the bell opens them. */}
+      {/* Same for every role. No "Add": the card's "+ Expense" pill does it. No "Alerts": the bell opens them. No "Search": it is in the header. */}
       <QuickActionsPanel>
+        <LinkQuickAction href="/dashboard" label="Dashboard" icon={<IconReports />} />
         <LinkQuickAction href="/recurring" label="Repeat" icon={<IconRepeat />} />
         <LinkQuickAction href="/transactions" label="All" icon={<IconExpenses />} />
         <LinkQuickAction href="/balances" label="Balances" icon={<BalancesIcon />} />
-        <LinkQuickAction href="/transactions?search=1" label="Search" icon={<IconSearch />} />
       </QuickActionsPanel>
 
       {due?.ok && <DueSoonCard items={due.data} dates={dates} today={today} />}
