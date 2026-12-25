@@ -37,7 +37,8 @@ const BUTTON =
 
 /** Desktop only: the right column, closed until you open it from the top bar: what the company has to pay or top up in the next 14 days. */
 export function ComingUp() {
-  const { data, loading, today, reload, recharge, side, toggleSide } = useDesk();
+  const { data, loading, today, reload, recharge, side, setSide } = useDesk();
+  const open = side === "coming";
   const dates = useDates();
   const dateFormat = dates.settings.dateFormat;
   const pathname = usePathname();
@@ -143,11 +144,11 @@ export function ComingUp() {
       id="coming-up"
       aria-label="Coming up"
       data-testid="coming-up"
-      data-open={side ? "" : undefined}
-      inert={!side}
+      data-open={open ? "" : undefined}
+      inert={!open}
       className="dk-chrome dk-coming hidden shrink-0 overflow-hidden bg-(--dk-side) lg:block"
     >
-      <div className="flex h-full w-(--dk-side-open) flex-col gap-[12px] overflow-y-auto [scrollbar-gutter:stable] pr-[10px] pl-[18px] pt-[22px] pb-[22px]">
+      <div className="dk-side-scroll flex h-full w-(--dk-side-open) flex-col gap-[12px] pt-[22px] pb-[22px] pl-[18px]">
       <div className="flex min-h-[44px] items-center justify-between gap-[8px]">
         <h2 className="text-[1.5rem] leading-snug font-medium text-(--sp-text)">Coming up</h2>
         <span className="ml-auto text-[0.75rem] text-(--sp-text-muted)">{DAYS} days</span>
@@ -156,7 +157,7 @@ export function ComingUp() {
           aria-label="Close Coming up"
           title="Close"
           onClick={() => {
-            toggleSide();
+            setSide(null);
             document.getElementById("coming-up-toggle")?.focus();
           }}
           className="flex size-[36px] shrink-0 items-center justify-center rounded-full bg-(--sp-panel) text-(--sp-text) outline-none hover:bg-(--sp-soft) focus-visible:ring-3 focus-visible:ring-(--sp-ring) [&_svg]:size-[12px]"

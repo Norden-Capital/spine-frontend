@@ -10,6 +10,7 @@ export type ActiveFilter = {
   /** Small icon before the label (e.g. the category icon). */
   icon?: ReactNode;
   onRemove: () => void;
+  className?: string;
 };
 
 /**
@@ -39,7 +40,10 @@ export function ActiveFilters({
       {items.map((f) => (
         <span
           key={f.key}
-          className="inline-flex h-[32px] shrink-0 items-center gap-[6px] rounded-full bg-(--sp-chip-active) pr-[4px] pl-[12px] text-[0.75rem] leading-[1.5] font-medium whitespace-nowrap text-(--sp-chip-active-text) [&_svg]:size-[14px]"
+          className={cn(
+            "inline-flex h-[32px] shrink-0 items-center gap-[6px] rounded-full bg-(--sp-chip-active) pr-[4px] pl-[12px] text-[0.75rem] leading-[1.5] font-medium whitespace-nowrap text-(--sp-chip-active-text) [&_svg]:size-[14px]",
+            f.className,
+          )}
         >
           {f.icon}
           {f.label}

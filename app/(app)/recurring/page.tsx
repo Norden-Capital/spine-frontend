@@ -7,6 +7,7 @@ import { todayIn } from "@/lib/prefs";
 import { getDateSettings } from "@/lib/prefs-server";
 import { getCompanyRecurring, getRecurringDue } from "@/lib/recurring-server";
 import { CompanyRecurringManager } from "@/components/recurring/recurring-manager";
+import { HeaderAddLink } from "@/components/nav/header-add-link";
 import { PLAIN_STATE_ICON } from "@/components/nav/state-icon";
 
 export const metadata: Metadata = { title: "Repeat expenses" };
@@ -28,8 +29,16 @@ export default async function RecurringPage({ searchParams }: PageProps<"/recurr
     getDateSettings(),
   ]);
   return (
-    <div className="flex flex-col gap-[16px]">
-      <PageHeader title="Repeat expenses" subtitle="A reminder on each date. Nothing is added by itself." />
+    <div className="dk-fit dk-fit-col flex flex-col gap-[16px]">
+      <PageHeader
+        title="Repeat expenses"
+        subtitle="A reminder on each date. Nothing is added by itself."
+        action={
+          <div className="hidden lg:block">
+            <HeaderAddLink href="/recurring?new=1" label="Add a repeat expense" testId="recurring-add-desk" />
+          </div>
+        }
+      />
       {items.ok ? (
         <CompanyRecurringManager
           items={items.data}

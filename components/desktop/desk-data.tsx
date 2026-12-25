@@ -21,6 +21,9 @@ export type DeskData = {
   month: Dashboard | null;
 };
 
+/** One at a time: "Coming up" or your alerts. */
+export type DeskSide = "coming" | "alerts" | null;
+
 type DeskValue = {
   /** null until the first answer. */
   data: DeskData | null;
@@ -30,9 +33,9 @@ type DeskValue = {
   /** Data the page already has from the server, so it is not loaded a second time. */
   offer: (part: Partial<DeskData>) => void;
   recharge: (b: Balance) => void;
-  /** "Coming up" is open. */
-  side: boolean;
-  toggleSide: () => void;
+  /** What the right column shows; null = closed. */
+  side: DeskSide;
+  setSide: (side: DeskSide) => void;
 };
 const DeskContext = createContext<DeskValue | null>(null);
 
@@ -54,11 +57,12 @@ const WAIT_MS = 2_500;
  * (after a save) and when you change page.
  */
 export function DeskProvider({ sideOpen, children }: { sideOpen: boolean; children: ReactNode }) {
-  const [side, setSide] = useState(sideOpen);
-  const toggleSide = useCallback(() => {
-    document.cookie = `${SIDE_COOKIE}=${side ? 0 : 1}; path=/; max-age=31536000; samesite=lax`;
-    setSide(!side);
-  }, [side]);
+  const [side, show] = useState<DeskSide>(sideOpen ? "coming" : null);
+  const setSide = useCallback((next: DeskSide) => {
+    // Only "Coming up" is still open after a reload.
+    document.cookie = `${SIDE_COOKIE}=${next === "coming" ? 1 : 0}; path=/; max-age=31536000; samesite=lax`;
+    show(next);
+  }, []);
   const desktop = useDesktop();
   const pathname = usePathname();
   const pathNow = useRef(pathname);
@@ -137,8 +141,8 @@ export function DeskProvider({ sideOpen, children }: { sideOpen: boolean; childr
   }, [desktop, pathname, loadSoon]);
 
   const value = useMemo<DeskValue>(
-    () => ({ data, loading, today, reload: () => void reload(), offer, recharge: (b) => setSheet({ b, open: true }), side, toggleSide }),
-    [data, loading, today, reload, offer, side, toggleSide],
+    () => ({ data, loading, today, reload: () => void reload(), offer, recharge: (b) => setSheet({ b, open: true }), side, setSide }),
+    [data, loading, today, reload, offer, side, setSide],
   );
   return (
     <DeskContext value={value}>

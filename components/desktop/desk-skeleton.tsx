@@ -57,7 +57,6 @@ const TITLES: [RegExp, string][] = [
   [/^\/transactions$/, "Expenses"],
   [/^\/recurring$/, "Repeat expenses"],
   [/^\/balances$/, "Balances"],
-  [/^\/alerts/, "Alerts"],
   [/^\/wallet$/, "Wallet"],
   [/^\/settings$/, "Settings"],
 ];
@@ -84,6 +83,17 @@ function shape(path: string): ReactNode {
     );
   }
   if (/^\/(wallet\/)?transactions$/.test(path)) return <Table rows={24} fit />;
+  if (path === "/recurring") {
+    return (
+      <div className="grid grid-cols-[320px_minmax(0,1fr)] items-start gap-[18px]">
+        <div className="flex flex-col gap-[16px]">
+          <Box h={168} />
+          <Box h={300} />
+        </div>
+        <Table rows={24} fit />
+      </div>
+    );
+  }
   if (/\/(new|edit)$/.test(path)) {
     return (
       <div className="grid items-start gap-[18px] xl:grid-cols-[minmax(0,1fr)_360px]">
@@ -92,7 +102,7 @@ function shape(path: string): ReactNode {
       </div>
     );
   }
-  if (/^\/(admin|alerts)/.test(path) && !/^\/admin\/users\/./.test(path)) {
+  if (/^\/admin/.test(path) && !/^\/admin\/users\/./.test(path)) {
     return (
       <div className="dk-narrow">
         <Table rows={7} />

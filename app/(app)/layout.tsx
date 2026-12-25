@@ -9,10 +9,11 @@ import { AppDock, AppMain, NavPending } from "@/components/nav/app-dock";
 import { WalletAutoLock } from "@/components/wallet/wallet-auto-lock";
 import { PushSync } from "@/components/push/push-sync";
 import { ComingUp } from "@/components/desktop/coming-up";
-import { DeskAccount, DeskBar } from "@/components/desktop/desk-bar";
+import { DeskAlerts } from "@/components/desktop/desk-alerts";
+import { DeskBar, DeskFoot } from "@/components/desktop/desk-bar";
 import { DeskProvider } from "@/components/desktop/desk-data";
 import { SIDE_COOKIE } from "@/components/desktop/paths";
-import { DeskActions, DeskBell, DeskSearch } from "@/components/desktop/desk-tools";
+import { DeskActions, DeskSearch } from "@/components/desktop/desk-tools";
 import { AppTopBar } from "@/components/nav/app-top-bar";
 import { getUnreadAlerts } from "@/lib/alerts-server";
 import { PrefsProvider } from "@/components/prefs/prefs-provider";
@@ -58,17 +59,17 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             nothing on a phone). */}
         <DeskProvider sideOpen={(await cookies()).get(SIDE_COOKIE)?.value === "1"}>
           <div className="dk-shell mx-auto flex min-h-svh w-full max-w-2xl flex-col px-(--sp-gutter) pt-3">
-            <DeskBar owner={owner} />
+            <DeskBar owner={owner} unread={unread} />
             <div className="contents lg:hidden">
               <AppTopBar user={user} unread={unread} />
             </div>
             <div className="dk-body contents">
-              <DeskBell unread={unread} />
-              <DeskAccount user={user} />
+              <DeskFoot user={user} />
               {/* Form pages (add / edit) hide the dock and its bottom space. */}
               <AppMain>{children}</AppMain>
               <DeskSearch />
               <ComingUp />
+              <DeskAlerts unread={unread} />
             </div>
             <AppDock owner={owner} />
             <DeskActions />

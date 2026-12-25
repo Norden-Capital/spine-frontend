@@ -12,6 +12,8 @@ export type SearchBarProps = Omit<ComponentProps<"input">, "type" | "size"> & {
   onFilterClick?: () => void;
   /** Number of active filters: badge on the filter button. */
   filterCount?: number;
+  /** Another number from 1024 px (a filter with its own switch there). Default: the same. */
+  deskFilterCount?: number;
   /** Busy (results loading): a small spinner replaces the search icon. */
   busy?: boolean;
 };
@@ -24,6 +26,7 @@ export function SearchBar({
   onClear,
   onFilterClick,
   filterCount = 0,
+  deskFilterCount = filterCount,
   busy,
   value,
   placeholder = "Search",
@@ -74,13 +77,26 @@ export function SearchBar({
           aria-label={filterCount ? `Filters, ${filterCount} on` : "Filters"}
           className={cn(
             "relative flex size-[52px] shrink-0 items-center justify-center rounded-full outline-none transition focus-visible:ring-3 focus-visible:ring-(--sp-ring) active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 [&_svg]:size-[20px]",
-            filterCount ? "bg-(--sp-chip-active) text-(--sp-chip-active-text)" : "bg-(--sp-input) text-(--sp-text) hover:bg-(--sp-input-hover)"
+            filterCount ? "bg-(--sp-chip-active) text-(--sp-chip-active-text)" : "bg-(--sp-input) text-(--sp-text) hover:bg-(--sp-input-hover)",
+            filterCount && !deskFilterCount && "lg:bg-(--sp-input) lg:text-(--sp-text) lg:hover:bg-(--sp-input-hover)"
           )}
         >
           <IconFilter />
           {filterCount ? (
-            <span className="absolute -top-[2px] -right-[2px] flex h-[20px] min-w-[20px] items-center justify-center rounded-full bg-(--sp-card-front) px-[5px] text-[0.625rem] leading-[1.5] font-semibold text-white ring-2 ring-(--sp-bg)">
-              {filterCount}
+            <span
+              className={cn(
+                "absolute -top-[2px] -right-[2px] flex h-[20px] min-w-[20px] items-center justify-center rounded-full bg-(--sp-card-front) px-[5px] text-[0.625rem] leading-[1.5] font-semibold text-white ring-2 ring-(--sp-bg)",
+                !deskFilterCount && "lg:hidden"
+              )}
+            >
+              {deskFilterCount === filterCount ? (
+                filterCount
+              ) : (
+                <>
+                  <span className="lg:hidden">{filterCount}</span>
+                  <span className="max-lg:hidden">{deskFilterCount}</span>
+                </>
+              )}
             </span>
           ) : null}
         </button>

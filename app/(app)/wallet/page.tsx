@@ -5,16 +5,13 @@ import {
   IconCalendarRepeat,
   IconCategories,
   IconGoal,
-  IconOffice,
   IconSavings,
   IconSearch,
-  IconWallet,
   ListItem,
   PageHeader,
   SectionCard,
   SwapStack,
 } from "@/components/spine-ui";
-import { Rail } from "@/components/desktop/rail";
 import { TableHead } from "@/components/desktop/desk-table";
 import { shortDay } from "@/lib/repeat-schedule";
 import { formatDay, todayIn } from "@/lib/prefs";
@@ -78,15 +75,6 @@ export default async function WalletPage() {
     <WalletSheets today={today} categories={categories.ok ? categories.data : []}>
       <div className="sp-space-wallet flex flex-col gap-[16px]">
         <PageHeader title="Wallet" subtitle="Personal · only you" action={<WalletHeaderActions currency={cur} />} />
-
-        <Rail
-          label="Space"
-          value="wallet"
-          items={[
-            { value: "company", label: "Company", icon: <IconOffice aria-hidden />, href: "/" },
-            { value: "wallet", label: "Personal wallet", icon: <IconWallet aria-hidden />, href: "/wallet" },
-          ]}
-        />
 
         {/* Desktop: cards left, lists right. A phone: one column ("contents" = no box). */}
         <div className="contents lg:grid lg:items-start lg:gap-[18px] xl:grid-cols-[340px_minmax(0,1fr)] xl:grid-rows-[auto_1fr]">

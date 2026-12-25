@@ -10,10 +10,10 @@ import { api, errorMessage } from "@/lib/api";
 import type { Alert } from "@/lib/alerts-server";
 import { useDates } from "@/components/prefs/prefs-provider";
 import { AlertRow, DueBadge, SectionCard, SpButton, type AlertTone } from "@/components/spine-ui";
-import { todayIn } from "@/lib/prefs";
+import { todayIn, type DateFormat } from "@/lib/prefs";
 import { dueState } from "@/lib/repeat-schedule";
 
-const ICONS: Record<string, React.ReactNode> = {
+export const ALERT_ICONS: Record<string, React.ReactNode> = {
   BUDGET_80: <IconWarning aria-hidden />,
   BUDGET_100: <IconWarning aria-hidden />,
   RECURRING_CREATED: <IconRepeat aria-hidden />,
@@ -26,7 +26,7 @@ const ICONS: Record<string, React.ReactNode> = {
   BALANCE_SOON: <BulkIcon icon={EmptyWalletTime} />,
 };
 
-const TONES: Record<string, AlertTone> = {
+export const ALERT_TONES: Record<string, AlertTone> = {
   BUDGET_80: "warning",
   BUDGET_100: "danger",
   RECURRING_CREATED: "success",
@@ -38,15 +38,21 @@ const TONES: Record<string, AlertTone> = {
 };
 
 /** Company or private: the backend's `scope`, else guessed from the kind (older alerts). */
-const scopeOf = (a: Alert): "COMPANY" | "PRIVATE" =>
+export const scopeOf = (a: Alert): "COMPANY" | "PRIVATE" =>
   a.scope ?? (a.kind.startsWith("COMPANY_") || a.kind.startsWith("BALANCE_") ? "COMPANY" : "PRIVATE");
 
 /** COMPANY_RECURRING_DUE body: "USD 1200.00 · due 2026-11-12. Tap to add it…" → "2026-11-12". */
 const dueDateOf = (a: Alert) =>
   a.kind === "COMPANY_RECURRING_DUE" ? (/\bdue (\d{4}-\d{2}-\d{2})\b/.exec(a.body ?? "")?.[1] ?? null) : null;
 
+/** Unread repeat-expense reminder: how urgent it is (read = done, skipped or seen). */
+export function alertDue(a: Alert, today: string, dateFormat: DateFormat) {
+  const date = a.read ? null : dueDateOf(a);
+  return date ? dueState(date, today, { dateFormat }) : null;
+}
+
 /** Only links inside the app (the backend sends a path hint). */
-const safeLink = (link: string | null) => (link && link.startsWith("/") && !link.startsWith("//") ? link : null);
+export const safeLink = (link: string | null) => (link && link.startsWith("/") && !link.startsWith("//") ? link : null);
 
 /** Alerts, newest first. Tap = mark read + open the item. "Mark all read". */
 export function AlertsList({ items, unread }: { items: Alert[]; unread: number }) {
@@ -111,14 +117,12 @@ export function AlertsList({ items, unread }: { items: Alert[]; unread: number }
         <SectionCard title="Latest">
           <ul className="flex flex-col">
             {list.map((a) => {
-              // Unread repeat-expense reminder: how urgent it is (read = done, skipped or seen).
-              const dueDate = a.read ? null : dueDateOf(a);
-              const due = dueDate ? dueState(dueDate, today, { dateFormat: dates.settings.dateFormat }) : null;
+              const due = alertDue(a, today, dates.settings.dateFormat);
               return (
               <li key={a.id} onClick={() => void markRead(a)}>
                 <AlertRow
-                  icon={ICONS[a.kind] ?? <IconBell aria-hidden />}
-                  tone={TONES[a.kind] ?? "info"}
+                  icon={ALERT_ICONS[a.kind] ?? <IconBell aria-hidden />}
+                  tone={ALERT_TONES[a.kind] ?? "info"}
                   title={a.title}
                   titleIcon={<ScopeIcon scope={scopeOf(a)} />}
                   // The backend writes days as 2026-11-14: show them in the user's date format.
@@ -147,7 +151,7 @@ export function AlertsList({ items, unread }: { items: Alert[]; unread: number }
 }
 
 /** Company (building) or Private (lock): a small gray icon before the title. */
-function ScopeIcon({ scope }: { scope: "COMPANY" | "PRIVATE" }) {
+export function ScopeIcon({ scope }: { scope: "COMPANY" | "PRIVATE" }) {
   return (
     <span data-testid="alert-scope" data-scope={scope} className="inline-flex">
       {scope === "COMPANY" ? <IconOffice aria-hidden /> : <IconLock aria-hidden />}

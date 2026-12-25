@@ -4,45 +4,15 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { IconAdd, IconBell, IconCamera, IconReceipt, IconRepeat, IconSearch } from "@/components/spine-ui";
+import { IconAdd, IconReceipt, IconRepeat, IconSearch } from "@/components/spine-ui";
 import { BalancesIcon } from "@/components/balances/balance-parts";
 import { ActionMenu, ActionMenuItem } from "@/components/nav/action-menu";
 import { isFormPath, useShownPath } from "@/components/nav/app-dock";
 import { addDays } from "@/lib/filters";
 import { formatMoney } from "@/lib/transactions-types";
-import { cn } from "@/lib/utils";
 import { useDesk } from "./desk-data";
-import { bellTop, hasOwnSearch, isWalletPath } from "./paths";
+import { hasOwnSearch, isWalletPath } from "./paths";
 import { isDesktopNow } from "./use-desktop";
-
-/** Desktop only: the bell, under the page's tool pill (or in its place). */
-export function DeskBell({ unread }: { unread: number }) {
-  const path = usePathname();
-  const on = path.startsWith("/alerts");
-  return (
-    <Link
-      href="/alerts"
-      aria-label={unread > 0 ? `Alerts, ${unread} unread` : "Alerts"}
-      aria-current={on ? "page" : undefined}
-      title="Alerts"
-      data-testid="desk-bell"
-      style={{ top: bellTop(path) }}
-      className={cn(
-        "dk-chrome fixed left-[39px] z-10 hidden size-[44px] items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-(--sp-ring) lg:flex [&_svg]:size-[18px]",
-        on
-          ? "bg-(--sp-chip-active) text-(--sp-chip-active-text)"
-          : "bg-(--sp-panel) text-(--sp-text) hover:bg-(--sp-soft)",
-      )}
-    >
-      <IconBell aria-hidden />
-      {unread > 0 ? (
-        <span className="absolute -top-[3px] -right-[3px] flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-(--sp-card-front) px-1 text-[10px] font-semibold text-white">
-          {unread > 99 ? "99+" : unread}
-        </span>
-      ) : null}
-    </Link>
-  );
-}
 
 /**
  * Desktop only: search at the top right of the work area. It opens the Expenses list (the wallet's
@@ -170,23 +140,15 @@ export function DeskActions() {
         <ActionLink
           href={base}
           label={wallet ? "Add to my wallet" : "Add expense"}
-         
           icon={<IconAdd aria-hidden />}
         />
         <ActionLink
           href={`${base}?type=INCOME`}
           label={wallet ? "Add wallet income" : "Add income"}
-         
           icon={<IconReceipt aria-hidden />}
         />
         {wallet ? null : (
           <>
-            <ActionLink
-              href="/transactions/new?proof=1"
-              label="Add a receipt"
-             
-              icon={<IconCamera aria-hidden />}
-            />
             <RechargeAction />
             <ActionLink href="/recurring?new=1" label="New repeat" icon={<IconRepeat aria-hidden />} />
           </>

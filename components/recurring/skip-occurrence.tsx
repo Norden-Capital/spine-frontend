@@ -17,12 +17,15 @@ export function SkipOccurrence({
   dueDate,
   size = "md",
   className,
+  label = "Skip this time",
   onDone,
 }: {
   id: string;
   dueDate: string;
   size?: "md" | "lg";
   className?: string;
+  /** The button; the question after it says all. */
+  label?: string;
   /** Called with a short text after a skip (or an error text). */
   onDone?: (notice: { kind: "ok" | "error"; text: string }) => void;
 }) {
@@ -58,7 +61,7 @@ export function SkipOccurrence({
         onClick={() => setOpen(true)}
         data-testid="recurring-skip"
       >
-        Skip this time
+        {label}
       </SpButton>
       {error && (
         <p role="alert" className="col-span-full px-[4px] text-[0.6875rem] leading-snug text-(--sp-danger)">

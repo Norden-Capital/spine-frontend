@@ -2,10 +2,11 @@
 
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { NotificationBing } from "iconsax-react";
 import {
   IconAdmin,
+  IconBell,
   IconCalendar,
   IconExpenses,
   IconHome,
@@ -27,10 +28,10 @@ import { displayName, type CurrentUser } from "@/lib/auth-types";
 import { avatarDataUri, seedOf } from "@/lib/avatar";
 import { cn } from "@/lib/utils";
 import { useDesk } from "./desk-data";
-import { bellTop } from "./paths";
 
 const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
 
+// The private wallet, your account and Settings are at the bottom left (DeskFoot).
 const MENU: { href: string; label: string; icon: ReactNode; on: (path: string) => boolean; ownerOnly?: boolean }[] = [
   // Home and Dashboard are one page on desktop (desk-home.tsx); /dashboard still works.
   { href: "/", label: "Home", icon: <IconHome aria-hidden />, on: (p) => p === "/" || under(p, "/dashboard") },
@@ -42,8 +43,6 @@ const MENU: { href: string; label: string; icon: ReactNode; on: (path: string) =
   },
   { href: "/recurring", label: "Repeat", icon: <IconRepeat aria-hidden />, on: (p) => under(p, "/recurring") },
   { href: "/balances", label: "Balances", icon: <BalancesIcon />, on: (p) => under(p, "/balances") },
-  { href: "/wallet", label: "Wallet", icon: <IconWallet aria-hidden />, on: (p) => under(p, "/wallet") },
-  { href: "/settings", label: "Settings", icon: <IconSettings aria-hidden />, on: (p) => under(p, "/settings") },
   {
     href: "/admin/users",
     label: "Admin",
@@ -53,8 +52,8 @@ const MENU: { href: string; label: string; icon: ReactNode; on: (path: string) =
   },
 ];
 
-/** Desktop only: the black top bar. Logo and the menu (names always shown). */
-export function DeskBar({ owner }: { owner: boolean }) {
+/** Desktop only: the black top bar. Logo, the menu (names always shown), "Coming up" and the alerts bell. */
+export function DeskBar({ owner, unread }: { owner: boolean; unread: number }) {
   const path = useShownPath();
   const active = MENU.find((m) => (owner || !m.ownerOnly) && m.on(path))?.href ?? null;
   const { nav, at } = useNotch(active);
@@ -73,7 +72,7 @@ export function DeskBar({ owner }: { owner: boolean }) {
       <Link
         href="/"
         aria-label="Spine, home"
-        className="flex shrink-0 items-center gap-[10px] rounded-[11px] outline-none xl:w-[142px] focus-visible:ring-3 focus-visible:ring-white/60"
+        className="flex w-[90px] shrink-0 items-center gap-[10px] rounded-[11px] outline-none xl:w-[190px] focus-visible:ring-3 focus-visible:ring-white/60"
       >
         <span aria-hidden className="flex size-[36px] items-center justify-center rounded-[11px] bg-white text-black">
           <SpineLogo className="size-[18px]" />
@@ -112,43 +111,77 @@ export function DeskBar({ owner }: { owner: boolean }) {
           </span>
         ) : null}
       </nav>
-      <ComingToggle />
+      {/* As wide as the logo, so the menu is in the middle. */}
+      <div className="flex w-[90px] shrink-0 items-center justify-end gap-[10px] xl:w-[190px]">
+        <ComingToggle />
+        <Bell unread={unread} />
+      </div>
     </header>
   );
 }
 
-/** Opens and closes the "Coming up" column. The number: what waits for you now. As wide as the logo, so the menu is in the middle. */
+/** Opens and closes the "Coming up" column. The number: what waits for you now. */
 function ComingToggle() {
-  const { data, side, toggleSide } = useDesk();
+  const { data, side, setSide } = useDesk();
+  const open = side === "coming";
   const now = (data?.due?.length ?? 0) + (data?.balances?.items ?? []).filter((b) => b.urgency === "RED").length;
   return (
-    <span className="dk-coming-toggle flex shrink-0 justify-end xl:w-[142px]">
+    <span className="dk-coming-toggle flex">
       <button
         type="button"
         id="coming-up-toggle"
         data-testid="coming-up-toggle"
-        aria-expanded={side}
+        aria-expanded={open}
         aria-controls="coming-up"
         aria-label={`Coming up${now ? `, ${now} waiting` : ""}`}
-        title={side ? "Close Coming up" : "Open Coming up"}
-        onClick={toggleSide}
+        title={open ? "Close Coming up" : "Open Coming up"}
+        onClick={() => setSide(open ? null : "coming")}
         className={cn(
           "relative flex h-[40px] items-center gap-[8px] rounded-full px-[11px] text-[0.8125rem] font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-white/60 xl:px-[14px] [&_svg]:size-[18px]",
-          side ? "bg-white text-black" : "bg-white/12 text-white hover:bg-white/20",
+          open ? "bg-white text-black" : "bg-white/12 text-white hover:bg-white/20",
         )}
       >
         <IconCalendar aria-hidden />
         <span className="hidden xl:inline">Coming up</span>
-        {now ? (
-          <span
-            aria-hidden
-            className="absolute -top-[4px] -right-[4px] flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-(--sp-card-front) px-1 text-[10px] font-semibold text-white"
-          >
-            {now}
-          </span>
-        ) : null}
+        <Count n={now} />
       </button>
     </span>
+  );
+}
+
+function Count({ n }: { n: number }) {
+  return n ? (
+    <span
+      aria-hidden
+      className="absolute -top-[4px] -right-[4px] flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-(--sp-card-front) px-1 text-[10px] font-semibold text-white"
+    >
+      {n > 99 ? "99+" : n}
+    </span>
+  ) : null;
+}
+
+/** The last thing at the right: opens and closes your alerts (desk-alerts.tsx). */
+function Bell({ unread }: { unread: number }) {
+  const { side, setSide } = useDesk();
+  const open = side === "alerts";
+  return (
+    <button
+      type="button"
+      id="desk-bell"
+      data-testid="desk-bell"
+      aria-expanded={open}
+      aria-controls="desk-alerts"
+      aria-label={unread > 0 ? `Alerts, ${unread} unread` : "Alerts"}
+      title={open ? "Close Alerts" : "Open Alerts"}
+      onClick={() => setSide(open ? null : "alerts")}
+      className={cn(
+        "relative flex size-[40px] shrink-0 items-center justify-center rounded-full outline-none transition-colors focus-visible:ring-3 focus-visible:ring-white/60 [&_svg]:size-[18px]",
+        open ? "bg-white text-black" : "bg-white/12 text-white hover:bg-white/20",
+      )}
+    >
+      <IconBell aria-hidden />
+      <Count n={unread} />
+    </button>
   );
 }
 
@@ -172,7 +205,7 @@ const NOTCH_OUT = 32;
 /**
  * Where the notch is. It slides from page to page (`slide`; desktop.css has the motion). When only
  * the window or the text size changes, or it comes back from a page that is not in the menu
- * (Alerts), it goes straight to its place.
+ * (Wallet, Settings), it goes straight to its place.
  */
 function useNotch(active: string | null) {
   const nav = useRef<HTMLElement>(null);
@@ -204,9 +237,39 @@ function useNotch(active: string | null) {
   return { nav, at };
 }
 
-/** Desktop only: your account (picture + menu), under the bell on the left edge. */
-export function DeskAccount({ user }: { user: CurrentUser }) {
-  const top = bellTop(usePathname()) + 44 + 12;
+/** Desktop only, on every page, bottom left: your private wallet, your account, Settings. */
+export function DeskFoot({ user }: { user: CurrentUser }) {
+  const path = useShownPath();
+  return (
+    <div className="dk-chrome fixed bottom-[30px] left-[39px] z-10 hidden flex-col gap-[12px] lg:flex">
+      <FootLink href="/wallet" label="Private wallet" icon={<IconWallet aria-hidden />} on={under(path, "/wallet")} />
+      <DeskAccount user={user} />
+      <FootLink href="/settings" label="Settings" icon={<IconSettings aria-hidden />} on={under(path, "/settings")} />
+    </div>
+  );
+}
+
+function FootLink({ href, label, icon, on }: { href: string; label: string; icon: ReactNode; on: boolean }) {
+  return (
+    <Link
+      href={href}
+      aria-label={label}
+      title={label}
+      aria-current={on ? "page" : undefined}
+      className={cn(
+        "flex size-[44px] items-center justify-center rounded-full outline-none transition-colors focus-visible:ring-3 focus-visible:ring-(--sp-ring) [&_svg]:size-[18px]",
+        on
+          ? "bg-(--sp-chip-active) text-(--sp-chip-active-text)"
+          : "bg-(--sp-panel) text-(--sp-text) hover:bg-(--sp-soft)",
+      )}
+    >
+      {icon}
+    </Link>
+  );
+}
+
+/** Your picture and its menu. */
+function DeskAccount({ user }: { user: CurrentUser }) {
   const router = useRouter();
   const [leaving, setLeaving] = useState(false);
   const name = displayName(user);
@@ -221,8 +284,7 @@ export function DeskAccount({ user }: { user: CurrentUser }) {
             aria-label={`Your account: ${name}`}
             data-testid="desk-user-menu"
             title="Your account"
-            style={{ top }}
-            className="dk-chrome fixed left-[39px] z-10 hidden size-[44px] items-center justify-center rounded-full bg-(--sp-panel) outline-none hover:bg-(--sp-soft) focus-visible:ring-3 focus-visible:ring-(--sp-ring) lg:flex"
+            className="flex size-[44px] items-center justify-center rounded-full bg-(--sp-panel) outline-none hover:bg-(--sp-soft) focus-visible:ring-3 focus-visible:ring-(--sp-ring)"
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- small local SVG */}
             <img

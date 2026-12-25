@@ -36,6 +36,7 @@ import {
 import type { RepeatUnit } from "@/lib/repeat-schedule";
 import { cn } from "@/lib/utils";
 import { FrequencyPicker } from "./frequency-picker";
+import { RepeatDesk } from "./repeat-desk";
 import { RepeatRow } from "./repeat-row";
 import { RepeatHistory } from "./repeat-history";
 import { RepeatSheet, type RepeatView } from "./repeat-sheet";
@@ -133,8 +134,8 @@ export function CompanyRecurringManager({
   }
 
   return (
-    <div className="flex flex-col gap-[16px]">
-      <SpButton icon={<IconAdd />} className="w-full lg:w-fit" onClick={() => setEdit({ item: null })} data-testid="recurring-add">
+    <div className="dk-rep flex flex-col gap-[16px]">
+      <SpButton icon={<IconAdd />} className="w-full lg:hidden" onClick={() => setEdit({ item: null })} data-testid="recurring-add">
         Add a repeat expense
       </SpButton>
       {notice && <NoticeBox notice={notice} />}
@@ -145,7 +146,19 @@ export function CompanyRecurringManager({
           text="Add rent or a subscription once. You get a reminder on each date."
         />
       ) : (
-        <ul className="dk-cards flex flex-col gap-[12px]" data-testid="recurring-list">
+        <>
+        <RepeatDesk
+          items={list}
+          due={due}
+          view={(r) => companyView(r, due.find((o) => o.recurringId === r.id)?.dueDate)}
+          today={today}
+          onOpen={(id) => {
+            setSheetId(id);
+            setSheetOpen(true);
+          }}
+          onNotice={setNotice}
+        />
+        <ul className="flex flex-col gap-[12px] lg:hidden" data-testid="recurring-list">
           {list.map((r) => {
             const first = due.find((o) => o.recurringId === r.id) ?? null;
             return (
@@ -171,6 +184,7 @@ export function CompanyRecurringManager({
             );
           })}
         </ul>
+        </>
       )}
 
       <RepeatSheet

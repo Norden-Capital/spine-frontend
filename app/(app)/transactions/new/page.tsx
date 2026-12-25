@@ -21,7 +21,7 @@ export const instant = false;
  * ?copy={id}: start from that transaction (no proof, date today).
  * ?occurrence={id}: save a repeat-expense reminder (owner and members): the form
  * starts filled from it and the POST marks the reminder done.
- * ?type=INCOME: start as an income. ?proof=1: start at the proof (desktop action tab).
+ * ?type=INCOME: start as an income. ?proof=1: start at the proof.
  */
 export default async function NewTransactionPage({ searchParams }: PageProps<"/transactions/new">) {
   const { copy, occurrence, type, proof } = await searchParams;

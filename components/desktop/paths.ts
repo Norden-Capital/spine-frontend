@@ -16,16 +16,9 @@ export const RECENT_ROWS = 8;
 /** Desktop: these two addresses show the same page (desk-home.tsx). */
 export const isHomePath = (path: string) => path === "/" || under(path, "/dashboard");
 
-/** Where the bell is, from the top of the window: under the tool pill. Your account is under the bell. */
-export const bellTop = (path: string) => {
-  const rail = railHeight(path);
-  return 86 + (rail ? rail + 14 : 0);
-};
-
-/** How tall the page's tool pill is, so the bell sits under it (0 = no pill). */
+/** How tall the page's tool pill is, for the loading page (0 = no pill). */
 export function railHeight(path: string): number {
   const p = path.replace(/\/+$/, "") || "/";
-  if (p === "/wallet") return 84;
   if (isHomePath(p) || p === "/transactions" || p === "/wallet/transactions") return 124;
   if (/^\/(wallet\/)?transactions\/(new|[^/]+\/edit)$/.test(p)) return 84;
   if (/^\/balances\/(?!new$)[^/]+$/.test(p)) return 124;

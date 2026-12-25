@@ -100,6 +100,8 @@ export function FilterBar({
   if (filters.type) {
     chips.push({
       key: "type",
+      // Desktop: the pill on the left already shows it.
+      className: "lg:hidden",
       label: filters.type === "INCOME" ? "Income" : "Expense",
       onRemove: () => go({ ...filters, type: undefined }),
     });
@@ -227,9 +229,11 @@ export function FilterBar({
         }}
         onFilterClick={() => openSheet(false)}
         filterCount={chips.length}
+        deskFilterCount={chips.length - (filters.type ? 1 : 0)}
       />
 
       <ActiveFilters
+        className={filters.type && chips.length === 1 ? "dk-no-chips lg:hidden" : undefined}
         items={chips}
         onClearAll={() =>
           go({ ...filters, type: undefined, categoryIds: undefined, minAmount: undefined, maxAmount: undefined, createdBy: undefined })

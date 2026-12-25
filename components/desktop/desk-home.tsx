@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { TxLogo } from "@/components/expenses/tx-logo";
@@ -61,6 +61,7 @@ import { TableHead } from "./desk-table";
 import { RECENT_ROWS } from "./paths";
 import { Rail } from "./rail";
 import { SafeBlock } from "./safe-block";
+import { useBalanced } from "./use-balanced";
 import { useHomeColumns } from "./use-desktop";
 import { useLoaded } from "./use-loaded";
 
@@ -72,8 +73,21 @@ const SHORT: Record<DashboardPeriod, string> = { MONTH: "1M", QUARTER: "3M", YEA
 /** Old numbers while a new period loads: dimmed, so they never look like the new ones. */
 const DIM = "pointer-events-none opacity-50";
 
+type BlockName =
+  | "cards"
+  | "recent"
+  | "inOut"
+  | "facts"
+  | "soFar"
+  | "top"
+  | "months"
+  | "income"
+  | "biggest"
+  | "days"
+  | "members";
+
 /** Which block goes where, for 1, 2 and 3 columns. Real columns, so there are no holes and Tab follows the eye. */
-const ORDER = {
+const ORDER: Record<1 | 2 | 3, BlockName[][]> = {
   1: [["cards", "recent", "inOut", "facts", "soFar", "top", "months", "income", "biggest", "days", "members"]],
   2: [
     ["cards", "inOut", "facts", "top", "income", "days"],
@@ -84,8 +98,9 @@ const ORDER = {
     ["recent", "soFar", "months"],
     ["facts", "income", "days", "biggest", "members"],
   ],
-} as const;
-type BlockName = (typeof ORDER)[1][0][number];
+};
+/** These stay in their column; the others move so all columns end at about the same height (use-balanced.ts). */
+const FIXED: BlockName[] = ["cards", "recent", "inOut", "facts"];
 
 type Shown = { period: DashboardPeriod; date: string };
 type Go = (change: (now: Shown) => Partial<Shown>) => void;
@@ -143,13 +158,14 @@ export function DeskHome({
   const { d, pending, failed, retry } = useDashboard(shown, today, dashboard, recent);
   const latest = useLatest(recent, dashboard, today);
 
-  const columns = useHomeColumns(desk.side);
+  const columns = useHomeColumns(desk.side !== null);
+  const { box, columns: layout } = useBalanced(ORDER[(columns ?? 1) as 1 | 2 | 3], FIXED, 18, d);
   const none = d && Number(d.totals.out) === 0;
   const block = (title: string, body: ReactNode) =>
     // key: a new period tries a broken block again.
     d ? (
       <SafeBlock key={`${title}-${d.period}-${d.from}`} title={title}>
-        <div className={cn("transition-opacity empty:hidden motion-reduce:transition-none", pending && DIM)}>
+        <div className={cn("dk-block transition-opacity motion-reduce:transition-none", pending && DIM)}>
           {body}
         </div>
       </SafeBlock>
@@ -218,11 +234,13 @@ export function DeskHome({
       {!columns || !(d || failed) ? (
         <HomeWaiting cards={cards} recent={newest} />
       ) : (
-        <div className={HOME_GRID}>
-          {ORDER[columns as 1 | 2 | 3].map((names, i) => (
+        <div ref={box} className={HOME_GRID}>
+          {layout.map((names, i) => (
             <div key={i} className={HOME_COLUMN}>
               {names.map((name) => (
-                <Fragment key={name}>{blocks[name]}</Fragment>
+                <div key={name} data-card={name} className="dk-cell">
+                  {blocks[name]}
+                </div>
               ))}
             </div>
           ))}
