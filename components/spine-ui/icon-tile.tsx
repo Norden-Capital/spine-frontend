@@ -5,8 +5,8 @@ const TONE = {
   violet: "bg-(--sp-card-front) text-(--sp-card-front-text)",
   sun: "bg-(--sp-card-back) text-(--sp-card-back-text)",
   ink: "bg-(--sp-chip-active) text-(--sp-chip-active-text)",
-  green: "bg-(--sp-success) text-white",
-  red: "bg-(--sp-danger) text-white",
+  green: "bg-(--sp-tile-green) text-white",
+  red: "bg-(--sp-over) text-white",
   soft: "bg-(--sp-soft) text-(--sp-text)",
 } as const;
 

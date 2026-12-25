@@ -7,7 +7,7 @@ const STROKE: Record<ProgressTone, string> = {
   ink: "stroke-(--sp-text)",
   success: "stroke-(--sp-success)",
   warning: "stroke-(--sp-warning)",
-  danger: "stroke-(--sp-danger)",
+  danger: "stroke-(--sp-over)",
   onCard: "stroke-(--sp-card-front-text)",
 };
 

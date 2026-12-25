@@ -18,7 +18,7 @@ export type RailItem = {
 /**
  * Desktop only: the vertical tool pill on the left edge, for the page's own switch
  * (Month / Quarter / Year, Out / In…). The phone shows the same switch in the page.
- * It stays in place while the page scrolls. A new page: add its height in ./paths.ts.
+ * As wide as the bell under it, so the texts are short. It stays in place while the page scrolls. A new page: add its height in ./paths.ts.
  */
 export function Rail({
   label,
@@ -32,10 +32,9 @@ export function Rail({
   onChange?: (value: string) => void;
 }) {
   const links = items.some((i) => i.href);
-  const cls = (on: boolean, icon: boolean) =>
+  const cls = (on: boolean) =>
     cn(
-      "flex items-center justify-center rounded-full text-[0.6875rem] font-semibold outline-none transition-colors select-none focus-visible:ring-3 focus-visible:ring-(--sp-ring) [&_svg]:size-[18px]",
-      icon ? "size-[42px]" : "h-[36px] w-[60px]",
+      "flex items-center justify-center rounded-full size-[36px] text-[0.6875rem] font-semibold outline-none transition-colors select-none focus-visible:ring-3 focus-visible:ring-(--sp-ring) [&_svg]:size-[18px]",
       on ? "bg-(--sp-chip-active) text-(--sp-chip-active-text)" : "text-(--sp-text) hover:bg-(--sp-soft)",
     );
   const body = items.map((it) => {
@@ -48,7 +47,7 @@ export function Rail({
         aria-label={it.label}
         title={it.label}
         aria-current={on ? "page" : undefined}
-        className={cls(on, !!it.icon)}
+        className={cls(on)}
       >
         {shown}
       </Link>
@@ -61,14 +60,14 @@ export function Rail({
         aria-label={it.label}
         title={it.label}
         onClick={() => !on && onChange?.(it.value)}
-        className={cls(on, !!it.icon)}
+        className={cls(on)}
       >
         {shown}
       </button>
     );
   });
-  const box = "hidden fixed top-[86px] left-[26px] z-10 w-[70px] lg:flex justify-center";
-  const pill = "flex flex-col gap-[4px] rounded-full bg-(--sp-panel) p-[5px] shadow-[0_1px_2px_rgb(0_0_0/.06)]";
+  const box = "hidden fixed top-[86px] left-[39px] z-10 w-[44px] lg:flex justify-center";
+  const pill = "flex flex-col gap-[4px] rounded-full bg-(--sp-panel) p-[4px] shadow-[0_1px_2px_rgb(0_0_0/.06)]";
   return (
     <div className={box}>
       {links ? (

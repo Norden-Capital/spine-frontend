@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconRepeat } from "@/components/spine-ui";
+import { IconCloseGlyph, IconRepeat } from "@/components/spine-ui";
 import { BalancesIcon } from "@/components/balances/balance-parts";
 import { useDates } from "@/components/prefs/prefs-provider";
 import { aboutDay, balancePath, byUrgency, runsOutLine, statusText, type Balance } from "@/lib/balances-types";
@@ -35,9 +35,9 @@ type Event = {
 const BUTTON =
   "mt-[8px] flex h-[34px] w-full items-center justify-center rounded-full bg-(--sp-panel) text-[0.75rem] font-medium text-(--sp-text) outline-none transition hover:bg-(--sp-soft) focus-visible:ring-3 focus-visible:ring-(--sp-ring)";
 
-/** Desktop only: the right column, what the company has to pay or top up in the next 14 days. */
+/** Desktop only: the right column, closed until you open it from the top bar: what the company has to pay or top up in the next 14 days. */
 export function ComingUp() {
-  const { data, loading, today, reload, recharge } = useDesk();
+  const { data, loading, today, reload, recharge, side, toggleSide } = useDesk();
   const dates = useDates();
   const dateFormat = dates.settings.dateFormat;
   const pathname = usePathname();
@@ -140,13 +140,29 @@ export function ComingUp() {
 
   return (
     <aside
+      id="coming-up"
       aria-label="Coming up"
       data-testid="coming-up"
-      className="dk-chrome hidden w-(--dk-side-w) shrink-0 flex-col gap-[12px] overflow-y-auto bg-(--dk-side) px-[18px] pt-[22px] pb-[22px] [scrollbar-width:thin] lg:flex"
+      data-open={side ? "" : undefined}
+      inert={!side}
+      className="dk-chrome dk-coming hidden shrink-0 overflow-hidden bg-(--dk-side) lg:block"
     >
+      <div className="flex h-full w-(--dk-side-open) flex-col gap-[12px] overflow-y-auto [scrollbar-gutter:stable] pr-[10px] pl-[18px] pt-[22px] pb-[22px]">
       <div className="flex min-h-[44px] items-center justify-between gap-[8px]">
         <h2 className="text-[1.5rem] leading-snug font-medium text-(--sp-text)">Coming up</h2>
-        <span className="text-[0.75rem] text-(--sp-text-muted)">{DAYS} days</span>
+        <span className="ml-auto text-[0.75rem] text-(--sp-text-muted)">{DAYS} days</span>
+        <button
+          type="button"
+          aria-label="Close Coming up"
+          title="Close"
+          onClick={() => {
+            toggleSide();
+            document.getElementById("coming-up-toggle")?.focus();
+          }}
+          className="flex size-[36px] shrink-0 items-center justify-center rounded-full bg-(--sp-panel) text-(--sp-text) outline-none hover:bg-(--sp-soft) focus-visible:ring-3 focus-visible:ring-(--sp-ring) [&_svg]:size-[12px]"
+        >
+          <IconCloseGlyph aria-hidden />
+        </button>
       </div>
 
       {!data ? (
@@ -211,6 +227,7 @@ export function ComingUp() {
           ))}
         </>
       )}
+      </div>
     </aside>
   );
 }

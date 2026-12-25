@@ -65,6 +65,10 @@
   --sp-warning: #d97706;
   --sp-danger: #dc2626;
   --sp-info: var(--sp-card-front);
+  /* "Over / too low / failed" as a STATUS (bars, badges, dots). Errors and delete stay --sp-danger.
+     The same on a phone; desktop uses Spine's own colours here (components/desktop/desktop.css). */
+  --sp-over: var(--sp-danger);
+  --sp-tile-green: var(--sp-success);
 
   /* Filter chips: active = like the dock (black), idle = like the panels. */
   --sp-chip: #ffffff;
@@ -123,6 +127,8 @@
   --sp-success: #4ade80;
   --sp-warning: #fbbf24;
   --sp-danger: #f87171;
+  --sp-over: var(--sp-danger);
+  --sp-tile-green: var(--sp-success);
 
   --sp-chip: #171717;
   --sp-chip-text: #ffffff;

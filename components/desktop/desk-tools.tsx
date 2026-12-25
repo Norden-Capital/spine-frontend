@@ -12,14 +12,12 @@ import { addDays } from "@/lib/filters";
 import { formatMoney } from "@/lib/transactions-types";
 import { cn } from "@/lib/utils";
 import { useDesk } from "./desk-data";
-import { TONE, type Tone } from "./desk-parts";
-import { hasOwnSearch, isWalletPath, railHeight } from "./paths";
+import { bellTop, hasOwnSearch, isWalletPath } from "./paths";
 import { isDesktopNow } from "./use-desktop";
 
 /** Desktop only: the bell, under the page's tool pill (or in its place). */
 export function DeskBell({ unread }: { unread: number }) {
   const path = usePathname();
-  const rail = railHeight(path);
   const on = path.startsWith("/alerts");
   return (
     <Link
@@ -28,7 +26,7 @@ export function DeskBell({ unread }: { unread: number }) {
       aria-current={on ? "page" : undefined}
       title="Alerts"
       data-testid="desk-bell"
-      style={{ top: 86 + (rail ? rail + 14 : 0) }}
+      style={{ top: bellTop(path) }}
       className={cn(
         "dk-chrome fixed left-[39px] z-10 hidden size-[44px] items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-(--sp-ring) lg:flex [&_svg]:size-[18px]",
         on
@@ -133,9 +131,9 @@ export function DeskSearch() {
   );
 }
 
-const ROUND =
-  "flex size-[44px] items-center justify-center rounded-full outline-none transition hover:brightness-95 focus-visible:ring-3 focus-visible:ring-white/70 active:scale-95 motion-reduce:transition-none dark:hover:brightness-125 [&_svg]:size-[18px]";
-const toneCls = (tone: Tone) => cn(ROUND, tone === "plain" ? "bg-(--dk-plain) text-(--dk-ink)" : TONE[tone]);
+/** A glass button (desktop.css). */
+const GLASS =
+  "dk-glass flex size-[46px] items-center justify-center rounded-full text-white outline-none focus-visible:ring-3 focus-visible:ring-white/60 active:scale-95 [&_svg]:size-[19px]";
 
 /** The label over an action (hover and keyboard focus). */
 function Tip({ children }: { children: ReactNode }) {
@@ -149,10 +147,10 @@ function Tip({ children }: { children: ReactNode }) {
   );
 }
 
-function ActionLink({ href, label, tone, icon }: { href: string; label: string; tone: Tone; icon: ReactNode }) {
+function ActionLink({ href, label, icon }: { href: string; label: string; icon: ReactNode }) {
   return (
     <span className="group relative">
-      <Link href={href} aria-label={label} className={toneCls(tone)}>
+      <Link href={href} aria-label={label} className={GLASS}>
         {icon}
       </Link>
       <Tip>{label}</Tip>
@@ -160,7 +158,7 @@ function ActionLink({ href, label, tone, icon }: { href: string; label: string; 
   );
 }
 
-/** Desktop only: the black action tab at the bottom of the frame. Forms have none (they have Save). */
+/** Desktop only: the black tab of actions at the bottom, with glass buttons. Forms have none (they have Save). */
 export function DeskActions() {
   const path = useShownPath();
   if (isFormPath(path)) return null;
@@ -172,13 +170,13 @@ export function DeskActions() {
         <ActionLink
           href={base}
           label={wallet ? "Add to my wallet" : "Add expense"}
-          tone="out"
+         
           icon={<IconAdd aria-hidden />}
         />
         <ActionLink
           href={`${base}?type=INCOME`}
           label={wallet ? "Add wallet income" : "Add income"}
-          tone="in"
+         
           icon={<IconReceipt aria-hidden />}
         />
         {wallet ? null : (
@@ -186,11 +184,11 @@ export function DeskActions() {
             <ActionLink
               href="/transactions/new?proof=1"
               label="Add a receipt"
-              tone="plain"
+             
               icon={<IconCamera aria-hidden />}
             />
             <RechargeAction />
-            <ActionLink href="/recurring?new=1" label="New repeat" tone="rep" icon={<IconRepeat aria-hidden />} />
+            <ActionLink href="/recurring?new=1" label="New repeat" icon={<IconRepeat aria-hidden />} />
           </>
         )}
       </nav>
@@ -204,14 +202,14 @@ function RechargeAction() {
   const router = useRouter();
   const list = data?.balances?.items ?? [];
   const label = "Recharge a balance";
-  if (list.length === 0) return <ActionLink href="/balances" label={label} tone="bal" icon={<BalancesIcon />} />;
+  if (list.length === 0) return <ActionLink href="/balances" label={label} icon={<BalancesIcon />} />;
   return (
     <span className="group relative">
       <ActionMenu
         align="center"
         side="top"
         trigger={
-          <button type="button" aria-label={label} className={toneCls("bal")} data-testid="desk-recharge">
+          <button type="button" aria-label={label} className={GLASS} data-testid="desk-recharge">
             <BalancesIcon />
           </button>
         }

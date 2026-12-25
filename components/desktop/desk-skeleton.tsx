@@ -11,9 +11,9 @@ const Box = ({ h, className = "" }: { h: number; className?: string }) => (
   </div>
 );
 
-function Table({ rows, title }: { rows: number; title?: boolean }) {
+function Table({ rows, title, fit }: { rows: number; title?: boolean; fit?: boolean }) {
   return (
-    <div className="min-w-0 rounded-[24px] bg-(--sp-panel) px-[18px] py-[14px]">
+    <div className={`min-w-0 rounded-[24px] bg-(--sp-panel) px-[18px] py-[14px] ${fit ? "dk-sk-fit" : ""}`}>
       {title ? <SpSkeleton className="mb-[14px] h-[14px] w-[120px]" /> : null}
       {Array.from({ length: rows }, (_, i) => (
         <div key={i} className="flex h-[46px] items-center gap-[12px]">
@@ -27,17 +27,6 @@ function Table({ rows, title }: { rows: number; title?: boolean }) {
   );
 }
 
-const Tiles = () => (
-  <div className="grid grid-cols-4 gap-[10px]">
-    {Array.from({ length: 4 }, (_, i) => (
-      <div key={i} className="h-[67px] rounded-[18px] bg-(--sp-panel) px-[14px] py-[14px]">
-        <SpSkeleton className="h-[16px] w-[60%]" />
-        <SpSkeleton className="mt-[10px] h-[8px] w-[80%]" />
-      </div>
-    ))}
-  </div>
-);
-
 /** Boxes for the blocks of the desktop home that wait for the numbers. */
 export const HomeBoxes = ({ heights }: { heights: number[] }) => heights.map((h, i) => <Box key={i} h={h} />);
 
@@ -47,15 +36,15 @@ export function HomeWaiting({ cards, recent }: { cards: ReactNode; recent: React
     <div className={HOME_GRID}>
       <div className={HOME_COLUMN}>
         {cards}
-        <div className="hidden flex-col gap-[18px] xl:flex">
-          <HomeBoxes heights={[460, 480]} />
+        <div className="dk-home-2 flex-col gap-[18px]">
+          <HomeBoxes heights={[640, 480]} />
         </div>
       </div>
       <div className={HOME_COLUMN}>
         {recent}
         <HomeBoxes heights={[300, 400]} />
       </div>
-      <div className="hidden flex-col gap-[18px] min-[110rem]:flex">
+      <div className="dk-home-3 flex-col gap-[18px]">
         <HomeBoxes heights={[290, 440, 290]} />
       </div>
     </div>
@@ -77,12 +66,11 @@ function shape(path: string): ReactNode {
   if (isHomePath(path)) {
     return (
       <>
-        <div className="flex h-[44px] w-[280px] items-center justify-between">
+        <div className="dk-period flex h-[44px] w-[280px] items-center justify-between">
           <SpSkeleton className="size-[44px]" />
           <SpSkeleton className="h-[12px] w-[120px]" />
           <SpSkeleton className="size-[44px]" />
         </div>
-        <Tiles />
         <HomeWaiting cards={<Box h={231} />} recent={<Table rows={RECENT_ROWS} title />} />
       </>
     );
@@ -95,7 +83,7 @@ function shape(path: string): ReactNode {
       </div>
     );
   }
-  if (/^\/(wallet\/)?transactions$/.test(path)) return <Table rows={12} />;
+  if (/^\/(wallet\/)?transactions$/.test(path)) return <Table rows={24} fit />;
   if (/\/(new|edit)$/.test(path)) {
     return (
       <div className="grid items-start gap-[18px] xl:grid-cols-[minmax(0,1fr)_360px]">
@@ -130,7 +118,7 @@ export function DeskSkeleton({ path, noTitle }: { path: string; noTitle?: boolea
       {rail ? (
         <span
           aria-hidden
-          className="fixed top-[86px] left-[35px] w-[52px] rounded-full bg-(--sp-panel)"
+          className="fixed top-[86px] left-[39px] w-[44px] rounded-full bg-(--sp-panel)"
           style={{ height: rail }}
         />
       ) : null}

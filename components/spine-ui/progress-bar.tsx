@@ -7,7 +7,7 @@ const FILL: Record<ProgressTone, string> = {
   ink: "bg-(--sp-text)",
   success: "bg-(--sp-success)",
   warning: "bg-(--sp-warning)",
-  danger: "bg-(--sp-danger)",
+  danger: "bg-(--sp-over)",
   onCard: "bg-(--sp-card-front-text)",
 };
 
@@ -45,7 +45,7 @@ export function ProgressBar({ value, tone = "accent", label, valueText, ariaLabe
             <span
               className={cn(
                 "shrink-0 text-[12px] tabular-nums",
-                onCard ? "text-(--sp-card-front-muted)" : over ? "text-(--sp-danger)" : "text-(--sp-text-muted)"
+                onCard ? "text-(--sp-card-front-muted)" : over ? "text-(--sp-over)" : "text-(--sp-text-muted)"
               )}
             >
               {valueText}

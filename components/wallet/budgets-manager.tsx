@@ -161,10 +161,10 @@ function BudgetCard({ b, busy, daysLeft }: { b: Budget; busy: boolean; daysLeft:
 
           <div aria-hidden className="pointer-events-none flex items-end justify-between gap-[8px] pr-[6px]">
             <p className="tabular-nums">
-              <span className={cn("text-[1.5rem] leading-none font-semibold", over ? "text-(--sp-danger)" : "text-(--sp-text)")}>
+              <span className={cn("text-[1.5rem] leading-none font-semibold", over ? "text-(--sp-over)" : "text-(--sp-text)")}>
                 {amount.main}
               </span>
-              <span className={cn("ml-[6px] text-[0.8125rem]", over ? "font-medium text-(--sp-danger)" : "text-(--sp-text-muted)")}>
+              <span className={cn("ml-[6px] text-[0.8125rem]", over ? "font-medium text-(--sp-over)" : "text-(--sp-text-muted)")}>
                 {amount.unit ? `${amount.unit} ` : ""}
                 {over ? "over" : "left"}
               </span>

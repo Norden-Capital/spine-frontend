@@ -9,7 +9,7 @@ import type { Balance, BalanceList } from "@/lib/balances-types";
 import type { ComingItem, Dashboard } from "@/lib/dashboard-types";
 import { todayIn } from "@/lib/prefs";
 import type { Occurrence } from "@/lib/recurring-types";
-import { isHomePath } from "./paths";
+import { isHomePath, SIDE_COOKIE } from "./paths";
 import { useDesktop } from "./use-desktop";
 
 /** null = that part could not be loaded (the other parts still show). */
@@ -30,6 +30,9 @@ type DeskValue = {
   /** Data the page already has from the server, so it is not loaded a second time. */
   offer: (part: Partial<DeskData>) => void;
   recharge: (b: Balance) => void;
+  /** "Coming up" is open. */
+  side: boolean;
+  toggleSide: () => void;
 };
 const DeskContext = createContext<DeskValue | null>(null);
 
@@ -50,7 +53,12 @@ const WAIT_MS = 2_500;
  * failure stays inside the column. It loads again when the server sends new page data
  * (after a save) and when you change page.
  */
-export function DeskProvider({ children }: { children: ReactNode }) {
+export function DeskProvider({ sideOpen, children }: { sideOpen: boolean; children: ReactNode }) {
+  const [side, setSide] = useState(sideOpen);
+  const toggleSide = useCallback(() => {
+    document.cookie = `${SIDE_COOKIE}=${side ? 0 : 1}; path=/; max-age=31536000; samesite=lax`;
+    setSide(!side);
+  }, [side]);
   const desktop = useDesktop();
   const pathname = usePathname();
   const pathNow = useRef(pathname);
@@ -129,8 +137,8 @@ export function DeskProvider({ children }: { children: ReactNode }) {
   }, [desktop, pathname, loadSoon]);
 
   const value = useMemo<DeskValue>(
-    () => ({ data, loading, today, reload: () => void reload(), offer, recharge: (b) => setSheet({ b, open: true }) }),
-    [data, loading, today, reload, offer],
+    () => ({ data, loading, today, reload: () => void reload(), offer, recharge: (b) => setSheet({ b, open: true }), side, toggleSide }),
+    [data, loading, today, reload, offer, side, toggleSide],
   );
   return (
     <DeskContext value={value}>

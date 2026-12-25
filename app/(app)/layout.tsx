@@ -1,4 +1,4 @@
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { safeNextPath } from "@/lib/auth-types";
@@ -9,8 +9,9 @@ import { AppDock, AppMain, NavPending } from "@/components/nav/app-dock";
 import { WalletAutoLock } from "@/components/wallet/wallet-auto-lock";
 import { PushSync } from "@/components/push/push-sync";
 import { ComingUp } from "@/components/desktop/coming-up";
-import { DeskBar } from "@/components/desktop/desk-bar";
+import { DeskAccount, DeskBar } from "@/components/desktop/desk-bar";
 import { DeskProvider } from "@/components/desktop/desk-data";
+import { SIDE_COOKIE } from "@/components/desktop/paths";
 import { DeskActions, DeskBell, DeskSearch } from "@/components/desktop/desk-tools";
 import { AppTopBar } from "@/components/nav/app-top-bar";
 import { getUnreadAlerts } from "@/lib/alerts-server";
@@ -55,14 +56,15 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         {/* One page tree for both layouts. Under 1024 px: the phone column. From 1024 px: the
             desktop frame (components/desktop, all its rules in desktop.css; "dk-…" classes do
             nothing on a phone). */}
-        <DeskProvider>
+        <DeskProvider sideOpen={(await cookies()).get(SIDE_COOKIE)?.value === "1"}>
           <div className="dk-shell mx-auto flex min-h-svh w-full max-w-2xl flex-col px-(--sp-gutter) pt-3">
-            <DeskBar user={user} owner={owner} />
+            <DeskBar owner={owner} />
             <div className="contents lg:hidden">
               <AppTopBar user={user} unread={unread} />
             </div>
             <div className="dk-body contents">
               <DeskBell unread={unread} />
+              <DeskAccount user={user} />
               {/* Form pages (add / edit) hide the dock and its bottom space. */}
               <AppMain>{children}</AppMain>
               <DeskSearch />

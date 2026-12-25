@@ -32,7 +32,7 @@ export default async function WalletTransactionsPage({ searchParams }: PageProps
   const [list, categories] = await Promise.all([getList("/wallet/transactions", query), getWalletCategories()]);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="dk-fit dk-fit-col flex flex-col gap-4">
       <PageHeader
         title="Wallet transactions"
         subtitle="Personal · only you"

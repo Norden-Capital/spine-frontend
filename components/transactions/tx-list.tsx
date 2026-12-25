@@ -122,50 +122,48 @@ export function TxList({
   for (const tx of items) byDay.set(tx.date, [...(byDay.get(tx.date) ?? []), tx]);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="dk-list flex flex-col gap-4">
       {items.length === 0 ? (
         empty
       ) : (
-        <>
-          <div className="dk-table contents" aria-busy={opening || undefined}>
-            <TableHead by={!wallet} />
-            {[...byDay].map(([day, rows]) => (
-              <section
-                key={day}
-                aria-label={dates.day(day)}
-                className="dk-table-day rounded-(--sp-radius) bg-(--sp-panel) pt-2 pb-2"
-              >
-                <h2 className="dk-table-date px-[14px] pt-[8px] pb-[4px] text-[0.6875rem] leading-snug font-medium text-(--sp-text-faint)">
-                  {dates.day(day)}
-                </h2>
-                {rows.map((tx) => {
-                  const income = tx.type === "INCOME";
-                  return (
-                    <ListItem
-                      key={tx.id}
-                      href={`${hrefBase}/${encodeURIComponent(tx.id)}`}
-                      icon={<TxLogo logoUrls={tx.logoUrls} icon={tx.category.icon} />}
-                      title={tx.description || tx.category.name}
-                      meta={tx.category.name}
-                      columns={{
-                        category: tx.category.name,
-                        date: shortDay(tx.date, { dateFormat: dates.settings.dateFormat, today, weekday: true }),
-                        by: wallet ? undefined : (tx.createdBy?.name ?? ""),
-                      }}
-                      current={open === tx.id}
-                      onClick={beside ? openBeside(tx.id) : undefined}
-                      amount={signedMoney(
-                        tx.amount,
-                        income ? "in" : "out",
-                        wallet ? walletCurrencyOf(tx.currency) : undefined,
-                      )}
-                      tone={income ? "income" : "expense"}
-                    />
-                  );
-                })}
-              </section>
-            ))}
-          </div>
+        <div className="dk-table contents" aria-busy={opening || undefined}>
+          <TableHead by={!wallet} />
+          {[...byDay].map(([day, rows]) => (
+            <section
+              key={day}
+              aria-label={dates.day(day)}
+              className="dk-table-day rounded-(--sp-radius) bg-(--sp-panel) pt-2 pb-2"
+            >
+              <h2 className="dk-table-date px-[14px] pt-[8px] pb-[4px] text-[0.6875rem] leading-snug font-medium text-(--sp-text-faint)">
+                {dates.day(day)}
+              </h2>
+              {rows.map((tx) => {
+                const income = tx.type === "INCOME";
+                return (
+                  <ListItem
+                    key={tx.id}
+                    href={`${hrefBase}/${encodeURIComponent(tx.id)}`}
+                    icon={<TxLogo logoUrls={tx.logoUrls} icon={tx.category.icon} />}
+                    title={tx.description || tx.category.name}
+                    meta={tx.category.name}
+                    columns={{
+                      category: tx.category.name,
+                      date: shortDay(tx.date, { dateFormat: dates.settings.dateFormat, today, weekday: true }),
+                      by: wallet ? undefined : (tx.createdBy?.name ?? ""),
+                    }}
+                    current={open === tx.id}
+                    onClick={beside ? openBeside(tx.id) : undefined}
+                    amount={signedMoney(
+                      tx.amount,
+                      income ? "in" : "out",
+                      wallet ? walletCurrencyOf(tx.currency) : undefined,
+                    )}
+                    tone={income ? "income" : "expense"}
+                  />
+                );
+              })}
+            </section>
+          ))}
           {error && (
             <p role="alert" className="text-center text-[0.8125rem] leading-snug text-(--sp-danger)">
               {error}
@@ -176,7 +174,7 @@ export function TxList({
               {loading ? "Loading…" : "Load more"}
             </SpButton>
           )}
-        </>
+        </div>
       )}
     </div>
   );

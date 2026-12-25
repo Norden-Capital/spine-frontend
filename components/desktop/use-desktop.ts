@@ -13,19 +13,25 @@ export function onDesktopChange(onChange: () => void) {
   return () => m.removeEventListener("change", onChange);
 }
 
-const HOME_QUERIES = ["(min-width: 110rem)", "(min-width: 80rem)"];
-const homeColumnsNow = () => {
-  const i = HOME_QUERIES.findIndex((q) => window.matchMedia(q).matches);
-  return i < 0 ? 1 : 3 - i;
-};
-function onHomeColumnsChange(onChange: () => void) {
-  const all = HOME_QUERIES.map((q) => window.matchMedia(q));
-  all.forEach((m) => m.addEventListener("change", onChange));
-  return () => all.forEach((m) => m.removeEventListener("change", onChange));
+/** From where the desktop home (HOME_GRID, desktop.css) has 3 and 2 columns; "Coming up" open needs more room. */
+const HOME_QUERIES = { open: ["(min-width: 110rem)", "(min-width: 80rem)"], closed: ["(min-width: 87.5rem)", "(min-width: 64rem)"] };
+const homeColumns = (queries: string[]) => ({
+  now: () => {
+    const i = queries.findIndex((q) => window.matchMedia(q).matches);
+    return i < 0 ? 1 : 3 - i;
+  },
+  onChange: (tell: () => void) => {
+    const all = queries.map((q) => window.matchMedia(q));
+    all.forEach((m) => m.addEventListener("change", tell));
+    return () => all.forEach((m) => m.removeEventListener("change", tell));
+  },
+});
+const HOME = { open: homeColumns(HOME_QUERIES.open), closed: homeColumns(HOME_QUERIES.closed) };
+/** How many columns the desktop home has now; null on the server and in the first render. */
+export function useHomeColumns(side: boolean) {
+  const h = side ? HOME.open : HOME.closed;
+  return useSyncExternalStore<number | null>(h.onChange, h.now, () => null);
 }
-/** How many columns HOME_GRID (desk-parts.tsx) has now; null on the server and in the first render. */
-export const useHomeColumns = () =>
-  useSyncExternalStore<number | null>(onHomeColumnsChange, homeColumnsNow, () => null);
 
 /**
  * True on a desktop window. False on the server and in the first render, so use it only for

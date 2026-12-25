@@ -17,7 +17,7 @@ export type SignInActivityProps = {
 const DOT: Record<SignInDay, string> = {
   none: "bg-[color-mix(in_oklab,var(--sp-text)_8%,transparent)]",
   ok: "bg-(--sp-card-front)",
-  failed: "bg-(--sp-danger)",
+  failed: "bg-(--sp-over)",
 };
 
 /**
@@ -38,8 +38,8 @@ export function SignInActivity({ days, months, total, totalLabel, failed = 0, cl
           </p>
         </div>
         {failed > 0 ? (
-          <span className="inline-flex h-[24px] shrink-0 items-center gap-[5px] rounded-full bg-[color-mix(in_oklab,var(--sp-danger)_14%,transparent)] px-[10px] text-[0.625rem] leading-[1.5] font-medium text-(--sp-danger)">
-            <span className="size-[6px] rounded-full bg-(--sp-danger)" />
+          <span className="inline-flex h-[24px] shrink-0 items-center gap-[5px] rounded-full bg-[color-mix(in_oklab,var(--sp-over)_14%,transparent)] px-[10px] text-[0.625rem] leading-[1.5] font-medium text-(--sp-over)">
+            <span className="size-[6px] rounded-full bg-(--sp-over)" />
             {failed} failed {failed === 1 ? "try" : "tries"}
           </span>
         ) : (

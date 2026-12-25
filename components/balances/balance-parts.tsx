@@ -41,7 +41,7 @@ export function BalanceLogo({ b, size = 40, onCard }: { b: Pick<Balance, "logoUr
 }
 
 const BAR: Record<BalanceUrgency, string> = {
-  RED: "bg-(--sp-danger)",
+  RED: "bg-(--sp-over)",
   AMBER: "bg-(--sp-warning)",
   GREEN: "bg-(--sp-success)",
 };

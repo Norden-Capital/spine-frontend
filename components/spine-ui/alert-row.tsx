@@ -8,7 +8,7 @@ const TONE: Record<AlertTone, string> = {
   info: "text-(--sp-info) bg-[color-mix(in_oklab,var(--sp-info)_14%,var(--sp-panel))]",
   success: "text-(--sp-success) bg-[color-mix(in_oklab,var(--sp-success)_14%,var(--sp-panel))]",
   warning: "text-(--sp-warning) bg-[color-mix(in_oklab,var(--sp-warning)_16%,var(--sp-panel))]",
-  danger: "text-(--sp-danger) bg-[color-mix(in_oklab,var(--sp-danger)_14%,var(--sp-panel))]",
+  danger: "text-(--sp-over) bg-[color-mix(in_oklab,var(--sp-over)_14%,var(--sp-panel))]",
 };
 
 export type AlertRowProps = {

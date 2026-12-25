@@ -6,7 +6,7 @@ const TONE = {
   accent: "bg-[color-mix(in_oklab,var(--sp-card-front)_14%,transparent)] text-(--sp-card-front)",
   success: "bg-[color-mix(in_oklab,var(--sp-success)_14%,transparent)] text-(--sp-success)",
   warning: "bg-[color-mix(in_oklab,var(--sp-warning)_16%,transparent)] text-(--sp-warning)",
-  danger: "bg-[color-mix(in_oklab,var(--sp-danger)_14%,transparent)] text-(--sp-danger)",
+  danger: "bg-[color-mix(in_oklab,var(--sp-over)_14%,transparent)] text-(--sp-over)",
 } as const;
 
 export type SpBadgeProps = { tone?: keyof typeof TONE; children: ReactNode; className?: string };

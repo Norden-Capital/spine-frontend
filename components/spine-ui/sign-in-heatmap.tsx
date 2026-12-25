@@ -15,7 +15,7 @@ export type SignInHeatmapProps = {
 const CELL: Record<SignInDay, string> = {
   none: "bg-(--sp-soft)",
   ok: "bg-(--sp-card-front)",
-  failed: "bg-(--sp-danger)",
+  failed: "bg-(--sp-over)",
 };
 
 /**

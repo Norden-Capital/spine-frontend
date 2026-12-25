@@ -223,7 +223,7 @@ function MonthRow({ m, year }: { m: BudgetMonth; year: string }) {
           <p className="text-[0.6875rem] text-(--sp-text-muted) tabular-nums">{of}</p>
         </div>
         <div className="shrink-0 text-right">
-          <p className={cn("text-[0.9375rem] font-semibold tabular-nums", over ? "text-(--sp-danger)" : "text-(--sp-income)")}>
+          <p className={cn("text-[0.9375rem] font-semibold tabular-nums", over ? "text-(--sp-over)" : "text-(--sp-income)")}>
             {walletMoneyParts(Math.abs(diff), cur).main}
           </p>
           <p className={cn("flex items-center justify-end gap-[4px] text-[0.6875rem]", STATUS_TEXT[m.status])}>

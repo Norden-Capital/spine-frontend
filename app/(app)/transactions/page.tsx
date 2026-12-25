@@ -67,8 +67,8 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
   ]);
 
   return (
-    <div className="dk-split">
-      <div className={cn("flex min-w-0 flex-col gap-4", open && "max-lg:hidden")}>
+    <div className="dk-split dk-fit">
+      <div className={cn("dk-fit-col flex min-w-0 flex-col gap-4", open && "max-lg:hidden")}>
         <PageHeader
           title="Expenses"
           subtitle="Company"

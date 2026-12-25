@@ -12,8 +12,10 @@ import {
   IconBack,
   IconChevronRight,
   IconError,
+  IconExpenses,
   IconLock,
   IconReceipt,
+  IconRepeat,
   ListItem,
   PageHeader,
   SectionCard,
@@ -29,7 +31,9 @@ import { IncomeCategories } from "@/components/dashboard/income-categories";
 import { MonthChart } from "@/components/dashboard/month-chart";
 import { expensesHref } from "@/components/dashboard/rows";
 import { SoFarChart } from "@/components/dashboard/so-far-chart";
+import { INK, INK_2, TILE_BG, TILE_SMALL, TileAmount, TileSpot } from "@/components/dashboard/tiles";
 import { TopCategories } from "@/components/dashboard/top-categories";
+import { BalancesIcon } from "@/components/balances/balance-parts";
 import type { ListPage } from "@/components/transactions/tx-list";
 import type { BalanceList } from "@/lib/balances-types";
 import {
@@ -51,7 +55,7 @@ import { daysBetween, shortDay } from "@/lib/repeat-schedule";
 import { formatMoney, signedMoney, txDirection, type Totals, type Transaction } from "@/lib/transactions-types";
 import { cn } from "@/lib/utils";
 import { useDesk, type DeskData } from "./desk-data";
-import { DeskTiles, HOME_COLUMN, HOME_GRID, type DeskTile } from "./desk-parts";
+import { HOME_COLUMN, HOME_GRID } from "./desk-parts";
 import { HomeWaiting } from "./desk-skeleton";
 import { TableHead } from "./desk-table";
 import { RECENT_ROWS } from "./paths";
@@ -63,20 +67,22 @@ import { useLoaded } from "./use-loaded";
 const NAV =
   "flex size-[44px] shrink-0 items-center justify-center rounded-full bg-(--sp-panel) text-(--sp-text) outline-none transition hover:bg-(--sp-soft) focus-visible:ring-3 focus-visible:ring-(--sp-ring) active:scale-95 disabled:pointer-events-none disabled:opacity-35 motion-reduce:transition-none [&_svg]:size-[18px]";
 const UNIT: Record<DashboardPeriod, string> = { MONTH: "Month", QUARTER: "Quarter", YEAR: "Year" };
+/** On the small tool pill. */
+const SHORT: Record<DashboardPeriod, string> = { MONTH: "1M", QUARTER: "3M", YEAR: "1Y" };
 /** Old numbers while a new period loads: dimmed, so they never look like the new ones. */
 const DIM = "pointer-events-none opacity-50";
 
 /** Which block goes where, for 1, 2 and 3 columns. Real columns, so there are no holes and Tab follows the eye. */
 const ORDER = {
-  1: [["cards", "recent", "inOut", "soFar", "top", "months", "income", "biggest", "days", "members"]],
+  1: [["cards", "recent", "inOut", "facts", "soFar", "top", "months", "income", "biggest", "days", "members"]],
   2: [
-    ["cards", "inOut", "top", "income", "days"],
+    ["cards", "inOut", "facts", "top", "income", "days"],
     ["recent", "soFar", "months", "biggest", "members"],
   ],
   3: [
     ["cards", "inOut", "top"],
     ["recent", "soFar", "months"],
-    ["income", "days", "biggest", "members"],
+    ["facts", "income", "days", "biggest", "members"],
   ],
 } as const;
 type BlockName = (typeof ORDER)[1][0][number];
@@ -137,7 +143,7 @@ export function DeskHome({
   const { d, pending, failed, retry } = useDashboard(shown, today, dashboard, recent);
   const latest = useLatest(recent, dashboard, today);
 
-  const columns = useHomeColumns();
+  const columns = useHomeColumns(desk.side);
   const none = d && Number(d.totals.out) === 0;
   const block = (title: string, body: ReactNode) =>
     // key: a new period tries a broken block again.
@@ -173,6 +179,7 @@ export function DeskHome({
               ) : null}
             </>
           ),
+          facts: block("At a glance", <Facts d={d} balances={desk.data?.balances ?? balances} />),
           top: block("Top categories", <TopCategories d={d} />),
           income: block("Where money comes in", <IncomeCategories d={d} />),
           days: block("Days you spend", <DayGrid d={d} dateFormat={dateFormat} />),
@@ -207,7 +214,6 @@ export function DeskHome({
     <div className="flex flex-col gap-[16px]" data-testid="desk-home">
       <PageHeader title="Company" subtitle="Norden Capital · your team's expenses" />
       <PeriodPicker shown={shown} today={today} busy={pending} go={go} />
-      <DeskTiles className={pending ? DIM : undefined} items={tiles(d, failed, desk.data?.balances ?? balances)} />
 
       {!columns || !(d || failed) ? (
         <HomeWaiting cards={cards} recent={newest} />
@@ -301,9 +307,9 @@ function PeriodPicker({ shown, today, busy, go }: { shown: Shown; today: string;
         label="Period"
         value={shown.period}
         onChange={(v) => go(() => ({ period: parsePeriod(v) }))}
-        items={(["MONTH", "QUARTER", "YEAR"] as const).map((p) => ({ value: p, label: UNIT[p], text: UNIT[p] }))}
+        items={(["MONTH", "QUARTER", "YEAR"] as const).map((p) => ({ value: p, label: UNIT[p], text: SHORT[p] }))}
       />
-      <div className="flex w-fit min-w-[280px] items-center justify-between gap-[8px]" aria-busy={busy || undefined}>
+      <div className="dk-period flex w-fit min-w-[280px] items-center justify-between gap-[8px]" aria-busy={busy || undefined}>
         <button
           type="button"
           aria-label={`${unit} before`}
@@ -333,37 +339,82 @@ function PeriodPicker({ shown, today, busy, go }: { shown: Shown; today: string;
   );
 }
 
-const wait = <SpSkeleton className="my-[6px] h-[16px] w-[70px]" />;
-
-/** Four facts that are nowhere else in the first view. */
-function tiles(d: Dashboard | null, failed: boolean, balances: BalanceList | null | undefined): DeskTile[] {
-  const low = balances?.summary.needRecharge;
-  const empty = failed ? "–" : wait;
-  const top = d?.biggest[0];
-  const days = d ? daysBetween(d.from, d.current ? d.today : d.to) + 1 : 1;
-  return [
+/** Four more facts inside the "In and out" card, in the same boxes. */
+function Facts({ d, balances }: { d: Dashboard; balances: BalanceList | null | undefined }) {
+  const top = d.biggest[0];
+  const days = daysBetween(d.from, d.current ? d.today : d.to) + 1;
+  const facts: { name: string; icon: ReactNode; bg: string; value: string; text: string; href?: string }[] = [
     {
-      tone: "out",
-      value: d ? formatMoney(top?.amount ?? 0) : empty,
-      label: `Biggest expense${top ? ` · ${top.title || top.categoryName}` : ""}`,
+      name: "Biggest",
+      icon: <IconReceipt />,
+      bg: TILE_BG.out,
+      value: formatMoney(top?.amount ?? 0),
+      text: top ? top.title || top.categoryName : "No expense",
       href: top ? `/transactions/${encodeURIComponent(top.id)}` : undefined,
     },
     {
-      tone: "plain",
-      value: d ? d.count.toLocaleString("en-US") : empty,
-      label: d
-        ? `${d.count === 1 ? "Expense" : "Expenses"} · ${formatMoney(Number(d.totals.out) / days)} a day`
-        : "Expenses",
-      href: d ? expensesHref(d) : undefined,
+      name: d.count === 1 ? "Expense" : "Expenses",
+      icon: <IconExpenses />,
+      bg: "bg-(--sp-soft)",
+      value: d.count.toLocaleString("en-US"),
+      text: `${formatMoney(Number(d.totals.out) / days)} a day`,
+      href: expensesHref(d),
     },
     {
-      tone: "rep",
-      value: d ? formatMoney(d.coming.newMoney) : empty,
-      label: "To pay in the next 14 days",
+      name: "To pay",
+      icon: <IconRepeat />,
+      bg: TILE_BG.out,
+      value: formatMoney(d.coming.newMoney),
+      text: "In the next 14 days",
       href: "/recurring",
     },
-    { tone: "bal", value: low === undefined ? empty : String(low), label: "Balances to recharge", href: "/balances" },
+    {
+      name: "Balances",
+      icon: <BalancesIcon />,
+      bg: TILE_BG.in,
+      value: balances ? String(balances.summary.needRecharge) : "–",
+      text: "To recharge",
+      href: "/balances",
+    },
   ];
+  return (
+    <SectionCard title="At a glance">
+      <p className="px-[14px] text-[0.8125rem] leading-snug text-(--sp-text)">
+        Your biggest expense, what to pay soon and what to recharge.
+      </p>
+      <ul className="mt-[14px] grid grid-cols-2 gap-[8px] px-[14px] pb-[8px]" data-testid="desk-facts">
+        {facts.map((f) => {
+          const cls = cn("block min-w-0 rounded-[20px] p-[12px]", INK, f.bg);
+          const body = (
+            <>
+              <span className="flex items-center gap-[8px] text-[0.8125rem] font-medium">
+                <TileSpot size={30}>{f.icon}</TileSpot>
+                {f.name}
+              </span>
+              <TileAmount max={20} min={12} className="mt-[10px] leading-[1.3]">
+                {f.value}
+              </TileAmount>
+              <span className={cn("block truncate tabular-nums", TILE_SMALL, INK_2)}>{f.text}</span>
+            </>
+          );
+          return (
+            <li key={f.name} className="min-w-0">
+              {f.href ? (
+                <Link
+                  href={f.href}
+                  className={cn(cls, "sp-press outline-none hover:brightness-97 focus-visible:ring-3 focus-visible:ring-(--sp-ring)")}
+                >
+                  {body}
+                </Link>
+              ) : (
+                <div className={cls}>{body}</div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </SectionCard>
+  );
 }
 
 /** The phone's two cards: Company in front (the shown period), the locked wallet behind. */

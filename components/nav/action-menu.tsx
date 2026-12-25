@@ -20,7 +20,7 @@ export function ActionMenu({
   trigger: ReactElement;
   children: ReactNode;
   align?: "start" | "center" | "end";
-  side?: "top" | "bottom";
+  side?: "bottom" | "top" | "right";
 }) {
   return (
     <Menu.Root>

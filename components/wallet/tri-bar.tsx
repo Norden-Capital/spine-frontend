@@ -11,7 +11,7 @@ export function statusOfPercent(percent: number): BudgetStatus {
 export const STATUS_TEXT: Record<BudgetStatus, string> = {
   OK: "text-(--sp-text-muted)",
   WARNING: "text-(--sp-warning)",
-  EXCEEDED: "text-(--sp-danger)",
+  EXCEEDED: "text-(--sp-over)",
 };
 
 /** "On track" / "Near the limit" / "Over the limit". */
@@ -30,7 +30,7 @@ export function StatusIcon({ status, size = 14 }: { status: BudgetStatus; size?:
 const PARTS = [
   { from: 0, to: 80, grow: 4, fill: "bg-(--sp-text)", label: "On track", status: "OK" },
   { from: 80, to: 100, grow: 1, fill: "bg-(--sp-warning)", label: "Near limit", status: "WARNING" },
-  { from: 100, to: 120, grow: 1, fill: "bg-(--sp-danger)", label: "Over", status: "EXCEEDED" },
+  { from: 100, to: 120, grow: 1, fill: "bg-(--sp-over)", label: "Over", status: "EXCEEDED" },
 ] as const;
 
 /**
