@@ -101,6 +101,8 @@ export function usePasskeyLogin({
 
   useEffect(() => {
     alive.current = true;
+    // Desktop (Tailwind "lg"): no Face ID login, so also no offer in the email field.
+    if (window.matchMedia("(min-width: 64rem)").matches) return;
     void (async () => {
       const ok = await passkeysSupported();
       if (!alive.current || !ok) return;

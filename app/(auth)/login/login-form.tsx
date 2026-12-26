@@ -92,7 +92,8 @@ export function LoginForm({ next, passwordSet }: { next: string; passwordSet: bo
           {pending ? "Logging in…" : "Log in"}
         </SpButton>
         {passkey.supported && (
-          <>
+          // Phone only: Face ID is not useful on a desktop.
+          <div className="space-y-[16px] lg:hidden">
             <OrDivider />
             <SpButton
               className="w-full"
@@ -106,7 +107,7 @@ export function LoginForm({ next, passwordSet }: { next: string; passwordSet: bo
             >
               {passkey.pending ? "Waiting for Face ID…" : "Log in with Face ID"}
             </SpButton>
-          </>
+          </div>
         )}
       </form>
       <p className="mt-[32px] text-center text-[0.6875rem] leading-snug text-(--sp-text-muted)">

@@ -20,7 +20,8 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
   return (
     // Kit page: gray background (body), 18px sides, phone width. Each page
     // starts with the logo (AuthHeader), no "Spine" word.
-    <main className="mx-auto flex min-h-svh w-full max-w-[430px] flex-col px-(--sp-gutter) pt-[40px] pb-[32px] text-(--sp-text)">
+    // Desktop: in the middle of the window, narrower, inputs and buttons 44 tall instead of 52.
+    <main className="mx-auto flex min-h-svh w-full max-w-[430px] flex-col px-(--sp-gutter) pt-[40px] pb-[32px] text-(--sp-text) lg:max-w-[396px] lg:justify-center lg:py-[32px] lg:[&_input]:h-[44px] lg:[&_input]:text-[14px]! lg:[&_[type=submit]]:h-[44px] lg:[&_[type=submit]]:text-[13px]">
       {children}
     </main>
   );

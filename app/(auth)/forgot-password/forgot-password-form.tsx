@@ -1,11 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { IconMail } from "@/components/spine-ui";
 import { api, errorMessage } from "@/lib/api";
 import { AuthHeader, SpButton, SpField, SpInput } from "@/components/spine-ui";
-import { AUTH_HEADER_CENTER, linkButton, Notice } from "../auth-ui";
+import { AUTH_ACTIONS, AUTH_BACK, AUTH_HEADER_CENTER, AUTH_MAIN, BackToLogin, Notice } from "../auth-ui";
 
 export function ForgotPasswordForm() {
   const [sent, setSent] = useState(false);
@@ -32,11 +31,6 @@ export function ForgotPasswordForm() {
     }
   }
 
-  const back = (
-    <Link href="/login" className={linkButton("secondary", "flex w-full")}>
-      Back to log in
-    </Link>
-  );
 
   return (
     <div>
@@ -44,7 +38,7 @@ export function ForgotPasswordForm() {
       {sent ? (
         <div className="mt-[32px] space-y-[16px]">
           <Notice tone="success">If this email has an account, we sent a link to it. Check your inbox.</Notice>
-          {back}
+          <BackToLogin className="flex w-full" />
         </div>
       ) : (
         <form onSubmit={onSubmit} className="mt-[32px] space-y-[16px]">
@@ -61,10 +55,12 @@ export function ForgotPasswordForm() {
               icon={<IconMail />}
             />
           </SpField>
-          <SpButton type="submit" className="mt-[8px] w-full" disabled={pending}>
-            {pending ? "Sending…" : "Send link"}
-          </SpButton>
-          {back}
+          <div className={AUTH_ACTIONS}>
+            <SpButton type="submit" className={AUTH_MAIN} disabled={pending}>
+              {pending ? "Sending…" : "Send link"}
+            </SpButton>
+            <BackToLogin className={AUTH_BACK} />
+          </div>
         </form>
       )}
     </div>

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { IconMail, IconOffline } from "@/components/spine-ui";
 import { api, ApiError, errorMessage } from "@/lib/api";
 import { AuthHeader, EmptyState, SpButton, SpField, SpPasswordInput } from "@/components/spine-ui";
-import { AUTH_HEADER_CENTER, linkButton, Notice } from "../auth-ui";
+import { AUTH_ACTIONS, AUTH_BACK, AUTH_HEADER_CENTER, AUTH_MAIN, BackToLogin, linkButton, Notice } from "../auth-ui";
 import { PLAIN_STATE_ICON } from "@/components/nav/state-icon";
 
 const MIN_LENGTH = 12;
@@ -29,9 +29,7 @@ export function SetPasswordForm({ token, check }: { token: string; check: TokenC
           title="Can't check this link right now"
           text="Please try again later."
           action={
-            <Link href="/login" className={linkButton("secondary")}>
-              Back to log in
-            </Link>
+            <BackToLogin />
           }
         />
       </CenteredState>
@@ -121,12 +119,12 @@ function PasswordForm({
             aria-invalid={touched && mismatch}
           />
         </SpField>
-        <SpButton type="submit" className="mt-[8px] w-full" disabled={pending}>
-          {pending ? "Saving…" : "Save password"}
-        </SpButton>
-        <Link href="/login" className={linkButton("secondary", "flex w-full")}>
-          Back to log in
-        </Link>
+        <div className={AUTH_ACTIONS}>
+          <SpButton type="submit" className={AUTH_MAIN} disabled={pending}>
+            {pending ? "Saving…" : "Save password"}
+          </SpButton>
+          <BackToLogin className={AUTH_BACK} />
+        </div>
       </form>
     </div>
   );
@@ -150,9 +148,7 @@ function InvalidLink() {
             <Link href="/forgot-password" className={linkButton("primary", "flex w-full")}>
               Get a new reset link
             </Link>
-            <Link href="/login" className={linkButton("secondary", "flex w-full")}>
-              Back to log in
-            </Link>
+            <BackToLogin className="flex w-full" />
           </div>
         }
         className={`w-full ${PLAIN_STATE_ICON}`}
