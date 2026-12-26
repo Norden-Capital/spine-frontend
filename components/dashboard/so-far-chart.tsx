@@ -3,7 +3,7 @@ import { axisTicks, changeText, compactMoney, periodPhrase, periodShortName, ran
 import { daysBetween } from "@/lib/repeat-schedule";
 import { formatMoney } from "@/lib/transactions-types";
 import { cn } from "@/lib/utils";
-import { AXIS, NOTE, Plot } from "./chart-parts";
+import { AlwaysThisMonth, AXIS, NOTE, Plot } from "./chart-parts";
 
 const BASE = 170;
 /** One letter of a name at the end of a line: about this wide (% of the plot at 360 px); a name's height (px). */
@@ -25,18 +25,28 @@ function running(list: { out: string }[]): number[] {
  * Month, quarter and picked days (up to 92): the spending added up day by day. This period = solid purple up to today,
  * the one before = gray dashes to its end, both named at their end.
  */
-export function SoFarChart({ d, grow }: { d: Dashboard; /** Desktop: this much taller (px), so the columns of Home end on the same line. */ grow?: number }) {
+export function SoFarChart({
+  d,
+  grow,
+  always,
+}: {
+  d: Dashboard;
+  /** Desktop: this much taller (px), so the columns of Home end on the same line. */
+  grow?: number;
+  /** Desktop: `d` is always this month, and the card is there with $0 too. */
+  always?: boolean;
+}) {
   if (d.period === "YEAR" || !d.daily.current.length) return null;
   // Nothing in both periods: the page says "No expenses" already.
-  if (![...d.daily.current, ...d.daily.previous].some((x) => Number(x.out) > 0)) return null;
+  if (!always && ![...d.daily.current, ...d.daily.previous].some((x) => Number(x.out) > 0)) return null;
   return (
-    <SectionCard title={d.current ? "Spending so far" : "Spending day by day"}>
-      <Chart d={d} grow={grow} />
+    <SectionCard title={d.current ? "Spending so far" : "Spending day by day"} note={always ? "this month" : undefined}>
+      <Chart d={d} grow={grow} always={always} />
     </SectionCard>
   );
 }
 
-function Chart({ d, grow }: { d: Dashboard; grow?: number }) {
+function Chart({ d, grow, always }: { d: Dashboard; grow?: number; always?: boolean }) {
   const H = BASE + (grow ?? 0);
   const now = running(d.daily.current);
   const old = running(d.daily.previous);
@@ -161,6 +171,7 @@ function Chart({ d, grow }: { d: Dashboard; grow?: number }) {
           ? `${when} you spent ${versus} in ${oldName}.`
           : `You spent ${formatMoney(end)} ${periodPhrase(d)}. Nothing in ${oldName}.`}
       </p>
+      {always ? <AlwaysThisMonth /> : null}
     </div>
   );
 }

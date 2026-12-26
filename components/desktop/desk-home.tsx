@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { SeeMore } from "@/components/dashboard/see-more";
@@ -30,7 +30,7 @@ import { IncomeCategories } from "@/components/dashboard/income-categories";
 import { MonthChart } from "@/components/dashboard/month-chart";
 import { expensesHref } from "@/components/dashboard/rows";
 import { SoFarChart } from "@/components/dashboard/so-far-chart";
-import { INK, INK_2, TILE_BG, TILE_SMALL, TileAmount, TileSpot } from "@/components/dashboard/tiles";
+import { INK, INK_2, TILE_BG, TILE_SMALL, TileAmount, TileMosaic, TileSpot } from "@/components/dashboard/tiles";
 import { TopCategories } from "@/components/dashboard/top-categories";
 import { BalancesIcon } from "@/components/balances/balance-parts";
 import type { ListPage } from "@/components/transactions/tx-list";
@@ -188,21 +188,65 @@ export function DeskHome({
   useOffer(desk.offer, dashboard, due, balances);
   useSameMonth(month);
   const { d, pending, failed, retry } = useDashboard(shown, today, dashboard, recent);
+  /** "Spending so far" and "Days you spend" always show this month: the calendar does not change them. */
+  const own = useDashboard({ period: "MONTH", date: today }, today, dashboard, recent);
+  const thisMonth = own.d;
   const latest = useLatest(recent, dashboard, today);
 
   const columns = useHomeColumns(desk.side !== null);
-  const { box, columns: layout } = useBalanced(ORDER[(columns ?? 1) as 1 | 2 | 3], FIXED[(columns ?? 1) as 1 | 2 | 3], 18, d);
-  const { grow, rows } = useFilled(box, layout, 18, d, latest.rows);
+  const numbers = useMemo(() => (d ? { d, thisMonth } : null), [d, thisMonth]);
+  const { box, columns: layout } = useBalanced(ORDER[(columns ?? 1) as 1 | 2 | 3], FIXED[(columns ?? 1) as 1 | 2 | 3], 18, numbers);
+  const { grow, rows } = useFilled(box, layout, 18, numbers, latest.rows);
   const none = d && Number(d.totals.out) === 0;
-  const block = (title: string, body: ReactNode) =>
+  /** `fixed`: not about the picked days, so it is not dimmed while they load. */
+  const block = (title: string, body: ReactNode, fixed?: boolean) => (
     // key: a new period tries a broken block again.
-    d ? (
-      <SafeBlock key={`${title}-${d.period}-${d.from}`} title={title}>
-        <div className={cn("dk-block transition-opacity motion-reduce:transition-none", pending && DIM)}>
-          {body}
+    <SafeBlock key={fixed ? title : `${title}-${d?.period}-${d?.from}`} title={title}>
+      <div className={cn("dk-block transition-opacity motion-reduce:transition-none", pending && !fixed && DIM)}>{body}</div>
+    </SafeBlock>
+  );
+  /** A card of this month; if that could not load, the card stays and says it. */
+  const ofThisMonth = (title: string, body: (m: Dashboard) => ReactNode) =>
+    block(
+      title,
+      thisMonth ? (
+        body(thisMonth)
+      ) : (
+        <SectionCard title={title} note="this month">
+          <div className="flex flex-col items-start gap-[12px] px-[14px] pt-[2px] pb-[8px] text-[0.8125rem] text-(--sp-text-muted)">
+            {own.failed ? (
+              <>
+                Could not load this card.
+                <SpButton onClick={own.retry}>Try again</SpButton>
+              </>
+            ) : (
+              "Loading…"
+            )}
+          </div>
+        </SectionCard>
+      ),
+      true,
+    );
+  /** No expenses in the picked days: the card stays, with $0.00. */
+  const orNone = (title: string, name: BlockName, icon: string, body: ReactNode) =>
+    none && d ? (
+      <SectionCard title={title}>
+        <div className="px-[14px] pt-[2px] pb-[8px]">
+          <p className="mb-[12px] text-[0.8125rem] leading-snug text-(--sp-text)">
+            {d.current ? "No expenses yet." : `No expenses ${d.period === "CUSTOM" ? "in these days" : periodPhrase(d)}.`}
+          </p>
+          <TileMosaic
+            tiles={[{ id: "none", name: "Spending", icon, now: 0, before: null }]}
+            total={0}
+            what="spending"
+            tone="out"
+            grow={grow[name] ?? 0}
+          />
         </div>
-      </SafeBlock>
-    ) : null;
+      </SectionCard>
+    ) : (
+      body
+    );
 
   const cards = <Cards d={d} shown={shown} today={today} month={month} dim={pending} />;
   const newest = (
@@ -212,27 +256,15 @@ export function DeskHome({
   );
   const blocks: Partial<Record<BlockName, ReactNode>> = {
     recent: newest,
+    soFar: ofThisMonth("Spending so far", (m) => <SoFarChart d={m} grow={grow.soFar ?? 0} always />),
+    days: ofThisMonth("Days you spend", (m) => <DayGrid d={m} dateFormat={dateFormat} always />),
     ...(d
       ? {
           cards,
-          inOut: (
-            <>
-              {block("In and out", <InAndOut d={d} year grow={grow.inOut ?? 0} />)}
-              {none ? (
-                <EmptyState
-                  framed
-                  icon={<IconReceipt aria-hidden />}
-                  title={`No expenses ${periodPhrase(d)}`}
-                  text={d.current ? "Add an expense and it shows here." : "Pick another period to see the spending."}
-                />
-              ) : null}
-            </>
-          ),
+          inOut: block("In and out", <InAndOut d={d} year grow={grow.inOut ?? 0} />),
           facts: block("At a glance", <Facts d={d} balances={desk.data?.balances ?? balances} grow={grow.facts ?? 0} />),
-          top: block("Top categories", <TopCategories d={d} grow={grow.top ?? 0} />),
-          income: block("Where money comes in", <IncomeCategories d={d} grow={grow.income ?? 0} />),
-          days: block("Days you spend", <DayGrid d={d} dateFormat={dateFormat} />),
-          soFar: block("Spending so far", <SoFarChart d={d} grow={grow.soFar ?? 0} />),
+          top: block("Top categories", orNone("Top categories", "top", "tag", <TopCategories d={d} grow={grow.top ?? 0} />)),
+          income: block("Where money comes in", <IncomeCategories d={d} grow={grow.income ?? 0} always />),
           months: block(
             "Spending by month",
             <SectionCard title="Spending by month">
@@ -241,14 +273,19 @@ export function DeskHome({
           ),
           biggest: block(
             "Biggest expenses",
-            <BiggestExpenses
-              items={d.biggest}
-              dateFormat={dateFormat}
-              rows={rows.biggest ?? LEAST_ROWS.biggest}
-              more={expensesHref(d, { minAmount: bigFrom(d.biggest) })}
-            />,
+            orNone(
+              "Biggest expenses",
+              "biggest",
+              "receipt",
+              <BiggestExpenses
+                items={d.biggest}
+                dateFormat={dateFormat}
+                rows={rows.biggest ?? LEAST_ROWS.biggest}
+                more={expensesHref(d, { minAmount: bigFrom(d.biggest) })}
+              />,
+            ),
           ),
-          members: block("By member", <ByMember d={d} canOpen={canOpen} />),
+          members: block("By member", orNone("By member", "members", "users", <ByMember d={d} canOpen={canOpen} />)),
         }
       : {
           cards: (

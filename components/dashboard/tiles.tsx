@@ -133,7 +133,7 @@ const MID = 104;
 export function TileMosaic({ tiles, total, what, tone, grow, testId }: { tiles: Tile[]; total: number; what: string; tone: TileTone; /** Desktop: this much taller (px), so the columns of Home end on the same line. */ grow?: number; testId?: string }) {
   const shades = SHADES[tone];
   const bg = (i: number) => shades[i < 2 ? i : i < 4 ? 2 : 3];
-  const share = (t: Tile) => `${shareText(shareOf(t.now, total))} of ${what}`;
+  const share = (t: Tile) => !total ? `No ${what}` : `${shareText(shareOf(t.now, total))} of ${what}`;
 
   if (tiles.length === 3) {
     // The biggest on the left, the two others on top of each other.
@@ -164,7 +164,7 @@ export function TileMosaic({ tiles, total, what, tone, grow, testId }: { tiles: 
   const whole = tiles.length > 2 ? 380 : 170;
   const rows = Array.from({ length: Math.ceil(tiles.length / 2) }, (_, i) => tiles.slice(i * 2, i * 2 + 2));
   const base = rows.map((row, r) =>
-    Math.min(210, Math.max(r === 0 ? 150 : LOW, (row.reduce((t, x) => t + x.now, 0) / shown) * whole)),
+    Math.min(210, Math.max(r === 0 ? 150 : LOW, (row.reduce((t, x) => t + x.now, 0) / (shown || 1)) * whole)),
   );
   const tall = 1 + (grow ?? 0) / base.reduce((t, h) => t + h, 0);
   return (
@@ -181,7 +181,7 @@ export function TileMosaic({ tiles, total, what, tone, grow, testId }: { tiles: 
                 size={r === 0 ? "big" : height < MID ? "low" : "mid"}
                 bg={bg(r * 2 + i)}
                 share={share(t)}
-                style={{ flex: `${(t.now / sum) * 100} 1 0`, minWidth: row.length > 1 ? "45%" : undefined }}
+                style={{ flex: `${(sum ? t.now / sum : 1) * 100} 1 0`, minWidth: row.length > 1 ? "45%" : undefined }}
               />
             ))}
           </ul>

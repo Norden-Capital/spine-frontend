@@ -6,7 +6,7 @@ import type { DateFormat } from "@/lib/prefs";
 import { daysBetween, shortDay } from "@/lib/repeat-schedule";
 import { formatMoney } from "@/lib/transactions-types";
 import { cn } from "@/lib/utils";
-import { NOTE } from "./chart-parts";
+import { AlwaysThisMonth, NOTE } from "./chart-parts";
 
 /** 4 steps of purple over the panel: more money = stronger (brighter in dark). The day number stays readable on each. */
 const LEVEL = [
@@ -19,14 +19,23 @@ const CELL = "flex aspect-square items-center justify-center rounded-[8px] text-
 const SWATCH = "size-[11px] rounded-[3px]";
 
 /** Month only: one square a day, Monday first. A day with spending opens the expense list of that day. */
-export function DayGrid({ d, dateFormat }: { d: Dashboard; dateFormat: DateFormat }) {
+export function DayGrid({
+  d,
+  dateFormat,
+  always,
+}: {
+  d: Dashboard;
+  dateFormat: DateFormat;
+  /** Desktop: `d` is always this month, and the card is there with no spending too. */
+  always?: boolean;
+}) {
   const outOf = new Map(d.daily.current.map((x) => [x.date, Number(x.out)]));
   const days = Array.from({ length: daysBetween(d.from, d.to) + 1 }, (_, i) => {
     const date = addDays(d.from, i);
     return { date, out: outOf.get(date) ?? 0 };
   });
   const spent = days.filter((x) => x.out > 0);
-  if (d.period !== "MONTH" || spent.length === 0) return null;
+  if (d.period !== "MONTH" || (spent.length === 0 && !always)) return null;
 
   // By rank, not by amount: one huge day does not make all the others look empty.
   const values = [...new Set(spent.map((x) => x.out))].sort((a, b) => a - b);
@@ -38,7 +47,7 @@ export function DayGrid({ d, dateFormat }: { d: Dashboard; dateFormat: DateForma
   const name = (date: string) => shortDay(date, { dateFormat, weekday: true });
 
   return (
-    <SectionCard title="Days you spend">
+    <SectionCard title="Days you spend" note={always ? "this month" : undefined}>
       <div className="px-[14px] pt-[2px] pb-[14px]" data-testid="dashboard-days">
         <div aria-hidden className="grid grid-cols-7 gap-[4px] text-center text-[10px] leading-snug text-(--sp-text-muted)">
           {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((w) => (
@@ -84,8 +93,8 @@ export function DayGrid({ d, dateFormat }: { d: Dashboard; dateFormat: DateForma
             <span className={cn(SWATCH, "bg-(--sp-soft) outline outline-(--sp-divider)")} />
             Nothing
           </span>
-          <span className="flex items-center gap-[4px]">
-            {compactMoney(values[0])}
+          <span className={cn("flex items-center gap-[4px]", !values.length && "hidden")}>
+            {compactMoney(values[0] ?? 0)}
             {(values.length > 1 ? LEVEL : LEVEL.slice(3)).map((c) => (
               <span key={c} className={cn(SWATCH, c)} />
             ))}
@@ -93,10 +102,13 @@ export function DayGrid({ d, dateFormat }: { d: Dashboard; dateFormat: DateForma
           </span>
         </div>
         <p className={cn("mt-[10px]", NOTE)}>
-          {best.length === 1
+          {!best.length
+            ? "No spending yet this month."
+            : best.length === 1
             ? `Highest day: ${name(best[0].date)}, ${formatMoney(top)}.`
             : `Highest: ${formatMoney(top)} a day, on ${best.length} days.`}
         </p>
+        {always ? <AlwaysThisMonth /> : null}
       </div>
     </SectionCard>
   );

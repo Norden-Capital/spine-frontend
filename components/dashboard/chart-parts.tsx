@@ -34,6 +34,11 @@ export function Plot({ ticks, height, children }: { ticks: number[]; height: num
   );
 }
 
+/** Desktop Home: this card always shows this month, whatever is picked in the calendar. */
+export const AlwaysThisMonth = () => (
+  <p className={cn("mt-[4px]", NOTE)}>Always this month. The calendar does not change this card.</p>
+);
+
 /** Instead of a chart with nothing in it. */
 export function NothingToDraw({ children }: { children: ReactNode }) {
   return <p className="px-[14px] pt-[4px] pb-[12px] text-[0.75rem] leading-snug text-(--sp-text-muted)">{children}</p>;

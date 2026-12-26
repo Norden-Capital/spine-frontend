@@ -195,6 +195,12 @@ export function periodPhrase(d: Pick<Dashboard, "period" | "from" | "to" | "toda
   return d.period === "QUARTER" && d.current ? "this quarter" : `in ${periodShortName(d.period, d.from, d.today)}`;
 }
 
+/** What a card is about, after its title: "this month" / "this quarter" / "this year", or "November" / "Q3" / "Nov 3–12". */
+export function spanName(d: Pick<Dashboard, "period" | "from" | "to" | "today" | "current">): string {
+  if (d.period === "CUSTOM") return rangeName(d.from, d.to, d.today);
+  return d.current ? `this ${d.period.toLowerCase()}` : periodShortName(d.period, d.from, d.today);
+}
+
 /**
  * The same days of last month (1 to today's day; "Nov 1–25"), added up from the daily numbers.
  * null when the answer does not have all of these days (YEAR, picked days).

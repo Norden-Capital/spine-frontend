@@ -92,6 +92,9 @@ const GROWS: Record<string, { part: number; most: number }> = {
   inOut: { part: 0.6, most: 200 },
   income: { part: 0.5, most: 180 },
   facts: { part: 0.4, most: 280 },
+  // Only with no expenses: then they have one $0.00 tile.
+  biggest: { part: 0.5, most: 180 },
+  members: { part: 0.5, most: 180 },
 };
 
 /**

@@ -16,25 +16,28 @@ import { INK, INK_2, TILE_BG, TILE_SMALL, TileAmount, TileSpot, type TileTone } 
 const MUTED = "text-(--sp-text-muted)";
 const netOf = (x: { in: string; out: string }) => Math.round((Number(x.in) - Number(x.out)) * 100) / 100;
 
-/** Did more come in or go out, by how much, and is that normal? Hidden when nothing came in or went out. */
+/** Did more come in or go out, by how much, and is that normal? Phone: hidden when nothing came in or went out. */
 export function InAndOut({
   d,
   year,
   grow,
 }: {
   d: Dashboard;
-  /** Always 12 months, also the ones without money (desktop). */
+  /** Desktop: always 12 months, also the ones without money, and the card is there with $0 too. */
   year?: boolean;
   /** Desktop: this much taller (px), so the columns of Home end on the same line. */
   grow?: number;
 }) {
   const now = { in: d.totals.in, out: d.totals.out };
-  if (!Number(now.in) && !Number(now.out)) return null;
+  const nothing = !Number(now.in) && !Number(now.out);
+  if (nothing && !year) return null;
   const net = netOf(now);
   const compare = Number(d.previous.in) > 0 || Number(d.previous.out) > 0;
   const versus = previousName(d);
   const late = lateIncome(d);
-  const headline = !Number(now.in)
+  const headline = nothing
+    ? `No money came in or went out${d.current ? " yet" : ""}.`
+    : !Number(now.in)
     ? `No income${d.current ? " yet" : ""}. All of it is spending.`
     : net < 0
       ? "More went out than came in."
