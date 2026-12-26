@@ -22,7 +22,7 @@ export function AuthHeader({ title, subtitle, className }: AuthHeaderProps) {
       >
         <WalletCards aria-hidden className="size-[24px]" strokeWidth={1.9} />
       </span>
-      <h1 className="mt-[40px] text-[1.8125rem] leading-tight font-medium text-(--sp-text)">{title}</h1>
+      <h1 className="mt-[40px] text-[1.8125rem] lg:mt-[16px] leading-tight font-medium text-(--sp-text)">{title}</h1>
       {subtitle ? (
         <p className="mt-[8px] text-[0.75rem] leading-snug text-(--sp-text-muted)">{subtitle}</p>
       ) : null}
