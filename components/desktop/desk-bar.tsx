@@ -2,38 +2,26 @@
 
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { NotificationBing } from "iconsax-react";
 import {
   IconAdmin,
   IconBell,
   IconCalendar,
   IconExpenses,
   IconHome,
-  IconLock,
-  IconLogout,
-  IconPalette,
   IconRepeat,
-  IconRestore,
   IconSettings,
-  IconUser,
   IconWallet,
   SpineLogo,
 } from "@/components/spine-ui";
-import { LogoutDialog } from "@/components/auth/logout-button";
 import { BalancesIcon } from "@/components/balances/balance-parts";
-import { ActionMenu, ActionMenuItem } from "@/components/nav/action-menu";
 import { useShownPath } from "@/components/nav/app-dock";
-import { displayName, type CurrentUser } from "@/lib/auth-types";
-import { avatarDataUri, seedOf } from "@/lib/avatar";
 import { cn } from "@/lib/utils";
 import { Tip } from "@/components/ui/tip";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useDesk } from "./desk-data";
 
 const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
 
-// The private wallet, your account and Settings are at the bottom left (DeskFoot).
+// The private wallet and Settings are at the right (DeskFoot).
 const MENU: { href: string; label: string; icon: ReactNode; on: (path: string) => boolean; ownerOnly?: boolean }[] = [
   // Home and Dashboard are one page on desktop (desk-home.tsx); /dashboard still works.
   { href: "/", label: "Home", icon: <IconHome aria-hidden />, on: (p) => p === "/" || under(p, "/dashboard") },
@@ -243,21 +231,22 @@ function useNotch(active: string | null) {
   return { nav, at };
 }
 
-/** Desktop only, on every page, bottom left, one pill: your private wallet, Settings, your account. */
-export function DeskFoot({ user }: { user: CurrentUser }) {
+/** Desktop only, on every page, at the right in the middle of the work area: one pill with two circles,
+ * your private wallet and Settings (your account and Log out are in Settings).
+ * With a panel open at the right it stands beside the panel (.dk-foot in desktop.css). */
+export function DeskFoot() {
   const path = useShownPath();
   return (
-    <div className="dk-chrome fixed bottom-[30px] left-[39px] z-10 hidden flex-col gap-[4px] rounded-full bg-(--sp-panel) p-[4px] shadow-[0_1px_2px_rgb(0_0_0/.06)] lg:flex">
+    <div className="dk-chrome dk-foot fixed top-[calc(50svh+28px)] z-10 hidden -translate-y-1/2 flex-col gap-[10px] rounded-full bg-(--sp-panel) p-[4px] shadow-[0_1px_2px_rgb(0_0_0/.06)] lg:flex">
       <FootLink href="/wallet" label="Private wallet" icon={<IconWallet aria-hidden />} on={under(path, "/wallet")} />
       <FootLink href="/settings/account" label="Settings" icon={<IconSettings aria-hidden />} on={under(path, "/settings")} />
-      <DeskAccount user={user} />
     </div>
   );
 }
 
 function FootLink({ href, label, icon, on }: { href: string; label: string; icon: ReactNode; on: boolean }) {
   return (
-    <Tip label={label} side="right">
+    <Tip label={label} side="left">
 <Link
       href={href}
       aria-label={label}
@@ -267,72 +256,11 @@ function FootLink({ href, label, icon, on }: { href: string; label: string; icon
         "flex size-[36px] items-center justify-center rounded-full outline-none transition-colors focus-visible:ring-3 focus-visible:ring-(--sp-ring) [&_svg]:size-[18px]",
         on
           ? "bg-(--sp-chip-active) text-(--sp-chip-active-text)"
-          : "text-(--sp-text) hover:bg-(--dk-hover)",
+          : "bg-(--dk-circle) text-(--sp-text) hover:bg-(--dk-hover)",
       )}
     >
       {icon}
     </Link>
 </Tip>
-  );
-}
-
-/** Your picture and its menu. */
-function DeskAccount({ user }: { user: CurrentUser }) {
-  const router = useRouter();
-  const [leaving, setLeaving] = useState(false);
-  const name = displayName(user);
-  return (
-    <>
-      <Tooltip>
-      <ActionMenu
-        align="start"
-        side="right"
-        trigger={
-          <TooltipTrigger
-            type="button"
-            aria-label={`Your account: ${name}`}
-            data-testid="desk-user-menu"
-            className="flex size-[36px] items-center justify-center rounded-full outline-none transition-colors hover:bg-(--dk-hover) focus-visible:ring-3 focus-visible:ring-(--sp-ring)"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element -- small local SVG */}
-            <img
-              src={avatarDataUri(seedOf(user))}
-              alt=""
-              className="size-[30px] rounded-full bg-white"
-              draggable={false}
-            />
-          </TooltipTrigger>
-        }
-      >
-        <div className="px-[12px] pt-[10px] pb-[8px]">
-          <p className="max-w-[240px] truncate text-[0.8125rem] leading-snug font-medium">{name}</p>
-          <p className="max-w-[240px] truncate text-[0.6875rem] leading-snug text-(--sp-text-muted)">{user.email}</p>
-        </div>
-        <ActionMenuItem icon={<IconUser aria-hidden />} onClick={() => router.push("/settings/account")}>
-          My account
-        </ActionMenuItem>
-        <ActionMenuItem
-          icon={<NotificationBing variant="Bulk" color="currentColor" aria-hidden />}
-          onClick={() => router.push("/settings/notifications")}
-        >
-          Notifications
-        </ActionMenuItem>
-        <ActionMenuItem icon={<IconLock aria-hidden />} onClick={() => router.push("/settings/security")}>
-          Security
-        </ActionMenuItem>
-        <ActionMenuItem icon={<IconPalette aria-hidden />} onClick={() => router.push("/settings/preferences")}>
-          Preferences
-        </ActionMenuItem>
-        <ActionMenuItem icon={<IconRestore aria-hidden />} onClick={() => window.location.reload()}>
-          Refresh the page
-        </ActionMenuItem>
-        <ActionMenuItem icon={<IconLogout aria-hidden />} danger onClick={() => setLeaving(true)}>
-          Log out
-        </ActionMenuItem>
-      </ActionMenu>
-      <TooltipContent side="right">Your account</TooltipContent>
-      </Tooltip>
-      <LogoutDialog open={leaving} onOpenChange={setLeaving} />
-    </>
   );
 }

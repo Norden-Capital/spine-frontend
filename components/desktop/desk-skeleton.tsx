@@ -285,7 +285,7 @@ export function DeskSkeleton({ path, noTitle, inside }: { path: string; noTitle?
       {rail ? (
         <span
           aria-hidden
-          className="fixed top-[86px] left-[39px] w-[44px] rounded-full bg-(--sp-panel)"
+          className="fixed top-[calc(50svh+28px)] left-[20px] w-[44px] -translate-y-1/2 rounded-full bg-(--sp-panel)"
           style={{ height: rail }}
         />
       ) : null}

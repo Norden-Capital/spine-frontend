@@ -1,6 +1,7 @@
 "use client";
 
 import type { ComponentProps } from "react";
+import { Tip } from "@/components/ui/tip";
 import { cn } from "@/lib/utils";
 import { IconCloseGlyph, IconFilter, IconSearch } from "./icons";
 import { SP_INPUT_CLASS } from "./field";
@@ -14,6 +15,8 @@ export type SearchBarProps = Omit<ComponentProps<"input">, "type" | "size"> & {
   filterCount?: number;
   /** Another number from 1024 px (a filter with its own switch there). Default: the same. */
   deskFilterCount?: number;
+  /** From 1024 px: an × on the filter button (instead of the number) that removes the filters; `label` says which. */
+  deskClear?: { label: string; onClear: () => void };
   /** Busy (results loading): a small spinner replaces the search icon. */
   busy?: boolean;
 };
@@ -27,6 +30,7 @@ export function SearchBar({
   onFilterClick,
   filterCount = 0,
   deskFilterCount = filterCount,
+  deskClear,
   busy,
   value,
   placeholder = "Search",
@@ -86,7 +90,7 @@ export function SearchBar({
             <span
               className={cn(
                 "absolute -top-[2px] -right-[2px] flex h-[20px] min-w-[20px] items-center justify-center rounded-full bg-(--sp-card-front) px-[5px] text-[0.625rem] leading-[1.5] font-semibold text-white ring-2 ring-(--sp-bg)",
-                !deskFilterCount && "lg:hidden"
+                (!deskFilterCount || deskClear) && "lg:hidden"
               )}
             >
               {deskFilterCount === filterCount ? (
@@ -100,6 +104,21 @@ export function SearchBar({
             </span>
           ) : null}
         </button>
+      ) : null}
+      {deskClear && deskFilterCount ? (
+        <span className="absolute -top-[7px] -right-[7px] hidden lg:block">
+          <Tip label={deskClear.label}>
+            <button
+              type="button"
+              onClick={deskClear.onClear}
+              aria-label={deskClear.label}
+              data-testid="filters-clear"
+              className="flex size-[24px] items-center justify-center rounded-full bg-(--sp-card-front) text-white ring-2 ring-(--sp-bg) outline-none transition-transform hover:scale-110 focus-visible:ring-3 focus-visible:ring-(--sp-ring) active:scale-95 motion-reduce:transition-none [&_svg]:size-[12px]"
+            >
+              <IconCloseGlyph />
+            </button>
+          </Tip>
+        </span>
       ) : null}
     </div>
   );

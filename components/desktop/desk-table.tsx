@@ -7,7 +7,7 @@ export function TableHead({ by }: { by?: boolean }) {
       <span className="dk-cell-category hidden">Category</span>
       <span className="dk-cell-date hidden">Date</span>
       {by ? <span className="dk-cell-by hidden">Added by</span> : null}
-      <span className="text-right">Amount</span>
+      <span className="dk-head-amount text-right">Amount</span>
     </div>
   );
 }

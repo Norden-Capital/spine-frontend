@@ -17,7 +17,7 @@ export type RailItem = {
 };
 
 /**
- * Desktop only: the vertical tool pill on the left edge, for the page's own switch
+ * Desktop only: the vertical tool pill on the left edge, in the middle of the work area (like the wallet and Settings at the right), for the page's own switch
  * (Month / Quarter / Year, Out / In…). The phone shows the same switch in the page.
  * As wide as the bell under it, so the texts are short. It stays in place while the page scrolls. A new page: add its height in ./paths.ts.
  */
@@ -69,7 +69,7 @@ export function Rail({
 </Tip>
     );
   });
-  const box = "hidden fixed top-[86px] left-[39px] z-10 w-[44px] lg:flex justify-center";
+  const box = "hidden fixed top-[calc(50svh+28px)] left-[20px] -translate-y-1/2 z-10 w-[44px] lg:flex justify-center";
   const pill = "flex flex-col gap-[4px] rounded-full bg-(--sp-panel) p-[4px] shadow-[0_1px_2px_rgb(0_0_0/.06)]";
   return (
     <div className={box}>

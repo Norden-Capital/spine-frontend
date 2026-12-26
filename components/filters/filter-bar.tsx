@@ -50,7 +50,10 @@ export function FilterBar({
   /** Wallet only: the currency of the totals (my default). None = "$" (the company). */
   currency?: Currency;
   autoFocusSearch?: boolean;
-  /** Desktop: the dates are in the calendar button of the header (ListDates), so no month switch here. */
+  /**
+   * Desktop: the dates are in the calendar button of the header (ListDates), so no month switch here.
+   * And no filter pills: an × on the filter button removes the filters.
+   */
   deskDates?: boolean;
 }) {
   const router = useRouter();
@@ -136,6 +139,9 @@ export function FilterBar({
       onRemove: () => go({ ...filters, createdBy: undefined }),
     });
   }
+
+  // Desktop: Out / In has its own switch at the left (Rail).
+  const deskChips = chips.filter((c) => c.key !== "type");
 
   // ---- period bar ----
   const range = Boolean(filters.from || filters.to);
@@ -234,11 +240,20 @@ export function FilterBar({
         }}
         onFilterClick={() => openSheet(false)}
         filterCount={chips.length}
-        deskFilterCount={chips.length - (filters.type ? 1 : 0)}
+        deskFilterCount={deskChips.length}
+        deskClear={
+          deskDates
+            ? {
+                label: `Remove filters: ${deskChips.map((c) => c.label).join(", ")}`,
+                onClear: () =>
+                  go({ ...filters, categoryIds: undefined, minAmount: undefined, maxAmount: undefined, createdBy: undefined }),
+              }
+            : undefined
+        }
       />
 
       <ActiveFilters
-        className={filters.type && chips.length === 1 ? "dk-no-chips lg:hidden" : undefined}
+        className={deskDates || deskChips.length === 0 ? "dk-no-chips lg:hidden" : undefined}
         items={chips}
         onClearAll={() =>
           go({ ...filters, type: undefined, categoryIds: undefined, minAmount: undefined, maxAmount: undefined, createdBy: undefined })

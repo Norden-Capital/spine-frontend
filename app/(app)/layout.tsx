@@ -66,7 +66,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
               <AppTopBar user={user} unread={unread} />
             </div>
             <div className="dk-body contents">
-              <DeskFoot user={user} />
+              <DeskFoot />
               {/* Form pages (add / edit) hide the dock and its bottom space. */}
               <AppMain>{children}</AppMain>
               <DeskSearch />
