@@ -1,5 +1,6 @@
 import { formatDateTime, formatDay, type DateSettings } from "@/lib/prefs";
 import { formatMoney, type HistoryEntry, type PersonRef } from "@/lib/transactions-types";
+import { TipText } from "@/components/ui/tip";
 import { UserAvatar } from "@/components/nav/user-avatar";
 import { seedOf } from "@/lib/avatar";
 import { cn } from "@/lib/utils";
@@ -122,7 +123,7 @@ function HistoryTimeline({ entries }: { entries: (TimelineEntry & { person: Pers
             ) : null}
           </span>
           <div className="min-w-0 flex-1 leading-snug">
-            <p className="truncate text-[0.75rem] font-medium text-(--sp-text)" title={e.title}>{e.title}</p>
+            <TipText text={e.title} className="block truncate text-[0.75rem] font-medium text-(--sp-text)" />
             <p className="mt-[4px] text-[0.625rem] text-(--sp-text-faint)">{e.meta}</p>
             {e.changes?.length ? (
               <ul className="mt-[8px] space-y-[4px]">

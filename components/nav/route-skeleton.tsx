@@ -1308,7 +1308,7 @@ export function RouteSkeleton({ scope = "app", path }: { scope?: SkeletonScope; 
   // keep that gap between the skeleton's parts too.
   const inLayout = scope !== "app";
   return (
-    <div role="status" aria-busy="true" className={inLayout ? "flex flex-col gap-[16px]" : undefined}>
+    <div role="status" aria-busy="true" className={inLayout ? "dk-grow flex flex-col gap-[16px]" : undefined}>
       <span className="sr-only">Loading…</span>
       <div className={inLayout ? "contents lg:hidden" : "lg:hidden"}>{body}</div>
       <DeskSkeleton path={path ?? pathname} noTitle={scope === "admin"} />

@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { DueBadge, IconBack, IconChevronRight, SpBadge } from "@/components/spine-ui";
+import { Tip } from "@/components/ui/tip";
 import { useDates } from "@/components/prefs/prefs-provider";
 import { TONE } from "@/components/desktop/desk-parts";
 import type { Notice } from "@/components/admin/notice";
@@ -34,8 +35,8 @@ const GROUPS: { key: Row["group"]; title: string }[] = [
 ];
 
 /**
- * Desktop only: company repeat expenses. Left: what they cost and on which days. Right: all of
- * them, the ones that wait first, with Add and Skip in the row. A click opens the same sheet as on the phone.
+ * Desktop only: company repeat expenses. Left: all of them, the ones that
+ * wait first, with Add and Skip in the row. Right: what they cost and on which days. A click opens the same sheet as on the phone.
  */
 export function RepeatDesk({
   items,
@@ -65,11 +66,6 @@ export function RepeatDesk({
   return (
     <div className="dk-rep-box hidden lg:block" data-testid="repeat-desk">
       <div className="dk-rep-grid">
-        <div className="dk-rep-side flex flex-col gap-[14px]">
-          <Cost rows={rows} />
-          <PayCalendar items={items} due={due} today={today} onOpen={onOpen} />
-        </div>
-
         <div className="dk-table dk-rep-table" data-testid="repeat-desk-list">
           {GROUPS.map((g) => {
             const list = rows.filter((x) => x.group === g.key);
@@ -87,6 +83,11 @@ export function RepeatDesk({
               </section>
             ) : null;
           })}
+        </div>
+
+        <div className="dk-rep-side flex flex-col gap-[14px]">
+          <Cost rows={rows} />
+          <PayCalendar items={items} due={due} today={today} onOpen={onOpen} />
         </div>
       </div>
     </div>
@@ -220,7 +221,7 @@ const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const NAV =
   "flex size-[32px] items-center justify-center rounded-full bg-(--sp-soft) text-(--sp-text) outline-none hover:brightness-95 focus-visible:ring-3 focus-visible:ring-(--sp-ring) disabled:pointer-events-none disabled:opacity-35 [&_svg]:size-[14px]";
 
-/** On which days money goes out (purple) or comes in (yellow), from today on. A click on a day says what. */
+/** On which days money goes out (purple) or comes in (yellow), from today on. A click on a day marks it in the list. */
 function PayCalendar({
   items,
   due,
@@ -250,10 +251,9 @@ function PayCalendar({
   }
   const all = [...byDay.values()].flat();
   const out = all.filter((r) => r.type === "EXPENSE").reduce((total, r) => total + Number(r.amount), 0);
-  const shown = picked && byDay.has(picked) ? picked : ([...byDay.keys()].sort()[0] ?? null);
 
   return (
-    <section aria-label="Payment days" className="rounded-[24px] bg-(--sp-panel) p-[14px]">
+    <section aria-label="Payment days" className="dk-rep-fill flex flex-col rounded-[24px] bg-(--sp-panel) p-[14px]">
       <div className="flex items-center gap-[6px]">
         <div className="mr-auto min-w-0">
           <h2 className="text-[0.9375rem] leading-snug font-medium text-(--sp-text)">{longMonth(month)}</h2>
@@ -275,7 +275,7 @@ function PayCalendar({
         </button>
       </div>
 
-      <div className="mt-[8px] grid grid-cols-7 gap-[3px] text-center text-[0.75rem] tabular-nums">
+      <div className="mt-[8px] grid max-h-[290px] flex-1 auto-rows-[minmax(32px,1fr)] grid-cols-7 grid-rows-[auto] gap-[3px] text-center text-[0.75rem] tabular-nums">
         {WEEK.map((d) => (
           <span key={d} aria-hidden className="pb-[2px] text-[0.625rem] text-(--sp-text-faint)">
             {d}
@@ -288,7 +288,7 @@ function PayCalendar({
           const day = dayOf(i + 1);
           const list = byDay.get(day);
           const cls = cn(
-            "flex h-[32px] items-center justify-center rounded-[10px]",
+            "flex min-h-[32px] items-center justify-center rounded-[10px]",
             day === today && "ring-2 ring-(--sp-text) ring-inset",
           );
           if (!list) {
@@ -300,51 +300,52 @@ function PayCalendar({
           }
           const names = list.map((r) => r.description || r.category.name).join(", ");
           return (
-            <button
-              key={day}
+            <Tip key={day} label={names} side="top">
+<button
               type="button"
-              aria-pressed={day === shown}
+              aria-pressed={day === picked}
               aria-label={`${dates.day(day)}: ${names}`}
-              title={names}
-              onClick={() => setPicked(day)}
+              
+              onClick={() => setPicked(day === picked ? null : day)}
               className={cn(
                 cls,
                 "font-semibold outline-none focus-visible:ring-3 focus-visible:ring-(--sp-ring)",
-                day === shown
+                day === picked
                   ? "bg-(--sp-card-front) text-white"
                   : TONE[list.every((r) => r.type === "INCOME") ? "in" : "out"],
               )}
             >
               {i + 1}
             </button>
+</Tip>
           );
         })}
       </div>
 
-      {shown ? (
-        <ul className="mt-[10px] flex flex-col gap-[4px]" aria-live="polite">
-          {byDay.get(shown)!.map((r) => (
-            <li key={r.id}>
+      <ul className="mt-[12px] flex flex-col gap-[4px]" aria-label="Payments of this month">
+        {[...byDay.keys()].sort().flatMap((day) =>
+          byDay.get(day)!.map((r) => (
+            <li key={`${day}-${r.id}`}>
               <button
                 type="button"
                 onClick={() => onOpen(r.id)}
                 className={cn(
-                  "flex w-full items-center gap-[8px] rounded-[14px] px-[12px] py-[8px] text-left text-[0.75rem] leading-snug outline-none hover:brightness-97 focus-visible:ring-3 focus-visible:ring-(--sp-ring)",
-                  TONE[r.type === "INCOME" ? "in" : "out"],
+                  "flex w-full items-center gap-[8px] rounded-[14px] px-[12px] py-[9px] text-left text-[0.75rem] leading-snug outline-none hover:brightness-97 focus-visible:ring-3 focus-visible:ring-(--sp-ring)",
+                  day === picked ? TONE[r.type === "INCOME" ? "in" : "out"] : "bg-(--sp-soft) text-(--sp-text)",
                 )}
               >
-                <DayText>{shortDay(shown, { dateFormat: dates.settings.dateFormat, today })}</DayText>
+                <DayText>{shortDay(day, { dateFormat: dates.settings.dateFormat, today })}</DayText>
                 <span className="min-w-0 flex-1 truncate font-medium">{r.description || r.category.name}</span>
                 <span className="font-semibold tabular-nums">{formatMoney(r.amount)}</span>
               </button>
             </li>
-          ))}
-        </ul>
-      ) : null}
+          )),
+        )}
+      </ul>
     </section>
   );
 }
 
 const DayText = ({ children }: { children: ReactNode }) => (
-  <span className="shrink-0 whitespace-nowrap text-(--dk-ink-2)">{children}</span>
+  <span className="shrink-0 whitespace-nowrap opacity-65">{children}</span>
 );

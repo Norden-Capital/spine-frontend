@@ -33,6 +33,7 @@ export function ConfirmSheet({
 }) {
   return (
     <BottomSheet
+      small
       open={open}
       onOpenChange={(next) => {
         if (!next && busy) return;

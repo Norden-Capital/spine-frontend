@@ -11,6 +11,7 @@ import { api, errorMessage } from "@/lib/api";
 import type { Alert, AlertList } from "@/lib/alerts-server";
 import { todayIn } from "@/lib/prefs";
 import { cn } from "@/lib/utils";
+import { Tip } from "@/components/ui/tip";
 import { useDesk } from "./desk-data";
 import { useDesktop } from "./use-desktop";
 
@@ -96,24 +97,26 @@ function Sheet({ unread, close }: { unread: number; close: () => void }) {
             type="button"
             onClick={() => void readAll()}
             disabled={busy}
-            className="flex h-[36px] items-center gap-[6px] rounded-full bg-(--sp-panel) px-[12px] text-[0.75rem] font-medium text-(--sp-text) outline-none hover:bg-(--sp-soft) focus-visible:ring-3 focus-visible:ring-(--sp-ring) disabled:opacity-60 [&_svg]:size-[14px]"
+            className="flex h-[36px] items-center gap-[6px] rounded-full bg-(--sp-panel) px-[12px] text-[0.75rem] font-medium text-(--sp-text) outline-none hover:bg-(--dk-hover) focus-visible:ring-3 focus-visible:ring-(--sp-ring) disabled:opacity-60 [&_svg]:size-[14px]"
           >
             <IconSuccess aria-hidden />
             Read all
           </button>
         ) : null}
-        <button
+        <Tip label={"Close"} side="bottom">
+<button
           type="button"
           aria-label="Close Alerts"
-          title="Close"
+          
           onClick={() => {
             close();
             document.getElementById("desk-bell")?.focus();
           }}
-          className="flex size-[36px] shrink-0 items-center justify-center rounded-full bg-(--sp-panel) text-(--sp-text) outline-none hover:bg-(--sp-soft) focus-visible:ring-3 focus-visible:ring-(--sp-ring) [&_svg]:size-[12px]"
+          className="flex size-[36px] shrink-0 items-center justify-center rounded-full bg-(--sp-panel) text-(--sp-text) outline-none hover:bg-(--dk-hover) focus-visible:ring-3 focus-visible:ring-(--sp-ring) [&_svg]:size-[12px]"
         >
           <IconCloseGlyph aria-hidden />
         </button>
+</Tip>
       </div>
 
       {/* The same rule as on the phone: with notifications off on this device, only the "turn on" screen. */}
@@ -161,7 +164,7 @@ function Sheet({ unread, close }: { unread: number; close: () => void }) {
 }
 
 const CARD =
-  "flex w-full items-start gap-[10px] rounded-[18px] bg-(--sp-panel) p-[12px] text-left text-(--sp-text) outline-none transition-colors hover:bg-(--sp-soft) focus-visible:ring-3 focus-visible:ring-(--sp-ring)";
+  "flex w-full items-start gap-[10px] rounded-[18px] bg-(--sp-panel) p-[12px] text-left text-(--sp-text) outline-none transition-colors hover:bg-(--dk-hover-card) focus-visible:ring-3 focus-visible:ring-(--sp-ring)";
 
 function Card({ a, onOpen }: { a: Alert; onOpen: () => void }) {
   const dates = useDates();

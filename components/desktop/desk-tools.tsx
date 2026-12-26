@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { flushSync } from "react-dom";
+import { useEffect, useRef, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { IconAdd, IconReceipt, IconRepeat, IconSearch } from "@/components/spine-ui";
 import { BalancesIcon } from "@/components/balances/balance-parts";
 import { ActionMenu, ActionMenuItem } from "@/components/nav/action-menu";
 import { isFormPath, useShownPath } from "@/components/nav/app-dock";
+import { Tip } from "@/components/ui/tip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { addDays } from "@/lib/filters";
 import { formatMoney } from "@/lib/transactions-types";
 import { useDesk } from "./desk-data";
@@ -17,23 +18,13 @@ import { isDesktopNow } from "./use-desktop";
 /**
  * Desktop only: search at the top right of the work area. It opens the Expenses list (the wallet's
  * own list inside the wallet) with the text, over the last 12 months. The two lists show their own
- * box in this place. It goes away with the page title when you scroll. "/" goes to the box from anywhere.
+ * box in this place. It stays when the page scrolls. "/" goes to the box from anywhere.
  */
 export function DeskSearch() {
   const router = useRouter();
   const path = usePathname();
   const { today } = useDesk();
   const box = useRef<HTMLInputElement>(null);
-  const [away, setAway] = useState(false);
-
-  useEffect(() => {
-    const main = document.getElementById("main");
-    if (!main) return;
-    const onScroll = () => setAway(main.scrollTop > 24);
-    onScroll();
-    main.addEventListener("scroll", onScroll, { passive: true });
-    return () => main.removeEventListener("scroll", onScroll);
-  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -41,9 +32,6 @@ export function DeskSearch() {
       const t = e.target as HTMLElement | null;
       if (t?.closest("input, textarea, select, [contenteditable=true], [role=dialog], [role=menu]")) return;
       e.preventDefault();
-      // The box is at the top of the page.
-      flushSync(() => setAway(false));
-      document.getElementById("main")?.scrollTo(0, 0);
       // The shown one: hidden pages (Next keeps them) have boxes too.
       const input = [...document.querySelectorAll<HTMLInputElement>("input[data-desk-search]")].find(
         (el) => el.getClientRects().length > 0,
@@ -60,7 +48,6 @@ export function DeskSearch() {
   return (
     <form
       role="search"
-      data-away={away ? "" : undefined}
       className="dk-chrome dk-search hidden lg:block"
       onSubmit={(e) => {
         e.preventDefault();
@@ -105,26 +92,13 @@ export function DeskSearch() {
 const GLASS =
   "dk-glass flex size-[46px] items-center justify-center rounded-full text-white outline-none focus-visible:ring-3 focus-visible:ring-white/60 active:scale-95 [&_svg]:size-[19px]";
 
-/** The label over an action (hover and keyboard focus). */
-function Tip({ children }: { children: ReactNode }) {
-  return (
-    <span
-      aria-hidden
-      className="pointer-events-none absolute bottom-[calc(100%+18px)] left-1/2 -translate-x-1/2 rounded-[8px] bg-black px-[8px] py-[4px] text-[0.75rem] leading-snug font-medium whitespace-nowrap text-white opacity-0 transition-opacity group-hover:opacity-100 group-has-focus-visible:opacity-100 dark:bg-white dark:text-black"
-    >
-      {children}
-    </span>
-  );
-}
-
 function ActionLink({ href, label, icon }: { href: string; label: string; icon: ReactNode }) {
   return (
-    <span className="group relative">
+    <Tip label={label} side="top" sideOffset={18}>
       <Link href={href} aria-label={label} className={GLASS}>
         {icon}
       </Link>
-      <Tip>{label}</Tip>
-    </span>
+    </Tip>
   );
 }
 
@@ -166,14 +140,14 @@ function RechargeAction() {
   const label = "Recharge a balance";
   if (list.length === 0) return <ActionLink href="/balances" label={label} icon={<BalancesIcon />} />;
   return (
-    <span className="group relative">
+    <Tooltip>
       <ActionMenu
         align="center"
         side="top"
         trigger={
-          <button type="button" aria-label={label} className={GLASS} data-testid="desk-recharge">
+          <TooltipTrigger type="button" aria-label={label} className={GLASS} data-testid="desk-recharge">
             <BalancesIcon />
-          </button>
+          </TooltipTrigger>
         }
       >
         <p className="px-[12px] pt-[8px] pb-[4px] text-[0.6875rem] text-(--sp-text-muted)">{label}</p>
@@ -187,7 +161,9 @@ function RechargeAction() {
           <ActionMenuItem onClick={() => router.push("/balances")}>All balances</ActionMenuItem>
         ) : null}
       </ActionMenu>
-      <Tip>{label}</Tip>
-    </span>
+      <TooltipContent side="top" sideOffset={18}>
+        {label}
+      </TooltipContent>
+    </Tooltip>
   );
 }

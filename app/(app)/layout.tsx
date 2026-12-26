@@ -16,6 +16,7 @@ import { SIDE_COOKIE } from "@/components/desktop/paths";
 import { DeskActions, DeskSearch } from "@/components/desktop/desk-tools";
 import { AppTopBar } from "@/components/nav/app-top-bar";
 import { getUnreadAlerts } from "@/lib/alerts-server";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { PrefsProvider } from "@/components/prefs/prefs-provider";
 import { InlineScript } from "@/components/prefs/inline-script";
 
@@ -53,6 +54,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       <WalletAutoLock />
       {/* Push on this device: re-sends a lost subscription, the app badge, "opened from a notification". */}
       <PushSync unread={unread} />
+      <TooltipProvider>
       <NavPending owner={owner}>
         {/* One page tree for both layouts. Under 1024 px: the phone column. From 1024 px: the
             desktop frame (components/desktop, all its rules in desktop.css; "dk-…" classes do
@@ -76,6 +78,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           </div>
         </DeskProvider>
       </NavPending>
+      </TooltipProvider>
     </PrefsProvider>
   );
 }

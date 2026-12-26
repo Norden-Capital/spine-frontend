@@ -20,7 +20,7 @@ export function AdminTabs() {
   return (
     <>
       <PageHeader title="Admin" />
-      <Segmented className="lg:w-[420px]" label="Admin" value={active} items={TABS.map((t) => ({ ...t, href: t.value }))} />
+      <Segmented className="dk-center" label="Admin" value={active} items={TABS.map((t) => ({ ...t, href: t.value }))} />
     </>
   );
 }

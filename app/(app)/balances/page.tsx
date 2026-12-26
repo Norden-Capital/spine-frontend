@@ -8,6 +8,7 @@ import { byUrgency, inWords } from "@/lib/balances-types";
 import { daysBetween } from "@/lib/repeat-schedule";
 import { formatMoney } from "@/lib/transactions-types";
 import { BalanceRow, BalancesIcon } from "@/components/balances/balance-parts";
+import { BalancesDesk } from "@/components/balances/balances-desk";
 import { HeaderAddLink } from "@/components/nav/header-add-link";
 import { PageEmpty } from "@/components/nav/page-empty";
 import { PLAIN_STATE_ICON } from "@/components/nav/state-icon";
@@ -80,9 +81,10 @@ export default async function BalancesPage() {
     : "Nothing soon";
 
   return (
-    <div className="flex flex-col gap-[16px]">
+    <div className="dk-fit dk-fit-col flex flex-col gap-[16px]">
       {header}
-      <div className="contents lg:grid lg:items-start lg:gap-[18px] xl:grid-cols-[340px_minmax(0,1fr)]">
+      <BalancesDesk list={{ ...res.data, items }} today={today} dateFormat={dates.dateFormat} />
+      <div className="contents lg:hidden">
         <BalanceCard
           tag="Company"
           amountLabel="Cuts a month (guessed)"
@@ -91,7 +93,7 @@ export default async function BalancesPage() {
           footer={{ label: "Next to run out", value: nextText }}
         />
         <section
-          className="dk-cards-in rounded-(--sp-radius) bg-(--sp-panel) px-[4px] py-[6px]"
+          className="rounded-(--sp-radius) bg-(--sp-panel) px-[4px] py-[6px]"
           data-testid="balances-list"
         >
           {items.map((b) => (
@@ -99,7 +101,7 @@ export default async function BalancesPage() {
           ))}
         </section>
       </div>
-      <p className="px-[4px] text-[0.6875rem] leading-snug text-(--sp-text-muted)">
+      <p className="px-[4px] text-[0.6875rem] leading-snug text-(--sp-text-muted) lg:hidden">
         Guessed from all the cuts. Most urgent first.
       </p>
     </div>

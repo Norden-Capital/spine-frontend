@@ -9,6 +9,9 @@
   --dk-frame: #000000;
   --dk-work: #eeeeee;
   --dk-side: #e3e3e3;
+  /* Under the mouse: seen on the page, on a panel and on the side. The second one is for big cards. */
+  --dk-hover: #d4d4d4;
+  --dk-hover-card: #f3f3f3;
   --dk-out: #ebdafa;
   --dk-in: #fdf0c4;
   --dk-rep: var(--dk-out);
@@ -20,6 +23,8 @@
   --dk-page: #202020;
   --dk-work: #101010;
   --dk-side: #070707;
+  --dk-hover: #363636;
+  --dk-hover-card: #242424;
   --dk-out: #34204a;
   --dk-in: #3b3216;
   --dk-rep: var(--dk-out);
@@ -169,10 +174,8 @@
     position: absolute;
     top: 86px;
     right: calc(8px + var(--dk-side-w) + 24px);
+    z-index: 9;
     width: var(--dk-search-w);
-  }
-  .dk-search[data-away] {
-    visibility: hidden;
   }
   .dk-search input {
     font-size: 0.875rem;
@@ -322,20 +325,30 @@
     }
   }
   /* The month switch is in the middle: on the title's line when there is room, else under it. */
-  .dk-main :is(.dk-period, .sp-period-bar) {
+  .dk-main :is(.dk-period, .sp-period-bar, .dk-center) {
+    position: sticky;
+    top: calc(3.5rem + 16px);
+    z-index: 9;
     align-self: center;
     width: 280px;
     transform: translateX(-41px);
+    /* Under the title: the page scrolls behind a full-width band. */
+    box-shadow: 0 0 0 100vmax var(--dk-work);
+    clip-path: inset(-16px -100vmax -10px);
+  }
+  .dk-main :is(.dk-period, .sp-period-bar) {
+    background: var(--dk-work);
   }
   @media (min-width: 80rem) {
-    .dk-shell:not(:has(.dk-coming[data-open])) .dk-main :is(.dk-period, .sp-period-bar) {
-      position: absolute;
-      top: 22px;
-      /* + 2 px: half of the scroll bar's place, so it is above the actions. */
-      left: calc(50% + 2px);
+    .dk-shell:not(:has(.dk-coming[data-open])) .dk-main :is(.dk-period, .sp-period-bar, .dk-center) {
+      position: fixed;
+      top: 86px;
+      left: calc(50% - var(--dk-side-w) / 2);
       transform: translateX(-50%);
+      box-shadow: none;
+      clip-path: none;
     }
-    .dk-shell:not(:has(.dk-coming[data-open])) .dk-main:is([data-path="/"], [data-path^="/dashboard"], [data-path$="/transactions"]) .sp-page-header {
+    .dk-shell:not(:has(.dk-coming[data-open])) .dk-main:is([data-path="/"], [data-path^="/dashboard"], [data-path$="/transactions"], [data-path^="/admin"]) .sp-page-header {
       padding-right: calc(50% + 197px);
     }
     /* Nothing is left in this box then: no second gap. */
@@ -344,14 +357,15 @@
     }
   }
   @media (min-width: 90rem) {
-    .dk-shell .dk-main :is(.dk-period, .sp-period-bar) {
-      position: absolute;
-      top: 22px;
-      /* + 2 px: half of the scroll bar's place, so it is above the actions. */
-      left: calc(50% + 2px);
+    .dk-shell .dk-main :is(.dk-period, .sp-period-bar, .dk-center) {
+      position: fixed;
+      top: 86px;
+      left: calc(50% - var(--dk-side-w) / 2);
       transform: translateX(-50%);
+      box-shadow: none;
+      clip-path: none;
     }
-    .dk-shell .dk-main:is([data-path="/"], [data-path^="/dashboard"], [data-path$="/transactions"]) .sp-page-header {
+    .dk-shell .dk-main:is([data-path="/"], [data-path^="/dashboard"], [data-path$="/transactions"], [data-path^="/admin"]) .sp-page-header {
       padding-right: calc(50% + 197px);
     }
     /* Nothing is left in this box then: no second gap. */
@@ -377,9 +391,34 @@
   }
 
   /* ---- page header: big title, its buttons beside it, room for the search ---- */
+  /* It stays at the top on every page while the page scrolls under it. */
   .dk-main .sp-page-header {
+    position: sticky;
+    /* The browser adds the 22 px above the page itself. */
+    top: 0;
+    z-index: 8;
     min-height: 44px;
     padding-right: calc(var(--dk-search-w) + 20px);
+  }
+  .dk-main .sp-page-header::before {
+    content: "";
+    position: absolute;
+    inset: -22px -20px -10px -106px;
+    z-index: -1;
+    background: var(--dk-work);
+  }
+  .dk-main:is([data-path="/"], [data-path^="/dashboard"]) .sp-page-header {
+    min-height: 3.5rem;
+  }
+  .dk-side-panel .sp-page-header {
+    position: static;
+  }
+  .dk-main .dk-center {
+    width: 360px;
+  }
+  /* It is in the menu: no way back needed. */
+  .dk-main[data-path="/balances"] .sp-page-header > a {
+    display: none;
   }
   .dk-main .sp-page-header > div {
     flex: 0 1 auto;
@@ -407,9 +446,9 @@
     min-height: 44px;
   }
   .dk-main .sp-search-bar {
-    position: absolute;
-    top: 22px;
-    right: 20px;
+    position: fixed;
+    top: 86px;
+    z-index: 9;
     width: calc(var(--dk-search-w) + 52px);
   }
   .dk-main .sp-search-bar input {
@@ -434,12 +473,13 @@
     --dk-acts: 52px;
   }
   .dk-main .sp-page-header:has(~ div .sp-search-bar) > div:last-child {
-    position: absolute;
-    top: 22px;
-    right: 20px;
+    position: fixed;
+    top: 86px;
+    right: calc(8px + var(--dk-side-w) + 24px);
+    z-index: 9;
   }
   .dk-main .sp-search-bar {
-    right: calc(20px + var(--dk-acts));
+    right: calc(8px + var(--dk-side-w) + 24px + var(--dk-acts, 0px));
   }
   .dk-main .sp-page-header:has(~ div .sp-search-bar) {
     padding-right: calc(var(--dk-search-w) + 72px + var(--dk-acts));
@@ -544,7 +584,7 @@
   }
 
   /* ---- the lists: the table goes down to the actions, never behind them, and scrolls inside ---- */
-  .dk-body > main.dk-main:is([data-path="/transactions"], [data-path="/wallet/transactions"], [data-path="/recurring"]) {
+  .dk-body > main.dk-main:is([data-path="/transactions"], [data-path="/wallet/transactions"], [data-path="/recurring"], [data-path="/balances"], [data-path="/admin/users"], [data-path="/admin/categories"], [data-path^="/admin/trash"]) {
     /* The actions are 74 px high, 8 of them on the frame: 10 px stay free above them. */
     padding-bottom: 76px;
   }
@@ -580,17 +620,56 @@
     border-radius: 24px;
     background: var(--sp-panel);
   }
-  /* Repeat expenses: a narrow column and a table, both down to the actions. */
-  .dk-shell:has(main[data-path="/recurring"]) .dk-search {
+  /* Admin: the same height as the lists. One user's page is a normal page. */
+  .dk-main:is([data-path="/admin/users"], [data-path="/admin/categories"], [data-path^="/admin/trash"]) .dk-adm {
+    height: calc(100svh - 72px - 22px - 76px);
+    min-height: 340px;
+  }
+  .dk-adm > .sp-page-header,
+  .dk-adm > .dk-center {
+    flex-shrink: 0;
+  }
+  .dk-adm .dk-narrow {
+    max-width: none;
+  }
+  .dk-adm > .dk-grow {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .dk-cat-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 18px;
+  }
+  .dk-adm .dk-cat-grid {
+    flex: 1 1 0;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+    min-height: 0;
+  }
+  .dk-adm .dk-cat-grid > * {
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .dk-cat-grid .sp-full-state,
+  .dk-rep-box .sp-full-state {
+    min-height: 220px !important;
+  }
+
+  /* Repeat, Balances, Admin: a wide panel and a narrow column, both down to the actions. */
+  .dk-shell:has(main:is([data-path="/recurring"], [data-path="/balances"])) .dk-search {
     /* The round + is at the right edge, like on Expenses. */
     margin-right: 52px;
   }
-  .dk-main[data-path="/recurring"] .sp-page-header > div:last-child {
-    position: absolute;
-    top: 22px;
-    right: 20px;
+  .dk-main:is([data-path="/recurring"], [data-path="/balances"]) .sp-page-header > div:last-child {
+    position: fixed;
+    top: 86px;
+    right: calc(8px + var(--dk-side-w) + 24px);
   }
-  .dk-main[data-path="/recurring"] .sp-page-header {
+  .dk-main:is([data-path="/recurring"], [data-path="/balances"]) .sp-page-header {
     padding-right: calc(var(--dk-search-w) + 72px);
   }
   .dk-fit-col > .dk-rep {
@@ -632,7 +711,7 @@
   }
   @container (min-width: 700px) {
     .dk-rep-grid {
-      grid-template-columns: clamp(270px, 32cqw, 320px) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr) clamp(270px, 32cqw, 340px);
       grid-template-rows: minmax(0, 1fr);
       height: 100cqh;
     }
@@ -647,19 +726,71 @@
     .dk-rep-side > * {
       flex-shrink: 0;
     }
+    /* The last card takes the free height, so both sides end on the same line. */
+    .dk-rep-side > .dk-rep-fill {
+      flex: 1 0 auto;
+    }
   }
   .dk-sk-fit {
-    height: calc(100svh - 72px - 22px - 76px - 60px);
+    flex: 1 1 0;
+    min-height: 0;
     overflow: hidden;
   }
 
+  /* ---- people (Admin) ---- */
+  .dk-user-row {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr) 5.5rem;
+    align-items: center;
+    gap: 12px;
+    min-height: 3.75rem;
+    padding: 6px 10px;
+  }
+  .dk-user-row > .dk-user-more {
+    display: none;
+  }
+  @container (min-width: 620px) {
+    .dk-user-row {
+      grid-template-columns: 38px minmax(0, 1fr) 5.5rem 6.5rem 9.5rem;
+    }
+    .dk-user-row > .dk-user-more {
+      display: block;
+    }
+  }
+
+  /* ---- the balances ---- */
+  .dk-bal-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
+    gap: 10px;
+    padding: 0 8px;
+  }
+
   /* ---- an item open beside the list ---- */
-  /* It starts under the search box, and scrolls on its own when it is long. */
+  /* One card, as high as the table beside it; what is in it scrolls. */
   .dk-side-panel {
-    max-height: calc(100% - 58px);
-    margin: 58px -4px 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: 24px;
+    background: var(--sp-panel);
+  }
+  /* On the white card the parts are gray, and what is gray on them is white. */
+  .dk-side-body {
+    --sp-panel: #f3f3f3;
+    --sp-soft: #ffffff;
+    --sp-soft-hover: #e6e6e6;
+    flex: 1 1 0;
+    min-height: 0;
     overflow-y: auto;
-    padding: 0 4px;
+    overscroll-behavior: contain;
+    padding: 2px 12px 12px;
+  }
+  .dark .dk-side-body {
+    --sp-panel: #242424;
+    --sp-soft: #101010;
+    --sp-soft-hover: #363636;
   }
   .dk-main .dk-split:has(> .dk-side-panel) .sp-page-header {
     padding-right: 0;
@@ -667,9 +798,35 @@
   .dk-split:has(> .dk-side-panel) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 360px;
-    grid-template-rows: minmax(0, 1fr);
-    align-items: start;
-    gap: 18px;
+    /* The title, the filters, then the table with the open item beside it. */
+    grid-template-rows: auto auto minmax(0, 1fr);
+    gap: 0 18px;
+  }
+  .dk-split:has(> .dk-side-panel) > .dk-fit-col {
+    display: contents;
+  }
+  .dk-split:has(> .dk-side-panel) > .dk-fit-col > * {
+    grid-column: 1;
+    min-width: 0;
+  }
+  .dk-split:has(> .dk-side-panel) > .dk-fit-col > :not(:last-child) {
+    margin-bottom: 16px;
+  }
+  .dk-split > .dk-side-panel {
+    grid-area: 3 / 2;
+  }
+  .dk-split:has(> .dk-side-panel) > .dk-fit-col > :last-child {
+    grid-row: 3;
+  }
+  @media (min-width: 80rem) {
+    .dk-shell:not(:has(.dk-coming[data-open])) .dk-split:has(> .dk-side-panel) > .dk-fit-col > div:has(> .sp-search-bar:last-child, > .dk-no-chips) {
+      margin-bottom: 0;
+    }
+  }
+  @media (min-width: 90rem) {
+    .dk-shell .dk-split:has(> .dk-side-panel) > .dk-fit-col > div:has(> .sp-search-bar:last-child, > .dk-no-chips) {
+      margin-bottom: 0;
+    }
   }
   /* Under 1280 px there is no room for three columns: "Coming up" waits until you close it, and
      your alerts come over the page. */
@@ -788,7 +945,62 @@
     min-height: calc(100svh - 64px - 8px - 22px - 104px) !important;
   }
 
-  /* Sheets: a normal window in the middle, not a phone sheet at the bottom. */
+  /* Actions (add, edit, recharge, filters…): a section at the right, where "Coming up" is. */
+  .sp-sheet-viewport[data-side-sheet][data-side-sheet] {
+    inset: 64px 8px 8px auto;
+    width: 400px;
+    align-items: stretch;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 0 26px 26px 0;
+    border-left: 1px solid var(--sp-divider);
+  }
+  .sp-sheet-viewport[data-side-sheet] .sp-sheet.sp-sheet {
+    max-width: none;
+    max-height: none;
+    border-radius: 0;
+    transform: none;
+  }
+  .sp-sheet-viewport[data-side-sheet] .sp-sheet.sp-sheet:is([data-starting-style], [data-ending-style]) {
+    transform: translateX(100%);
+  }
+  .dk-body {
+    transition: padding-right 300ms var(--sp-ease);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dk-body {
+      transition: none;
+    }
+  }
+  /* The page makes room for it. On Home and on a small window it lies over the page; the lists
+     (month, search and buttons in one line) need a bigger window. */
+  @media (min-width: 80rem) {
+    body:has([data-side-sheet]:not([data-away]) .sp-sheet:not([data-ending-style])) .dk-shell:not(:has(main:is([data-path="/"], [data-path^="/dashboard"]), main[data-path$="/transactions"])) {
+      --dk-side-w: 400px;
+    }
+    body:has([data-side-sheet]:not([data-away]) .sp-sheet:not([data-ending-style])) .dk-shell:not(:has(main:is([data-path="/"], [data-path^="/dashboard"]), main[data-path$="/transactions"])) .dk-body {
+      padding-right: 400px;
+    }
+    body:has([data-side-sheet]:not([data-away]) .sp-sheet:not([data-ending-style])) .dk-shell:not(:has(main:is([data-path="/"], [data-path^="/dashboard"]), main[data-path$="/transactions"])) .dk-coming {
+      display: none;
+    }
+  }
+  @media (min-width: 90rem) {
+    body:has([data-side-sheet]:not([data-away]) .sp-sheet:not([data-ending-style])) .dk-shell:has(main[data-path$="/transactions"]) {
+      --dk-side-w: 400px;
+    }
+    body:has([data-side-sheet]:not([data-away]) .sp-sheet:not([data-ending-style])) .dk-shell:has(main[data-path$="/transactions"]) .dk-body {
+      padding-right: 400px;
+    }
+    body:has([data-side-sheet]:not([data-away]) .sp-sheet:not([data-ending-style])) .dk-shell:has(main[data-path$="/transactions"]) .dk-coming {
+      display: none;
+    }
+    body:has([data-side-sheet]:not([data-away]) .sp-sheet:not([data-ending-style])) .dk-shell .dk-main[data-path$="/transactions"] {
+      --dk-search-w: 130px;
+    }
+  }
+
+  /* Questions and dates: a normal window in the middle, not a phone sheet at the bottom. */
   .sp-sheet-viewport.sp-sheet-viewport {
     align-items: center;
     padding: 24px;

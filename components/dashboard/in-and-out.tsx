@@ -17,7 +17,7 @@ const MUTED = "text-(--sp-text-muted)";
 const netOf = (x: { in: string; out: string }) => Math.round((Number(x.in) - Number(x.out)) * 100) / 100;
 
 /** Did more come in or go out, by how much, and is that normal? Hidden when nothing came in or went out. */
-export function InAndOut({ d }: { d: Dashboard }) {
+export function InAndOut({ d, year }: { d: Dashboard; /** Always 12 months, also the ones without money (desktop). */ year?: boolean }) {
   const now = { in: d.totals.in, out: d.totals.out };
   if (!Number(now.in) && !Number(now.out)) return null;
   const net = netOf(now);
@@ -68,7 +68,7 @@ export function InAndOut({ d }: { d: Dashboard }) {
             );
           })}
         </dl>
-        <Months d={d} />
+        <Months d={d} year={year} />
         {late ? <p className={cn("mt-[12px]", TILE_SMALL, MUTED)}>{late}</p> : null}
       </div>
     </SectionCard>
@@ -122,17 +122,26 @@ const H = 54;
  * In above the line, out below it. The last 6 months, or the months of the year. Months before the
  * first one with money are left out (Spine was not used yet); under 2 months there is no chart.
  */
-function Months({ d }: { d: Dashboard }) {
+function Months({ d, year }: { d: Dashboard; year?: boolean }) {
   const first = d.months.findIndex((m) => Number(m.in) > 0 || Number(m.out) > 0);
   const inPeriod = (m: DashboardMonth) => m.month >= d.from.slice(0, 7) && m.month <= d.to.slice(0, 7);
   const used = first < 0 ? [] : d.months.slice(first);
-  const months = d.period === "YEAR" ? used.filter(inPeriod) : used.slice(-6);
+  const months = year
+    ? d.period === "YEAR"
+      ? Array.from({ length: 12 }, (_, i) => {
+          const month = `${d.from.slice(0, 4)}-${String(i + 1).padStart(2, "0")}`;
+          return d.months.find((m) => m.month === month) ?? { ...d.months[0], month, in: "0.00", out: "0.00" };
+        })
+      : d.months.slice(-12)
+    : d.period === "YEAR"
+      ? used.filter(inPeriod)
+      : used.slice(-6);
   if (months.length < 2) return null;
 
   const max = Math.max(...months.flatMap((m) => [Number(m.in), Number(m.out)]));
   if (!(max > 0)) return null;
   const many = months.length > 6;
-  const last = months[months.length - 1];
+  const last = months.find((m) => m.month === d.today.slice(0, 7)) ?? months[months.length - 1];
   const open = last.month === d.today.slice(0, 7);
   const strong = (m: DashboardMonth) => (d.period === "YEAR" ? open && m === last : inPeriod(m));
   const px = (v: string) => (Number(v) > 0 ? Math.max(3, (Number(v) / max) * H) : 0);

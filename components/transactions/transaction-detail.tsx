@@ -1,6 +1,7 @@
 import { notFound, redirect, unstable_rethrow } from "next/navigation";
 import { TWO_COLUMNS, COLUMN } from "@/components/desktop/desk-parts";
 import { IconCopy, IconEdit, IconNoResults, IconWarning } from "@/components/spine-ui";
+import { TipText } from "@/components/ui/tip";
 import { backendGet } from "@/lib/auth";
 import { Comments, type Comment } from "@/components/transactions/comments";
 import { formatDateTime, formatDay } from "@/lib/prefs";
@@ -16,6 +17,7 @@ import { ProofGallery } from "@/components/transactions/proof-gallery";
 import { SpLinkButton } from "@/components/transactions/sp-link";
 import { ShareTransaction } from "@/components/transactions/share-transaction";
 import { getActiveCategories } from "@/lib/catalog-server";
+import { cn } from "@/lib/utils";
 import { EmptyState, InfoList, PageHeader, SpPanel, TxHero } from "@/components/spine-ui";
 import { HistoryList } from "@/components/history/history-list";
 
@@ -71,7 +73,7 @@ export async function TransactionDetail({ id, beside }: { id: string; beside?: b
   ].join(" · ");
 
   return (
-    <div className="flex flex-col gap-[16px]">
+    <div className={cn("flex flex-col gap-[16px]", beside && "lg:gap-[10px]")}>
       <PageHeader
         back={{ href: back, label: "Back to transactions" }}
         title={kind}
@@ -115,6 +117,7 @@ export async function TransactionDetail({ id, beside }: { id: string; beside?: b
           </div>
 
           <InfoList
+            title={beside ? "Details" : undefined} className="max-lg:[&>h2]:hidden"
             rows={[
               { label: "Category", value: tx.category.name + (tx.category.archived ? " (archived)" : "") },
               ...(tx.website ? [{ label: "Website", value: <WebsiteLink domain={tx.website} /> }] : []),
@@ -181,10 +184,10 @@ export async function TransactionDetail({ id, beside }: { id: string; beside?: b
 /** "Anna Smith · 12 Nov 2026, 14:20" with the person's face in front. */
 function ByLine({ person, text }: { person: PersonRef; text: string }) {
   return (
-    <span className="inline-flex max-w-full items-center justify-end gap-[8px] align-middle" title={text}>
+    <TipText text={text} className="inline-flex max-w-full items-center justify-end gap-[8px] align-middle">
       <UserAvatar seed={seedOf(person)} size={22} className="shrink-0" />
       <span className="min-w-0 truncate">{text}</span>
-    </span>
+    </TipText>
   );
 }
 

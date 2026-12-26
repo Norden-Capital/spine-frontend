@@ -41,6 +41,7 @@ export function DuplicateSheet({
   const shown = amount ? signedMoney(amount, type === "INCOME" ? "in" : "out", currency) : "";
   return (
     <BottomSheet
+      small
       open={matches !== null}
       onOpenChange={(open) => !open && !pending && onCancel()}
       title="Already saved?"

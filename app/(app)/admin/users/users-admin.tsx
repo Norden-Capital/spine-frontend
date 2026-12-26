@@ -9,6 +9,7 @@ import { displayName, type AdminUser } from "@/lib/auth-types";
 import { NoticeBox, type Notice } from "@/components/admin/notice";
 import { RoleBadge, StatusBadge } from "@/components/admin/user-badges";
 import { BottomSheet, EmptyState, RowGroup, SpButton, SpField, SpInput, SpRow } from "@/components/spine-ui";
+import { UsersDesk } from "@/components/admin/users-desk";
 import { UserAvatar } from "@/components/nav/user-avatar";
 import { seedOf } from "@/lib/avatar";
 import { cn } from "@/lib/utils";
@@ -29,19 +30,22 @@ export function UsersAdmin({ users }: { users: AdminUser[] | null }) {
     (u) => !q || u.email.toLowerCase().includes(q) || displayName(u).toLowerCase().includes(q)
   );
 
+  const search = (surface: "page" | "panel") => (
+    <SpInput
+      type="search"
+      surface={surface}
+      icon={<IconSearch />}
+      aria-label="Search users by name or email"
+      placeholder="Search users"
+      value={query}
+      onChange={(e) => setQuery(e.target.value)}
+    />
+  );
+
   return (
-    <div className="dk-narrow flex flex-col gap-[16px]">
-      <div className="flex gap-[8px]">
-        <div className="min-w-0 flex-1">
-          <SpInput
-            type="search"
-            icon={<IconSearch />}
-            aria-label="Search users by name or email"
-            placeholder="Search users"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </div>
+    <div className="dk-grow flex flex-col gap-[16px]">
+      <div className="flex gap-[8px] lg:hidden">
+        <div className="min-w-0 flex-1">{search("page")}</div>
         <SpButton icon={<IconUserAdd />} className="shrink-0 px-[18px]" onClick={() => setInviteOpen(true)}>
           Invite
         </SpButton>
@@ -49,6 +53,11 @@ export function UsersAdmin({ users }: { users: AdminUser[] | null }) {
 
       {notice && <NoticeBox notice={notice} />}
 
+      {users?.length ? (
+        <UsersDesk users={users} shown={shown} search={search("panel")} onInvite={() => setInviteOpen(true)} />
+      ) : null}
+
+      <div className={users?.length ? "contents lg:hidden" : "contents"}>
       {users === null ? (
         <EmptyState
           framed
@@ -73,6 +82,7 @@ export function UsersAdmin({ users }: { users: AdminUser[] | null }) {
           </ul>
         </RowGroup>
       )}
+      </div>
 
       <InviteSheet
         open={inviteOpen}

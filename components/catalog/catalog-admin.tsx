@@ -59,6 +59,8 @@ export function CatalogAdmin({
   const [notice, setNotice] = useState<Notice | null>(null);
   // Sheet: null = closed; { item: null } = add; { item } = edit.
   const [categoryEdit, setCategoryEdit] = useState<{ item: Category | null } | null>(null);
+  /** The kind of a new category. */
+  const [addKind, setAddKind] = useState<CategoryKind>(kind);
   const [confirm, setConfirm] = useState<Pending | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -71,8 +73,12 @@ export function CatalogAdmin({
     setList(categories);
   }
 
-  // Only this tab's kind is shown; moves still count every category (positions).
-  const shown = list ? list.filter((c) => kindOf(c) === kind) : null;
+  // A phone shows only this tab's kind, a desktop both; moves count every category (positions).
+  const ofKind = (k: CategoryKind) => (list ? list.filter((c) => kindOf(c) === k) : null);
+  const add = (k: CategoryKind) => {
+    setAddKind(k);
+    setCategoryEdit({ item: null });
+  };
 
   function changeKind(next: string) {
     setNotice(null);
@@ -150,8 +156,8 @@ export function CatalogAdmin({
   }
 
   return (
-    <div className="dk-narrow flex flex-col gap-[16px]">
-      <div data-testid="category-kind-switch">
+    <div className="dk-grow flex flex-col gap-[16px]">
+      <div data-testid="category-kind-switch" className="lg:hidden">
         <Segmented
           label="Category kind"
           value={kind}
@@ -163,20 +169,33 @@ export function CatalogAdmin({
         />
       </div>
 
-      <SpButton className="w-full lg:w-fit" icon={<IconAdd />} onClick={() => setCategoryEdit({ item: null })}>
+      <SpButton className="w-full lg:hidden" icon={<IconAdd />} onClick={() => add(kind)}>
         {kind === "INCOME" ? "Add income category" : "Add expense category"}
       </SpButton>
 
       {notice && <NoticeBox notice={notice} />}
 
+      <div className="dk-cat-grid contents">
+      {(["EXPENSE", "INCOME"] as const).map((k) => (
+      <section
+        key={k}
+        aria-label={k === "INCOME" ? "Income categories" : "Expense categories"}
+        className={cn("lg:block lg:rounded-[24px] lg:bg-(--sp-panel) lg:p-[8px]", k === kind ? "contents" : "hidden")}
+      >
+      <header className="sticky top-0 z-[2] hidden items-center gap-[8px] rounded-[18px] bg-(--sp-panel) py-[6px] pr-[6px] pl-[12px] lg:flex">
+        <h2 className="text-[1.0625rem] leading-snug font-medium text-(--sp-text)">{k === "INCOME" ? "Income" : "Expense"}</h2>
+        <span className="mr-auto text-[0.75rem] text-(--sp-text-muted)">{ofKind(k)?.filter((c) => !c.archived).length ?? ""}</span>
+        <SpButton className="h-[36px] px-[14px] text-[0.75rem]" icon={<IconAdd />} onClick={() => add(k)}>
+          Add
+        </SpButton>
+      </header>
       <ItemList
-        key={kind}
-        items={shown}
+        items={ofKind(k)}
         all={list ?? []}
         what="Categories"
         one="category"
         many="categories"
-        empty={kind === "INCOME" ? "No income categories yet. Add the first one." : "No expense categories yet. Add the first one."}
+        empty={k === "INCOME" ? "No income categories yet. Add the first one." : "No expense categories yet. Add the first one."}
         renderIcon={(item) => <TxLogo logoUrls={item.logoUrls} icon={item.icon ?? "tag"} />}
         onEdit={(item) => setCategoryEdit({ item: list?.find((c) => c.id === item.id) ?? null })}
         onArchive={askArchive}
@@ -184,13 +203,16 @@ export function CatalogAdmin({
         onMove={move}
         onBlocked={(text) => setNotice({ kind: "error", text })}
       />
+      </section>
+      ))}
+      </div>
 
       <CategoryDialog
         open={categoryEdit !== null}
         category={categoryEdit?.item ?? null}
         icons={icons}
         all={list ?? []}
-        defaultKind={kind}
+        defaultKind={addKind}
         paths={paths}
         onOpenChange={(open) => !open && setCategoryEdit(null)}
         onSaved={saved}

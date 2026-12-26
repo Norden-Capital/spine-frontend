@@ -42,6 +42,7 @@ export function DeleteTransaction({ id, month }: { id: string; month: string }) 
         </p>
       )}
       <BottomSheet
+      small
         open={open}
         onOpenChange={(next) => !next && !pending && setOpen(false)}
         title="Move to trash?"

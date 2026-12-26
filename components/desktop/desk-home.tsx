@@ -66,7 +66,7 @@ import { useHomeColumns } from "./use-desktop";
 import { useLoaded } from "./use-loaded";
 
 const NAV =
-  "flex size-[44px] shrink-0 items-center justify-center rounded-full bg-(--sp-panel) text-(--sp-text) outline-none transition hover:bg-(--sp-soft) focus-visible:ring-3 focus-visible:ring-(--sp-ring) active:scale-95 disabled:pointer-events-none disabled:opacity-35 motion-reduce:transition-none [&_svg]:size-[18px]";
+  "flex size-[44px] shrink-0 items-center justify-center rounded-full bg-(--sp-panel) text-(--sp-text) outline-none transition hover:bg-(--dk-hover) focus-visible:ring-3 focus-visible:ring-(--sp-ring) active:scale-95 disabled:pointer-events-none disabled:opacity-35 motion-reduce:transition-none [&_svg]:size-[18px]";
 const UNIT: Record<DashboardPeriod, string> = { MONTH: "Month", QUARTER: "Quarter", YEAR: "Year" };
 /** On the small tool pill. */
 const SHORT: Record<DashboardPeriod, string> = { MONTH: "1M", QUARTER: "3M", YEAR: "1Y" };
@@ -184,7 +184,7 @@ export function DeskHome({
           cards,
           inOut: (
             <>
-              {block("In and out", <InAndOut d={d} />)}
+              {block("In and out", <InAndOut d={d} year />)}
               {none ? (
                 <EmptyState
                   framed

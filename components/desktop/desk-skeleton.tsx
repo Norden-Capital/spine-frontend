@@ -1,96 +1,216 @@
 import type { ReactNode } from "react";
-import { SpSkeleton } from "@/components/spine-ui";
+import { PageHeader, SpSkeleton } from "@/components/spine-ui";
 import { HOME_COLUMN, HOME_GRID } from "./desk-parts";
 import { isHomePath, railHeight, RECENT_ROWS } from "./paths";
 
-// Loading blocks of the desktop view: gray boxes only, never data. One of a few shapes per page.
+// Loading blocks of the desktop view: gray boxes only, never data. They use the same header and the
+// same boxes (dk-… classes) as the real pages, so everything is already in its place.
 
-const Box = ({ h, className = "" }: { h: number; className?: string }) => (
-  <div className={`rounded-[24px] bg-(--sp-panel) p-[18px] ${className}`} style={{ height: h }}>
+const PANEL = "rounded-[24px] bg-(--sp-panel)";
+
+/** A card. `fill`: it takes the free height of its column. */
+const Box = ({ h, fill, className = "" }: { h: number; fill?: boolean; className?: string }) => (
+  <div className={`${PANEL} p-[18px] ${fill ? "grow" : ""} ${className}`} style={fill ? { minHeight: h } : { height: h }}>
     <SpSkeleton className="h-[14px] w-[120px]" />
   </div>
 );
 
-function Table({ rows, title, fit }: { rows: number; title?: boolean; fit?: boolean }) {
+/** The purple card. */
+const Front = ({ h }: { h: number }) => (
+  <div className="rounded-[26px] bg-(--sp-card-front) p-[18px] opacity-40" style={{ height: h }} />
+);
+
+function Rows({ n, h = 46, icon = 30, more = true }: { n: number; h?: number; icon?: number; more?: boolean }) {
+  return Array.from({ length: n }, (_, i) => (
+    <div key={i} className="flex shrink-0 items-center gap-[12px] px-[10px]" style={{ height: h }}>
+      <SpSkeleton className="shrink-0" style={{ width: icon, height: icon }} />
+      <SpSkeleton className="h-[10px] w-[34%]" />
+      {more ? <SpSkeleton className="h-[10px] w-[18%]" /> : null}
+      <SpSkeleton className="ml-auto h-[10px] w-[72px]" />
+    </div>
+  ));
+}
+
+/** A card with a title and lines. */
+const Table = ({ rows, className = "" }: { rows: number; className?: string }) => (
+  <div className={`${PANEL} min-w-0 px-[8px] py-[14px] ${className}`}>
+    <SpSkeleton className="mb-[14px] ml-[10px] h-[14px] w-[120px]" />
+    <Rows n={rows} />
+  </div>
+);
+
+/** Repeat, Balances, Admin: the wide panel and the narrow column. */
+function Two({ children, side }: { children: ReactNode; side: ReactNode }) {
   return (
-    <div className={`min-w-0 rounded-[24px] bg-(--sp-panel) px-[18px] py-[14px] ${fit ? "dk-sk-fit" : ""}`}>
-      {title ? <SpSkeleton className="mb-[14px] h-[14px] w-[120px]" /> : null}
-      {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="flex h-[46px] items-center gap-[12px]">
-          <SpSkeleton className="size-[30px] shrink-0" />
-          <SpSkeleton className="h-[10px] w-[34%]" />
-          <SpSkeleton className="h-[10px] w-[18%]" />
-          <SpSkeleton className="ml-auto h-[10px] w-[72px]" />
-        </div>
-      ))}
+    <div className="dk-rep-box">
+      <div className="dk-rep-grid">
+        <div className="dk-table dk-rep-table">{children}</div>
+        <div className="dk-rep-side flex flex-col gap-[14px]">{side}</div>
+      </div>
     </div>
   );
 }
+const PanelTitle = () => <SpSkeleton className="mt-[20px] mb-[14px] ml-[10px] h-[14px] w-[130px]" />;
+const Fill = () => (
+  <div className={`dk-rep-fill ${PANEL} p-[18px]`}>
+    <SpSkeleton className="h-[14px] w-[120px]" />
+  </div>
+);
 
-/** Boxes for the blocks of the desktop home that wait for the numbers. */
-export const HomeBoxes = ({ heights }: { heights: number[] }) => heights.map((h, i) => <Box key={i} h={h} />);
-
-/** The desktop home before its numbers. By CSS only, and the cards and "Recent" are already in their final place. */
+/** The desktop home before its numbers. By CSS only; the cards and "Recent" are already in their final place. */
 export function HomeWaiting({ cards, recent }: { cards: ReactNode; recent: ReactNode }) {
   return (
     <div className={HOME_GRID}>
       <div className={HOME_COLUMN}>
         {cards}
-        <div className="dk-home-2 flex-col gap-[18px]">
-          <HomeBoxes heights={[640, 480]} />
+        <div className="dk-home-2 grow flex-col gap-[18px]">
+          <Box h={461} />
+          <Box h={300} fill />
         </div>
       </div>
       <div className={HOME_COLUMN}>
         {recent}
-        <HomeBoxes heights={[300, 400]} />
+        <Box h={423} />
+        <Box h={460} fill />
       </div>
       <div className="dk-home-3 flex-col gap-[18px]">
-        <HomeBoxes heights={[290, 440, 290]} />
+        <Box h={318} />
+        <Box h={252} />
+        <Box h={300} fill />
       </div>
     </div>
   );
 }
 
-const TITLES: [RegExp, string][] = [
-  [/^\/$/, "Company"],
-  [/^\/dashboard/, "Company"],
-  [/^\/transactions$/, "Expenses"],
-  [/^\/recurring$/, "Repeat expenses"],
-  [/^\/balances$/, "Balances"],
-  [/^\/wallet$/, "Wallet"],
+const TITLES: [RegExp, string, string?][] = [
+  [/^\/$/, "Company", "Norden Capital · your team's expenses"],
+  [/^\/dashboard/, "Company", "Norden Capital · your team's expenses"],
+  [/^\/transactions$/, "Expenses", "Company"],
+  [/^\/recurring$/, "Repeat expenses", "A reminder on each date. Nothing is added by itself."],
+  [/^\/balances$/, "Balances", "Company · accounts you top up"],
+  [/^\/wallet$/, "Wallet", "Personal · only you"],
+  [/^\/wallet\/transactions$/, "Wallet transactions", "Personal · only you"],
   [/^\/settings$/, "Settings"],
+  [/^\/admin/, "Admin"],
 ];
+
+const isList = (p: string) => /^\/(wallet\/)?transactions$/.test(p);
+const isAdmin = (p: string) => /^\/admin/.test(p) && !/^\/admin\/users\/./.test(p);
+
+/** ‹ month › in the middle of the header. */
+const Period = () => (
+  <div className="dk-period flex h-[44px] items-center justify-between">
+    <SpSkeleton className="size-[44px]" />
+    <SpSkeleton className="h-[12px] w-[120px]" />
+    <SpSkeleton className="size-[44px]" />
+  </div>
+);
+
+/** The page's own round buttons, at the right of the header. */
+function buttons(p: string): ReactNode {
+  const n = p === "/transactions" ? 2 : p === "/recurring" || p === "/balances" ? 1 : 0;
+  return n ? (
+    <div className="flex gap-[8px]">
+      {Array.from({ length: n }, (_, i) => (
+        <SpSkeleton key={i} className="size-[44px]" />
+      ))}
+    </div>
+  ) : undefined;
+}
 
 function shape(path: string): ReactNode {
   if (isHomePath(path)) {
     return (
       <>
-        <div className="dk-period flex h-[44px] w-[280px] items-center justify-between">
-          <SpSkeleton className="size-[44px]" />
-          <SpSkeleton className="h-[12px] w-[120px]" />
-          <SpSkeleton className="size-[44px]" />
-        </div>
-        <HomeWaiting cards={<Box h={231} />} recent={<Table rows={RECENT_ROWS} title />} />
+        <Period />
+        <HomeWaiting cards={<Front h={231} />} recent={<Table rows={RECENT_ROWS} className="h-[457px]" />} />
       </>
+    );
+  }
+  if (isList(path)) {
+    return (
+      <>
+        <div className="dk-no-chips-sk">
+          <Period />
+          <div className="sp-search-bar flex gap-[8px]">
+            <SpSkeleton className="h-[44px] flex-1" />
+            <SpSkeleton className="size-[44px]" />
+          </div>
+        </div>
+        <div className={`dk-sk-fit ${PANEL} px-[8px] py-[12px]`}>
+          <div className="h-[30px]" />
+          <Rows n={24} />
+        </div>
+      </>
+    );
+  }
+  if (path === "/recurring") {
+    return (
+      <Two side={<><Front h={147} /><Fill /></>}>
+        <PanelTitle />
+        <Rows n={3} h={60} icon={38} />
+        <PanelTitle />
+        <Rows n={6} h={60} icon={38} />
+      </Two>
+    );
+  }
+  if (path === "/balances") {
+    return (
+      <Two side={<><Front h={147} /><Fill /></>}>
+        <PanelTitle />
+        <div className="dk-bal-cards">
+          {Array.from({ length: 6 }, (_, i) => (
+            <div key={i} className="h-[246px] rounded-[22px] bg-(--sp-soft)" />
+          ))}
+        </div>
+      </Two>
+    );
+  }
+  if (path === "/admin/categories") {
+    return (
+      <div className="dk-cat-grid">
+        {[7, 5].map((n) => (
+          <div key={n} className={`${PANEL} p-[8px]`}>
+            <PanelTitle />
+            <Rows n={n} h={60} icon={33} more={false} />
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (isAdmin(path)) {
+    const users = path === "/admin/users";
+    return (
+      <Two side={<><Front h={users ? 147 : 110} />{users ? <div className="h-[152px] rounded-[24px] bg-(--dk-in) opacity-60" /> : null}<Fill /></>}>
+        <PanelTitle />
+        <Rows n={users ? 5 : 4} h={60} icon={38} />
+      </Two>
     );
   }
   if (path === "/wallet") {
     return (
       <div className="grid items-start gap-[18px] xl:grid-cols-[340px_minmax(0,1fr)]">
-        <Box h={231} />
-        <Table rows={8} title />
+        <div className="flex flex-col gap-[16px]">
+          <Front h={231} />
+          <Box h={110} />
+        </div>
+        <div className="flex flex-col gap-[16px]">
+          <Box h={104} />
+          <Box h={170} />
+          <Table rows={5} />
+        </div>
       </div>
     );
   }
-  if (/^\/(wallet\/)?transactions$/.test(path)) return <Table rows={24} fit />;
-  if (path === "/recurring") {
+  if (/^\/balances\/(?!new$)[^/]+$/.test(path)) {
     return (
-      <div className="grid grid-cols-[320px_minmax(0,1fr)] items-start gap-[18px]">
-        <div className="flex flex-col gap-[16px]">
-          <Box h={168} />
-          <Box h={300} />
+      <div className="grid items-start gap-[18px] xl:grid-cols-[330px_minmax(0,1fr)]">
+        <div className="flex flex-col gap-[14px]">
+          <Front h={275} />
+          <Box h={110} />
+          <Box h={230} />
         </div>
-        <Table rows={24} fit />
+        <Table rows={9} />
       </div>
     );
   }
@@ -102,15 +222,24 @@ function shape(path: string): ReactNode {
       </div>
     );
   }
-  if (/^\/admin/.test(path) && !/^\/admin\/users\/./.test(path)) {
+  if (path === "/settings") {
     return (
-      <div className="dk-narrow">
-        <Table rows={7} />
+      <div className="grid max-w-[1100px] grid-cols-2 items-start gap-[18px]">
+        <div className="flex flex-col gap-[16px]">
+          <Front h={202} />
+          <Box h={102} />
+        </div>
+        <div className="flex flex-col gap-[16px]">
+          <div className={`${PANEL} p-[8px]`}>
+            <Rows n={4} h={56} icon={33} more={false} />
+          </div>
+          <Box h={52} />
+        </div>
       </div>
     );
   }
   return (
-    <div className="grid gap-[18px] xl:grid-cols-2">
+    <div className="grid max-w-[1100px] items-start gap-[18px] xl:grid-cols-2">
       <Box h={220} />
       <Box h={220} />
       <Box h={160} />
@@ -121,10 +250,11 @@ function shape(path: string): ReactNode {
 
 export function DeskSkeleton({ path, noTitle }: { path: string; noTitle?: boolean }) {
   const p = path.replace(/\/+$/, "") || "/";
-  const title = TITLES.find(([re]) => re.test(p))?.[1];
+  const known = TITLES.find(([re]) => re.test(p) && (re.source !== "^\\/admin" || isAdmin(p)));
   const rail = railHeight(p);
+  const fit = isAdmin(p) ? (noTitle ? "dk-grow" : "dk-adm") : isList(p) || p === "/recurring" || p === "/balances" ? "dk-fit dk-fit-col" : "";
   return (
-    <div className="hidden flex-col gap-[16px] lg:flex">
+    <div className={`hidden flex-col gap-[16px] lg:flex ${fit}`}>
       {rail ? (
         <span
           aria-hidden
@@ -132,15 +262,15 @@ export function DeskSkeleton({ path, noTitle }: { path: string; noTitle?: boolea
           style={{ height: rail }}
         />
       ) : null}
-      {noTitle ? null : (
-        <div className="flex min-h-[44px] items-center">
-          {title ? (
-            <p className="text-[2rem] leading-tight font-medium tracking-tight text-(--sp-text)">{title}</p>
-          ) : (
-            <SpSkeleton className="h-[26px] w-[220px]" />
-          )}
+      {noTitle ? null : known ? (
+        <PageHeader title={known[1]} subtitle={known[2]} action={buttons(p)} />
+      ) : (
+        <div className="sp-page-header flex items-center gap-[12px]">
+          <SpSkeleton className="size-[44px]" />
+          <SpSkeleton className="h-[26px] w-[220px]" />
         </div>
       )}
+      {isAdmin(p) && !noTitle ? <div className="dk-center h-[44px] rounded-full bg-(--sp-panel)" /> : null}
       {shape(p)}
     </div>
   );

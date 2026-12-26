@@ -9,6 +9,7 @@ import { InfoList, PageHeader } from "@/components/spine-ui";
 import { RoleBadge, StatusBadge } from "@/components/admin/user-badges";
 import { UserDetailActions } from "@/components/admin/user-detail-actions";
 import { UserSignIns } from "./sign-ins";
+import { TipText } from "@/components/ui/tip";
 import { UserAvatar } from "@/components/nav/user-avatar";
 import { seedOf } from "@/lib/avatar";
 
@@ -47,7 +48,7 @@ export default async function UserPage({ params }: PageProps<"/admin/users/[id]"
 
       <InfoList
         rows={[
-          { label: "Email", value: <span title={user.email}>{user.email}</span> },
+          { label: "Email", value: <TipText text={user.email} /> },
           { label: "Role", value: roleLabel(user.role) },
           { label: "Created", value: formatDate(user.createdAt, dates) },
           { label: "Last login", value: user.lastLoginAt ? formatDateTime(user.lastLoginAt, dates) : "Never" },

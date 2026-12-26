@@ -27,6 +27,8 @@ import { useShownPath } from "@/components/nav/app-dock";
 import { displayName, type CurrentUser } from "@/lib/auth-types";
 import { avatarDataUri, seedOf } from "@/lib/avatar";
 import { cn } from "@/lib/utils";
+import { Tip } from "@/components/ui/tip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useDesk } from "./desk-data";
 
 const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
@@ -127,14 +129,15 @@ function ComingToggle() {
   const now = (data?.due?.length ?? 0) + (data?.balances?.items ?? []).filter((b) => b.urgency === "RED").length;
   return (
     <span className="dk-coming-toggle flex">
-      <button
+      <Tip label={open ? "Close" : "Open"} side="bottom">
+<button
         type="button"
         id="coming-up-toggle"
         data-testid="coming-up-toggle"
         aria-expanded={open}
         aria-controls="coming-up"
         aria-label={`Coming up${now ? `, ${now} waiting` : ""}`}
-        title={open ? "Close Coming up" : "Open Coming up"}
+        
         onClick={() => setSide(open ? null : "coming")}
         className={cn(
           "relative flex h-[40px] items-center gap-[8px] rounded-full px-[11px] text-[0.8125rem] font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-white/60 xl:px-[14px] [&_svg]:size-[18px]",
@@ -145,6 +148,7 @@ function ComingToggle() {
         <span className="hidden xl:inline">Coming up</span>
         <Count n={now} />
       </button>
+</Tip>
     </span>
   );
 }
@@ -165,14 +169,15 @@ function Bell({ unread }: { unread: number }) {
   const { side, setSide } = useDesk();
   const open = side === "alerts";
   return (
-    <button
+    <Tip label={"Alerts"} side="bottom">
+<button
       type="button"
       id="desk-bell"
       data-testid="desk-bell"
       aria-expanded={open}
       aria-controls="desk-alerts"
       aria-label={unread > 0 ? `Alerts, ${unread} unread` : "Alerts"}
-      title={open ? "Close Alerts" : "Open Alerts"}
+      
       onClick={() => setSide(open ? null : "alerts")}
       className={cn(
         "relative flex size-[40px] shrink-0 items-center justify-center rounded-full outline-none transition-colors focus-visible:ring-3 focus-visible:ring-white/60 [&_svg]:size-[18px]",
@@ -182,6 +187,7 @@ function Bell({ unread }: { unread: number }) {
       <IconBell aria-hidden />
       <Count n={unread} />
     </button>
+</Tip>
   );
 }
 
@@ -237,34 +243,36 @@ function useNotch(active: string | null) {
   return { nav, at };
 }
 
-/** Desktop only, on every page, bottom left: your private wallet, your account, Settings. */
+/** Desktop only, on every page, bottom left, one pill: your private wallet, Settings, your account. */
 export function DeskFoot({ user }: { user: CurrentUser }) {
   const path = useShownPath();
   return (
-    <div className="dk-chrome fixed bottom-[30px] left-[39px] z-10 hidden flex-col gap-[12px] lg:flex">
+    <div className="dk-chrome fixed bottom-[30px] left-[39px] z-10 hidden flex-col gap-[4px] rounded-full bg-(--sp-panel) p-[4px] shadow-[0_1px_2px_rgb(0_0_0/.06)] lg:flex">
       <FootLink href="/wallet" label="Private wallet" icon={<IconWallet aria-hidden />} on={under(path, "/wallet")} />
-      <DeskAccount user={user} />
       <FootLink href="/settings" label="Settings" icon={<IconSettings aria-hidden />} on={under(path, "/settings")} />
+      <DeskAccount user={user} />
     </div>
   );
 }
 
 function FootLink({ href, label, icon, on }: { href: string; label: string; icon: ReactNode; on: boolean }) {
   return (
-    <Link
+    <Tip label={label} side="right">
+<Link
       href={href}
       aria-label={label}
-      title={label}
+      
       aria-current={on ? "page" : undefined}
       className={cn(
-        "flex size-[44px] items-center justify-center rounded-full outline-none transition-colors focus-visible:ring-3 focus-visible:ring-(--sp-ring) [&_svg]:size-[18px]",
+        "flex size-[36px] items-center justify-center rounded-full outline-none transition-colors focus-visible:ring-3 focus-visible:ring-(--sp-ring) [&_svg]:size-[18px]",
         on
           ? "bg-(--sp-chip-active) text-(--sp-chip-active-text)"
-          : "bg-(--sp-panel) text-(--sp-text) hover:bg-(--sp-soft)",
+          : "text-(--sp-text) hover:bg-(--dk-hover)",
       )}
     >
       {icon}
     </Link>
+</Tip>
   );
 }
 
@@ -275,25 +283,25 @@ function DeskAccount({ user }: { user: CurrentUser }) {
   const name = displayName(user);
   return (
     <>
+      <Tooltip>
       <ActionMenu
         align="start"
         side="right"
         trigger={
-          <button
+          <TooltipTrigger
             type="button"
             aria-label={`Your account: ${name}`}
             data-testid="desk-user-menu"
-            title="Your account"
-            className="flex size-[44px] items-center justify-center rounded-full bg-(--sp-panel) outline-none hover:bg-(--sp-soft) focus-visible:ring-3 focus-visible:ring-(--sp-ring)"
+            className="flex size-[36px] items-center justify-center rounded-full outline-none transition-colors hover:bg-(--dk-hover) focus-visible:ring-3 focus-visible:ring-(--sp-ring)"
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- small local SVG */}
             <img
               src={avatarDataUri(seedOf(user))}
               alt=""
-              className="size-[38px] rounded-full bg-white"
+              className="size-[30px] rounded-full bg-white"
               draggable={false}
             />
-          </button>
+          </TooltipTrigger>
         }
       >
         <div className="px-[12px] pt-[10px] pb-[8px]">
@@ -322,6 +330,8 @@ function DeskAccount({ user }: { user: CurrentUser }) {
           Log out
         </ActionMenuItem>
       </ActionMenu>
+      <TooltipContent side="right">Your account</TooltipContent>
+      </Tooltip>
       <LogoutDialog open={leaving} onOpenChange={setLeaving} />
     </>
   );

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getDateSettings } from "@/lib/prefs-server";
 import { getRecurringTrash } from "@/lib/recurring-server";
 import { RecurringTrashList } from "@/components/recurring/recurring-trash-list";
-import { TrashTabs } from "@/components/nav/trash-tabs";
+import { TrashFrame } from "@/components/admin/trash-frame";
 
 export const metadata: Metadata = { title: "Trash · Repeat expenses" };
 
@@ -13,9 +13,8 @@ export const instant = false;
 export default async function RecurringTrashPage() {
   const [res, dates] = await Promise.all([getRecurringTrash(), getDateSettings()]);
   return (
-    <>
-      <TrashTabs value="repeats" />
+    <TrashFrame value="repeats">
       <RecurringTrashList items={res.ok ? res.data : null} dates={dates} />
-    </>
+    </TrashFrame>
   );
 }

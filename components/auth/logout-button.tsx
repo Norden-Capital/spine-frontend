@@ -31,6 +31,7 @@ export function LogoutDialog({ open, onOpenChange }: { open: boolean; onOpenChan
 
   return (
     <BottomSheet
+      small
       open={open}
       onOpenChange={(next) => !pending && onOpenChange(next)}
       title="Log out?"

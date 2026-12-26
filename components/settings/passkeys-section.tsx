@@ -174,6 +174,7 @@ export function PasskeysSection({ passkeys }: { passkeys: Passkey[] | null }) {
       />
 
       <BottomSheet
+        small
         open={removeOpen}
         onOpenChange={(next) => !next && !busy && setRemoveOpen(false)}
         title={`Remove "${remove?.name ?? ""}"?`}

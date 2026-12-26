@@ -59,6 +59,7 @@ export function DeleteWalletTx({ id, month, goal }: { id: string; month: string;
         </p>
       )}
       <BottomSheet
+      small
         open={open}
         onOpenChange={(next) => !next && !pending && setOpen(false)}
         title="Delete for good?"

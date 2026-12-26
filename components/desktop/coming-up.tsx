@@ -12,6 +12,7 @@ import { daysBetween, dueState, shortDay } from "@/lib/repeat-schedule";
 import { duePath, type Occurrence } from "@/lib/recurring-types";
 import { formatMoney } from "@/lib/transactions-types";
 import { cn } from "@/lib/utils";
+import { Tip } from "@/components/ui/tip";
 import { useDesk } from "./desk-data";
 import { TONE } from "./desk-parts";
 
@@ -33,7 +34,7 @@ type Event = {
 };
 
 const BUTTON =
-  "mt-[8px] flex h-[34px] w-full items-center justify-center rounded-full bg-(--sp-panel) text-[0.75rem] font-medium text-(--sp-text) outline-none transition hover:bg-(--sp-soft) focus-visible:ring-3 focus-visible:ring-(--sp-ring)";
+  "mt-[8px] flex h-[34px] w-full items-center justify-center rounded-full bg-(--sp-panel) text-[0.75rem] font-medium text-(--sp-text) outline-none transition hover:bg-(--dk-hover) focus-visible:ring-3 focus-visible:ring-(--sp-ring)";
 
 /** Desktop only: the right column, closed until you open it from the top bar: what the company has to pay or top up in the next 14 days. */
 export function ComingUp() {
@@ -152,18 +153,20 @@ export function ComingUp() {
       <div className="flex min-h-[44px] items-center justify-between gap-[8px]">
         <h2 className="text-[1.5rem] leading-snug font-medium text-(--sp-text)">Coming up</h2>
         <span className="ml-auto text-[0.75rem] text-(--sp-text-muted)">{DAYS} days</span>
-        <button
+        <Tip label={"Close"} side="bottom">
+<button
           type="button"
           aria-label="Close Coming up"
-          title="Close"
+          
           onClick={() => {
             setSide(null);
             document.getElementById("coming-up-toggle")?.focus();
           }}
-          className="flex size-[36px] shrink-0 items-center justify-center rounded-full bg-(--sp-panel) text-(--sp-text) outline-none hover:bg-(--sp-soft) focus-visible:ring-3 focus-visible:ring-(--sp-ring) [&_svg]:size-[12px]"
+          className="flex size-[36px] shrink-0 items-center justify-center rounded-full bg-(--sp-panel) text-(--sp-text) outline-none hover:bg-(--dk-hover) focus-visible:ring-3 focus-visible:ring-(--sp-ring) [&_svg]:size-[12px]"
         >
           <IconCloseGlyph aria-hidden />
         </button>
+</Tip>
       </div>
 
       {!data ? (
@@ -213,12 +216,14 @@ export function ComingUp() {
               <Link
                 href={e.href}
                 aria-current={pathname === e.href ? "page" : undefined}
-                className="mt-[8px] block rounded-[14px] bg-(--sp-panel) px-[12px] py-[10px] text-(--sp-text) outline-none transition hover:bg-(--sp-soft) focus-visible:ring-3 focus-visible:ring-(--sp-ring)"
+                className="mt-[8px] block rounded-[14px] bg-(--sp-panel) px-[12px] py-[10px] text-(--sp-text) outline-none transition hover:bg-(--dk-hover-card) focus-visible:ring-3 focus-visible:ring-(--sp-ring)"
               >
                 <span className="flex items-baseline justify-between gap-[8px]">
-                  <span className="min-w-0 truncate text-[0.8125rem] leading-snug font-medium" title={e.title}>
+                  <Tip label={e.title} side="top">
+<span className="min-w-0 truncate text-[0.8125rem] leading-snug font-medium">
                     {e.title}
                   </span>
+</Tip>
                   <span className="shrink-0 text-[0.8125rem] leading-snug font-semibold tabular-nums">{e.amount}</span>
                 </span>
                 <span className="mt-[3px] block text-[0.6875rem] leading-snug text-(--sp-text-muted)">{e.text}</span>

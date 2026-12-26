@@ -75,15 +75,13 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
           action={
             // Repeat expenses (/recurring) then "+" (right-most): round 44 links, 8 apart.
             <div className="flex items-center gap-[8px]">
-              <Link
+              <HeaderAddLink
                 href="/recurring"
-                aria-label="Repeat expenses"
-                title="Repeat expenses"
-                data-testid="repeat-expenses-link"
-                className="flex size-[44px] shrink-0 items-center justify-center rounded-full bg-(--sp-icon-btn) text-(--sp-icon-btn-text) outline-none focus-visible:ring-3 focus-visible:ring-(--sp-ring) active:scale-95 [&_svg]:size-[20px] [&_svg]:stroke-[1.6]"
-              >
-                <IconCalendarRepeat aria-hidden />
-              </Link>
+                label="Repeat expenses"
+                testId="repeat-expenses-link"
+                icon={<IconCalendarRepeat aria-hidden />}
+                plain
+              />
               <HeaderAddLink href="/transactions/new" label="Add expense" />
             </div>
           }

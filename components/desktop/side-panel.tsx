@@ -4,6 +4,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { IconCloseGlyph, SpSkeleton } from "@/components/spine-ui";
+import { Tip } from "@/components/ui/tip";
 import { isDesktopNow } from "./use-desktop";
 
 /**
@@ -29,19 +30,21 @@ export function SidePanel({ closeHref, label, children }: { closeHref: string; l
 
   return (
     <section ref={ref} aria-label={label} data-testid="side-panel" className="dk-side-panel min-w-0">
-      <div className="mb-[10px] hidden h-[44px] items-center justify-between lg:flex">
+      <div className="hidden shrink-0 items-center justify-between py-[12px] pr-[12px] pl-[18px] lg:flex">
         <h2 className="text-[1.0625rem] leading-snug font-medium text-(--sp-text)">{label}</h2>
-        <Link
+        <Tip label={"Close (Esc)"} side="bottom">
+<Link
           href={closeHref}
           scroll={false}
           aria-label="Close"
-          title="Close (Esc)"
-          className="flex size-[36px] items-center justify-center rounded-full bg-(--sp-panel) text-(--sp-text) outline-none hover:bg-(--sp-soft) focus-visible:ring-3 focus-visible:ring-(--sp-ring) [&_svg]:size-[13px]"
+          
+          className="flex size-[36px] items-center justify-center rounded-full bg-(--sp-soft) text-(--sp-text) outline-none hover:bg-(--dk-hover) focus-visible:ring-3 focus-visible:ring-(--sp-ring) [&_svg]:size-[13px]"
         >
           <IconCloseGlyph aria-hidden />
         </Link>
+</Tip>
       </div>
-      {children}
+      <div className="dk-side-body">{children}</div>
     </section>
   );
 }

@@ -125,6 +125,7 @@ export function DateField({
       ) : null}
 
       <BottomSheet
+      small
         open={open}
         onOpenChange={setOpen}
         container={container}

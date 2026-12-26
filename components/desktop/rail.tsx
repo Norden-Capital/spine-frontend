@@ -2,11 +2,12 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { Tip } from "@/components/ui/tip";
 import { cn } from "@/lib/utils";
 
 export type RailItem = {
   value: string;
-  /** Full name, for screen readers and the hover title. */
+  /** Full name, for screen readers and the tooltip. */
   label: string;
   /** Short text on the pill; or an icon. */
   text?: string;
@@ -35,35 +36,37 @@ export function Rail({
   const cls = (on: boolean) =>
     cn(
       "flex items-center justify-center rounded-full size-[36px] text-[0.6875rem] font-semibold outline-none transition-colors select-none focus-visible:ring-3 focus-visible:ring-(--sp-ring) [&_svg]:size-[18px]",
-      on ? "bg-(--sp-chip-active) text-(--sp-chip-active-text)" : "text-(--sp-text) hover:bg-(--sp-soft)",
+      on ? "bg-(--sp-chip-active) text-(--sp-chip-active-text)" : "text-(--sp-text) hover:bg-(--dk-hover)",
     );
   const body = items.map((it) => {
     const on = it.value === value;
     const shown = it.icon ?? it.text ?? it.label;
     return it.href ? (
-      <Link
-        key={it.value}
+      <Tip key={it.value} label={it.label} side="right">
+<Link
         href={it.href}
         aria-label={it.label}
-        title={it.label}
+        
         aria-current={on ? "page" : undefined}
         className={cls(on)}
       >
         {shown}
       </Link>
+</Tip>
     ) : (
-      <button
-        key={it.value}
+      <Tip key={it.value} label={it.label} side="right">
+<button
         type="button"
         role="radio"
         aria-checked={on}
         aria-label={it.label}
-        title={it.label}
+        
         onClick={() => !on && onChange?.(it.value)}
         className={cls(on)}
       >
         {shown}
       </button>
+</Tip>
     );
   });
   const box = "hidden fixed top-[86px] left-[39px] z-10 w-[44px] lg:flex justify-center";

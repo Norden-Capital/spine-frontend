@@ -14,7 +14,7 @@ function PinScreen({ children }: { children: ReactNode }) {
     <div className="contents" data-bare="">
       <Link
         href="/"
-        className="fixed top-[24px] left-[24px] hidden h-[44px] items-center gap-[8px] rounded-full bg-(--sp-panel) pr-[18px] pl-[12px] text-[0.8125rem] font-medium text-(--sp-text) outline-none hover:bg-(--sp-soft) focus-visible:ring-3 focus-visible:ring-(--sp-ring) lg:flex [&_svg]:size-[20px]"
+        className="fixed top-[24px] left-[24px] hidden h-[44px] items-center gap-[8px] rounded-full bg-(--sp-panel) pr-[18px] pl-[12px] text-[0.8125rem] font-medium text-(--sp-text) outline-none hover:bg-(--dk-hover) focus-visible:ring-3 focus-visible:ring-(--sp-ring) lg:flex [&_svg]:size-[20px]"
       >
         <IconBack aria-hidden />
         Back to Home
