@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { Drawer } from "@base-ui/react/drawer";
+import { openPanel, panelRemoved } from "@/components/desktop/panels";
 import { useDesktop } from "@/components/desktop/use-desktop";
 import { cn } from "@/lib/utils";
 import { IconCloseGlyph } from "./icons";
@@ -60,6 +61,24 @@ export function BottomSheet({
       if (shut) setTimeout(() => window.location.pathname !== path && shut(), 0);
     };
   }, []);
+  // One panel at a time (panels.ts): this one closes the one before, and the page makes room.
+  const box = useRef<HTMLDivElement>(null);
+  /** The same box, also just after React removed it. */
+  const lastBox = useRef<HTMLDivElement>(null);
+  const shown = Boolean(side && open);
+  useLayoutEffect(() => {
+    if (shown) return openPanel({ el: () => (lastBox.current = box.current), close: () => close.current?.(), sheet: true });
+  }, [shown]);
+  const isShown = useRef(false);
+  useLayoutEffect(() => {
+    isShown.current = shown;
+  });
+  useLayoutEffect(() => {
+    const at = box;
+    return () => {
+      if (isShown.current) panelRemoved(at.current);
+    };
+  }, []);
   return (
     <Drawer.Root
       open={open}
@@ -79,10 +98,12 @@ export function BottomSheet({
           )}
         />
         <Drawer.Viewport
+          ref={box}
           data-side-sheet={side ? "" : undefined}
           className="sp-sheet-viewport fixed inset-0 z-50 flex items-end justify-center">
-          {side ? <Shown /> : null}
           <Drawer.Popup
+            // Closed behind a new panel: the keyboard stays in the new one.
+            finalFocus={side ? () => !lastBox.current?.hasAttribute("data-behind") : undefined}
             className={cn(
               "sp sp-sheet flex max-h-[85dvh] w-full max-w-[430px] flex-col rounded-t-(--sp-radius) bg-(--sp-sheet) text-(--sp-text) outline-none",
               "[transform:translateY(var(--drawer-swipe-movement-y))] transition-transform duration-[400ms]",
@@ -123,17 +144,6 @@ export function BottomSheet({
       </Drawer.Portal>
     </Drawer.Root>
   );
-}
-
-/** Next keeps a page you left, hidden, with its open section. `data-away` tells desktop.css: make no room for it. */
-function Shown() {
-  const ref = useRef<HTMLSpanElement>(null);
-  useLayoutEffect(() => {
-    const box = ref.current?.closest("[data-side-sheet]");
-    box?.removeAttribute("data-away");
-    return () => box?.setAttribute("data-away", "");
-  }, []);
-  return <span ref={ref} hidden />;
 }
 
 /** Close button for inside a BottomSheet: wraps any element, e.g. <SpButton>. */

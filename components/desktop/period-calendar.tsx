@@ -71,7 +71,7 @@ export function PeriodCalendar({
               aria-busy={busy || undefined}
               data-testid="desk-dates"
               className={cn(
-                "flex size-[44px] items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-(--sp-ring) active:scale-95 motion-reduce:active:scale-100 [&_svg]:size-[18px]",
+                "flex size-[44px] items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-(--sp-ring) [&_svg]:size-[18px]",
                 shown || open
                   ? "bg-(--sp-chip-active) text-(--sp-chip-active-text)"
                   : "bg-(--sp-panel) text-(--sp-text) hover:bg-(--dk-hover)",
@@ -85,13 +85,20 @@ export function PeriodCalendar({
         <TooltipContent side="bottom">Pick dates</TooltipContent>
       </Tooltip>
       <Popover.Portal>
-        <Popover.Positioner className="isolate z-50 outline-none" align="end" side="bottom" sideOffset={10}>
+        {/* Always under the button. The button does not get smaller on a press: the calendar would follow it. */}
+        <Popover.Positioner
+          className="isolate z-50 outline-none"
+          align="end"
+          side="bottom"
+          sideOffset={10}
+          collisionAvoidance={{ side: "none", align: "shift", fallbackAxisSide: "none" }}
+        >
           <Popover.Popup
             aria-label="Pick dates"
             className={cn(
-              "w-[348px] origin-(--transform-origin) rounded-[24px] bg-(--sp-sheet) p-[14px] text-(--sp-text) outline-none",
+              "max-h-[max(280px,calc(100svh-160px))] w-[348px] origin-(--transform-origin) overflow-y-auto overscroll-contain rounded-[24px] bg-(--sp-sheet) p-[14px] text-(--sp-text) outline-none",
               "shadow-[0_12px_32px_-12px_rgb(0_0_0/0.35)] ring-1 ring-[color-mix(in_oklab,var(--sp-text)_8%,transparent)]",
-              "transition-[opacity,scale] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none",
+              "transition-[opacity,scale] duration-150 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none",
             )}
           >
             <div role="group" aria-label="Period" className="mb-[8px] flex gap-[4px] rounded-full bg-(--sp-soft) p-[4px]">

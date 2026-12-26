@@ -33,9 +33,9 @@ export function DeskAlerts({ unread }: { unread: number }) {
       data-testid="desk-alerts"
       data-open={open ? "" : undefined}
       inert={!open}
-      className="dk-chrome dk-coming hidden shrink-0 overflow-hidden bg-(--dk-side) lg:block"
+      className="dk-chrome dk-coming hidden lg:block"
     >
-      <div className="dk-side-scroll flex h-full w-(--dk-side-open) flex-col gap-[12px] pt-[22px] pb-[22px] pl-[18px]">
+      <div className="dk-side-scroll flex h-full flex-col bg-(--dk-side) gap-[12px] pt-[22px] pb-[22px] pl-[18px]">
         {/* Only while it is open: it asks the server each time, so the list is never old. */}
         {open ? <Sheet unread={unread} close={() => setSide(null)} /> : null}
       </div>

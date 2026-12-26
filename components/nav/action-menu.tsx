@@ -31,7 +31,7 @@ export function ActionMenu({
             className={cn(
               "min-w-[200px] max-w-[calc(100vw-2rem)] origin-(--transform-origin) rounded-[16px] bg-(--sp-sheet) p-[4px] text-(--sp-text) outline-none",
               "shadow-[0_12px_32px_-12px_rgb(0_0_0/0.35)] ring-1 ring-[color-mix(in_oklab,var(--sp-text)_8%,transparent)]",
-              "transition-[opacity,transform] lg:transition-[opacity,scale] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none"
+              "transition-[opacity,transform] lg:transition-[opacity,scale] duration-150 data-ending-style:scale-95 lg:data-ending-style:scale-100 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none"
             )}
           >
             {children}

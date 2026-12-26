@@ -63,6 +63,7 @@ import { RECENT_ROWS } from "./paths";
 import { PERIODS, PeriodCalendar, type DayRange } from "./period-calendar";
 import { SafeBlock } from "./safe-block";
 import { LEAST_ROWS, useBalanced, useFilled } from "./use-balanced";
+import { useSheetOpen } from "./panels";
 import { useHomeColumns } from "./use-desktop";
 import { useLoaded } from "./use-loaded";
 
@@ -183,7 +184,8 @@ export function DeskHome({
   const thisMonth = own.d;
   const latest = useLatest(recent, dashboard, today);
 
-  const columns = useHomeColumns(desk.side !== null);
+  const sheet = useSheetOpen();
+  const columns = useHomeColumns(sheet || desk.side !== null);
   const numbers = useMemo(() => (d ? { d, thisMonth } : null), [d, thisMonth]);
   const { box, columns: layout } = useBalanced(ORDER[(columns ?? 1) as 1 | 2 | 3], FIXED[(columns ?? 1) as 1 | 2 | 3], 18, numbers);
   const { grow, rows } = useFilled(box, layout, 18, numbers, latest.rows);

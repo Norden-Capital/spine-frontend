@@ -3,6 +3,7 @@
 import { createContext, use, useEffect, useMemo, useOptimistic, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { closePanels } from "./panels";
 import { SidePanel } from "./side-panel";
 import { isDesktopNow } from "./use-desktop";
 
@@ -61,6 +62,11 @@ export function OpenBeside({
     const t = setTimeout(() => setLeaving(false), OUT_MS);
     return () => clearTimeout(t);
   }, [leaving]);
+
+  // A small window has no room for the list, the item and a panel: the newest stays.
+  useEffect(() => {
+    if (want && window.matchMedia("(min-width: 64rem) and (max-width: 79.999rem)").matches) closePanels();
+  }, [want]);
 
   const value = useMemo<Beside>(
     () => ({

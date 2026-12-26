@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { useDates } from "@/components/prefs/prefs-provider";
 import { RechargeSheet } from "@/components/balances/balance-actions";
@@ -10,6 +10,7 @@ import type { ComingItem, Dashboard } from "@/lib/dashboard-types";
 import { todayIn } from "@/lib/prefs";
 import type { Occurrence } from "@/lib/recurring-types";
 import { isHomePath, SIDE_COOKIE } from "./paths";
+import { openPanel, putBehind } from "./panels";
 import { useDesktop } from "./use-desktop";
 
 /** null = that part could not be loaded (the other parts still show). */
@@ -23,6 +24,7 @@ export type DeskData = {
 
 /** One at a time: "Coming up" or your alerts. */
 export type DeskSide = "coming" | "alerts" | null;
+const sideBox = (side: DeskSide) => document.getElementById(side === "alerts" ? "desk-alerts" : "coming-up");
 
 type DeskValue = {
   /** Of the person logged in; null = no name set. */
@@ -74,12 +76,19 @@ export function DeskProvider({
   children: ReactNode;
 }) {
   const [side, show] = useState<DeskSide>(sideOpen ? "coming" : null);
+  const sideNow = useRef(side);
   const setSide = useCallback((next: DeskSide) => {
+    if (next && sideNow.current && next !== sideNow.current) putBehind(sideBox(sideNow.current));
+    sideNow.current = next;
     // Only "Coming up" is still open after a reload.
     document.cookie = `${SIDE_COOKIE}=${next === "coming" ? 1 : 0}; path=/; max-age=31536000; samesite=lax`;
     show(next);
   }, []);
   const desktop = useDesktop();
+  // One panel at a time, with the sheets (panels.ts).
+  useLayoutEffect(() => {
+    if (desktop && side) return openPanel({ el: () => sideBox(side), close: () => setSide(null) });
+  }, [desktop, side, setSide]);
   const pathname = usePathname();
   const pathNow = useRef(pathname);
   useEffect(() => {
@@ -90,6 +99,12 @@ export function DeskProvider({
   const [data, setData] = useState<DeskData | null>(null);
   const [loading, setLoading] = useState(false);
   const [sheet, setSheet] = useState<{ b: Balance; open: boolean } | null>(null);
+  // This sheet is not part of a page: it closes when you go to another one, like the others.
+  const [sheetPath, setSheetPath] = useState(pathname);
+  if (sheetPath !== pathname) {
+    setSheetPath(pathname);
+    if (sheet?.open) setSheet({ ...sheet, open: false });
+  }
   const run = useRef(0);
   const loadedAt = useRef(0);
   const offered = useRef<{ part: Partial<DeskData>; at: number } | null>(null);

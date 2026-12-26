@@ -35,6 +35,11 @@
   --dk-ink-2: rgb(255 255 255 / 0.72);
 }
 
+/* The one size of every panel at the right: sheets, "Coming up", Alerts. */
+:root {
+  --dk-side-open: 360px;
+}
+
 @media (min-width: 64rem) {
   /* ---- colours: black / white, purple and yellow, nothing else. A status goes from ink (fine)
      to yellow (soon) to purple (over, too low). Red stays for errors and delete only. ---- */
@@ -125,9 +130,8 @@
     overflow: clip;
     background: var(--dk-frame);
     --sp-bg: var(--dk-work);
-    /* How much is open at the right (a panel or a sheet), and how much of it is "Coming up" or Alerts. */
+    /* How much is open at the right: 0, or a panel (--dk-side-open). */
     --dk-side-w: 0px;
-    --dk-coming-w: 0px;
     /* All that moves when something opens at the right: the same time and curve, so it is one movement. */
     --dk-move: 340ms cubic-bezier(0.32, 0.72, 0, 1);
     /* Space beside the content, the same on both sides so it is in the exact middle of the window.
@@ -135,7 +139,6 @@
        the wallet and Settings at the right. */
     --dk-l: 72px;
     --dk-r: 72px;
-    --dk-side-open: 272px;
     --dk-search-w: 200px;
   }
   .dk-body {
@@ -268,30 +271,50 @@
     }
   }
 
-  /* ---- "Coming up": closed = no width; it slides open. ---- */
-  .dk-shell:has(.dk-coming[data-open]) {
+  /* ---- the panels at the right ("Coming up", Alerts, and the sheets at the end of this file): the same place
+     and size. They slide in over the frame's right side, and the page makes room in the same movement. One is
+     open at a time; the one before waits behind the new one until it is covered (panels.ts). ---- */
+  .dk-shell:is([data-panel], :has(.dk-coming[data-open])) {
     --dk-side-w: var(--dk-side-open);
-    --dk-coming-w: var(--dk-side-open);
+  }
+  .dk-body {
+    padding-right: var(--dk-side-w);
   }
   .dk-coming {
-    width: 0;
-  }
-  .dk-coming[data-open] {
+    position: fixed;
+    inset: 64px 8px 8px auto;
+    z-index: 39;
     width: var(--dk-side-open);
+    overflow: hidden;
+    border-radius: 0 26px 26px 0;
+  }
+  .dk-coming:not([data-open]) {
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .dk-coming:not([data-open]) > .dk-side-scroll {
+    transform: translateX(100%);
   }
   .dk-side-scroll {
     overflow-y: auto;
     scrollbar-gutter: stable;
     padding-right: 14px;
   }
-  .dk-coming:not([data-open]) {
-    visibility: hidden;
-  }
   @media (prefers-reduced-motion: no-preference) {
     .dk-coming {
-      transition:
-        width var(--dk-move),
-        visibility 340ms;
+      transition: visibility 340ms;
+    }
+    .dk-coming > .dk-side-scroll {
+      transition: transform var(--dk-move);
+    }
+    .dk-coming[data-behind][data-behind] {
+      z-index: 38;
+      visibility: visible;
+      transition: none;
+    }
+    .dk-coming[data-behind][data-behind] > .dk-side-scroll {
+      transform: none;
+      transition: none;
     }
   }
 
@@ -334,7 +357,7 @@
   .dk-home-less {
     display: flex;
   }
-  .dk-shell:not(:has(.dk-coming[data-open])) {
+  .dk-shell:not([data-panel], :has(.dk-coming[data-open])) {
     .dk-home {
       grid-template-columns: minmax(330px, 2fr) minmax(0, 3fr);
     }
@@ -353,7 +376,7 @@
       }
     }
   }
-  .dk-shell:has(.dk-coming[data-open]) {
+  .dk-shell:is([data-panel], :has(.dk-coming[data-open])) {
     @media (min-width: 80rem) {
       .dk-home {
         grid-template-columns: minmax(340px, 2fr) minmax(0, 3fr);
@@ -390,7 +413,7 @@
     background: var(--dk-work);
   }
   @media (min-width: 80rem) {
-    .dk-shell:not(:has(.dk-coming[data-open])) .dk-main :is(.dk-period, .sp-period-bar, .dk-center) {
+    .dk-shell:not([data-panel], :has(.dk-coming[data-open])) .dk-main :is(.dk-period, .sp-period-bar, .dk-center) {
       position: fixed;
       top: 86px;
       left: calc(50% - var(--dk-side-w) / 2);
@@ -398,11 +421,11 @@
       box-shadow: none;
       clip-path: none;
     }
-    .dk-shell:not(:has(.dk-coming[data-open])) .dk-main:is([data-path="/wallet/transactions"], [data-path^="/admin"], [data-path^="/settings"]) .sp-page-header {
+    .dk-shell:not([data-panel], :has(.dk-coming[data-open])) .dk-main:is([data-path="/wallet/transactions"], [data-path^="/admin"], [data-path^="/settings"]) .sp-page-header {
       padding-right: calc(50% + 197px);
     }
     /* Nothing is left in this box then: no second gap. */
-    .dk-shell:not(:has(.dk-coming[data-open])) .dk-fit-col > div:has(> .sp-search-bar:last-child, > .dk-no-chips) {
+    .dk-shell:not([data-panel], :has(.dk-coming[data-open])) .dk-fit-col > div:has(> .sp-search-bar:last-child, > .dk-no-chips) {
       margin-bottom: -16px;
     }
   }
@@ -957,29 +980,10 @@
       animation: none;
     }
   }
-  /* Under 1280 px there is no room for three columns: "Coming up" waits until you close it, and
-     your alerts come over the page. */
+  /* Under 1280 px there is no room for three columns: with an item open, a panel lies over the page. */
   @media (max-width: 79.999rem) {
     .dk-shell.dk-shell:has(main[data-path="/transactions"] .dk-side-slot:not([data-leaving])) {
       --dk-side-w: 0px;
-      --dk-coming-w: 0px;
-    }
-    .dk-shell:has(main[data-path="/transactions"] .dk-side-slot:not([data-leaving])) .dk-coming-toggle {
-      display: none;
-    }
-    .dk-shell:has(main[data-path="/transactions"] .dk-side-slot:not([data-leaving])) aside#coming-up {
-      width: 0;
-      visibility: hidden;
-    }
-    .dk-shell:has(main[data-path="/transactions"] .dk-side-slot:not([data-leaving])) #desk-alerts[data-open] {
-      position: absolute;
-      top: 64px;
-      right: 8px;
-      bottom: 8px;
-      z-index: 11;
-      width: var(--dk-side-open);
-      border-radius: 0 26px 26px 0;
-      box-shadow: -18px 0 36px -18px rgb(0 0 0 / 0.35);
     }
   }
 
@@ -1188,7 +1192,7 @@
      the page makes room for it in the same movement. */
   .sp-sheet-viewport[data-side-sheet][data-side-sheet] {
     inset: 64px 8px 8px auto;
-    width: 400px;
+    width: var(--dk-side-open);
     align-items: stretch;
     padding: 0;
     overflow: hidden;
@@ -1222,41 +1226,25 @@
   .sp-sheet-viewport[data-side-sheet] .sp-sheet.sp-sheet:is([data-starting-style], [data-ending-style]) {
     transform: translateX(100%);
   }
-  .dk-body {
-    padding-right: calc(var(--dk-side-w) - var(--dk-coming-w));
+  /* Behind a new panel: it does not move, and goes away when it is covered. */
+  .sp-sheet-viewport[data-side-sheet][data-side-sheet][data-behind] {
+    z-index: 38;
+    pointer-events: none;
   }
-  /* On Home and on a small window a sheet lies over the page. The wallet's list (month, search and buttons
-     in one line) needs a bigger window. "Coming up" stays where it is, under the sheet. */
-  @media (min-width: 80rem) {
-    body:has([data-side-sheet]:not([data-away]) .sp-sheet:not([data-ending-style])) .dk-shell.dk-shell:not(:has(main:is([data-path="/"], [data-path^="/dashboard"], [data-path="/wallet/transactions"]))) {
-      --dk-side-w: 400px;
-    }
+  .sp-sheet-viewport[data-side-sheet][data-behind] .sp-sheet.sp-sheet.sp-sheet {
+    transform: none;
+    animation: dk-stay 420ms;
   }
-  @media (min-width: 90rem) {
-    body:has([data-side-sheet]:not([data-away]) .sp-sheet:not([data-ending-style])) .dk-shell.dk-shell:has(main[data-path="/wallet/transactions"]) {
-      --dk-side-w: 400px;
-    }
-    body:has([data-side-sheet]:not([data-away]) .sp-sheet:not([data-ending-style])) .dk-shell .dk-main[data-path="/wallet/transactions"] {
-      --dk-search-w: 130px;
-    }
-  }
-
-  /* Tabs in the header (Settings, Admin): with a section open there is no room for the search box too. */
-  @media (min-width: 80rem) and (max-width: 109.999rem) {
-    body:has([data-side-sheet]:not([data-away]) .sp-sheet:not([data-ending-style])) .dk-shell:has(main:is([data-path^="/settings"], [data-path^="/admin"])) .dk-search {
-      display: none;
-    }
-    body:has([data-side-sheet]:not([data-away]) .sp-sheet:not([data-ending-style])) .dk-shell .dk-main.dk-main .dk-center {
-      right: calc(8px + var(--dk-side-w) + var(--dk-r));
-      left: auto;
-      transform: none;
+  @keyframes dk-stay {
+    from {
+      opacity: 1;
     }
   }
   @media (min-width: 90rem) and (max-width: 109.999rem) {
-    .dk-shell:has(.dk-coming[data-open]):has(main[data-path^="/settings"]) .dk-search {
+    .dk-shell:is([data-panel], :has(.dk-coming[data-open])):has(main[data-path^="/settings"]) .dk-search {
       display: none;
     }
-    .dk-shell:has(.dk-coming[data-open]) .dk-main.dk-main .dk-center-wide {
+    .dk-shell:is([data-panel], :has(.dk-coming[data-open])) .dk-main.dk-main .dk-center-wide {
       right: calc(8px + var(--dk-side-w) + var(--dk-r));
       left: auto;
       transform: none;
@@ -1281,14 +1269,20 @@
 
 @media (min-width: 80rem) {
   .dk-shell.dk-shell {
-    --dk-side-open: 336px;
     --dk-search-w: 300px;
+  }
+}
+
+/* A small window with a panel open: the lists have more buttons on the title's line, so a small search. */
+@media (min-width: 64rem) and (max-width: 79.999rem) {
+  .dk-shell.dk-shell:is([data-panel], :has(.dk-coming[data-open])) .dk-main:is([data-path="/transactions"], [data-path="/wallet/transactions"]) {
+    --dk-search-w: 116px;
   }
 }
 
 /* Admin with a panel open: a smaller search, so it stays away from the tabs beside it. */
 @media (min-width: 80rem) and (max-width: 99.999rem) {
-  .dk-shell.dk-shell:has(.dk-coming[data-open]):has(main[data-path^="/admin"]) {
+  .dk-shell.dk-shell:is([data-panel], :has(.dk-coming[data-open])):has(main[data-path^="/admin"]) {
     --dk-search-w: 220px;
   }
 }
