@@ -289,6 +289,8 @@
     border-radius: 0 26px 26px 0;
   }
   .dk-coming:not([data-open]) {
+    /* Under an open one: Alerts comes later in the page, and would close above "Coming up". */
+    z-index: 38;
     visibility: hidden;
     pointer-events: none;
   }
@@ -306,6 +308,10 @@
     }
     .dk-coming > .dk-side-scroll {
       transition: transform var(--dk-move);
+    }
+    .dk-coming[data-gone][data-gone],
+    .dk-coming[data-gone][data-gone] > .dk-side-scroll {
+      transition: none;
     }
     .dk-coming[data-behind][data-behind] {
       z-index: 38;
@@ -736,11 +742,8 @@
     min-height: 0;
     overflow-y: auto;
     padding-top: 0;
-    /* The scroll bar stays inside the round corners, under the column names. */
+    /* The scroll bar goes from the top to the bottom of the card, cut by its round corners. */
     clip-path: inset(0 round 24px);
-  }
-  .dk-list > .dk-table::-webkit-scrollbar-track {
-    margin-block: 42px 20px;
   }
   .dk-list > .dk-table > .dk-row-head {
     position: sticky;
@@ -786,6 +789,11 @@
   .dk-adm .dk-cat-grid > * {
     min-height: 0;
     overflow-y: auto;
+  }
+  /* Other cards that scroll: the round corners cut the bar there too. */
+  .dk-adm .dk-cat-grid > *,
+  .dk-rep-table {
+    clip-path: inset(0 round 24px);
   }
   .dk-cat-grid .sp-full-state,
   .dk-rep-box .sp-full-state {
@@ -900,13 +908,20 @@
   }
 
   /* ---- an item open beside the list ---- */
-  /* One card, as high as the table; what is in it scrolls. */
+  /* One card, as high as the table. All of it scrolls, and its title stays: the scroll bar is as long as the card. */
   .dk-side-panel {
-    display: flex;
-    flex-direction: column;
     min-height: 0;
-    overflow: hidden;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scroll-padding-top: 60px;
+    clip-path: inset(0 round 24px);
     border-radius: 24px;
+    background: var(--sp-panel);
+  }
+  .dk-side-head {
+    position: sticky;
+    top: 0;
+    z-index: 5;
     background: var(--sp-panel);
   }
   /* On the white card the parts are gray, and what is gray on them is white. */
@@ -914,10 +929,6 @@
     --sp-panel: #f3f3f3;
     --sp-soft: #ffffff;
     --sp-soft-hover: #e6e6e6;
-    flex: 1 1 0;
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
     padding: 2px 12px 12px;
   }
   .dark .dk-side-body {
@@ -1260,6 +1271,27 @@
     max-width: 480px;
     max-height: calc(100dvh - 48px);
     border-radius: 26px;
+  }
+  /* The same in a sheet: all of it scrolls; its title and its buttons stay. */
+  .sp-sheet.sp-sheet {
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: 72px 84px;
+  }
+  .sp-sheet > .sp-sheet-body {
+    flex: 1 0 auto;
+    overflow: visible;
+  }
+  .sp-sheet > :is(.sp-sheet-head, .sp-sheet-foot) {
+    position: sticky;
+    z-index: 5;
+    background: var(--sp-sheet);
+  }
+  .sp-sheet > .sp-sheet-head {
+    top: 0;
+  }
+  .sp-sheet > .sp-sheet-foot {
+    bottom: 0;
   }
   .sp-sheet .sp-sheet-handle {
     visibility: hidden;

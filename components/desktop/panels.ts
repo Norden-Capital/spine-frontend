@@ -21,6 +21,7 @@ let clicked: { button: Element | null; at: number } = { button: null, at: 0 };
 /** A copy of a panel that was removed in this very moment (another item: a new sheet takes its place). */
 let removed: HTMLElement | null = null;
 const listeners = new Set<() => void>();
+const waiting = new WeakMap<HTMLElement, number>();
 
 /** Longer than dk-stay in desktop.css: the new one covers it by then, and the closed sheet has asked where the keyboard goes. */
 const BEHIND_MS = 600;
@@ -39,8 +40,19 @@ function sheetOpen() {
 /** It stays where it is, under the new one, until that covers it. */
 export function putBehind(el: HTMLElement | null) {
   if (!el) return;
+  clearTimeout(waiting.get(el));
   el.setAttribute("data-behind", "");
-  setTimeout(() => el.removeAttribute("data-behind"), BEHIND_MS);
+  waiting.set(el, window.setTimeout(() => endBehind(el), BEHIND_MS));
+}
+
+/** It is covered (or it opens again): no longer behind. It goes at once, not with the closing movement. */
+export function endBehind(el: HTMLElement | null) {
+  if (!el?.hasAttribute("data-behind")) return;
+  clearTimeout(waiting.get(el));
+  el.setAttribute("data-gone", "");
+  el.removeAttribute("data-behind");
+  void el.offsetWidth; // the browser takes the new place now, without a transition
+  el.removeAttribute("data-gone");
 }
 
 /** Call it when a panel opens; call the answer when it closes. */

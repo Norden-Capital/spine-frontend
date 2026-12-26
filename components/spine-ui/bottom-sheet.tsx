@@ -113,7 +113,7 @@ export function BottomSheet({
             )}
           >
             <div aria-hidden className="sp-sheet-handle mx-auto mt-[8px] h-[5px] w-[36px] shrink-0 rounded-full bg-(--sp-sheet-handle)" />
-            <div className="shrink-0 px-(--sp-gutter) pt-[16px] pb-[12px] leading-[1.5]">
+            <div className="sp-sheet-head shrink-0 px-(--sp-gutter) pt-[16px] pb-[12px] leading-[1.5]">
               {side ? (
                 <Drawer.Close
                   aria-label="Close"
@@ -129,11 +129,11 @@ export function BottomSheet({
                 </Drawer.Description>
               ) : null}
             </div>
-            <Drawer.Content className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-(--sp-gutter) pb-[12px]">
+            <Drawer.Content className="sp-sheet-body min-h-0 flex-1 overflow-y-auto overscroll-contain px-(--sp-gutter) pb-[12px]">
               {children}
             </Drawer.Content>
             {footer ? (
-              <div className="shrink-0 px-(--sp-gutter) pt-[8px] pb-[calc(env(safe-area-inset-bottom)+16px)]">
+              <div className="sp-sheet-foot shrink-0 px-(--sp-gutter) pt-[8px] pb-[calc(env(safe-area-inset-bottom)+16px)]">
                 {footer}
               </div>
             ) : (

@@ -10,7 +10,7 @@ import type { ComingItem, Dashboard } from "@/lib/dashboard-types";
 import { todayIn } from "@/lib/prefs";
 import type { Occurrence } from "@/lib/recurring-types";
 import { isHomePath, SIDE_COOKIE } from "./paths";
-import { openPanel, putBehind } from "./panels";
+import { endBehind, openPanel, putBehind } from "./panels";
 import { useDesktop } from "./use-desktop";
 
 /** null = that part could not be loaded (the other parts still show). */
@@ -79,6 +79,7 @@ export function DeskProvider({
   const sideNow = useRef(side);
   const setSide = useCallback((next: DeskSide) => {
     if (next && sideNow.current && next !== sideNow.current) putBehind(sideBox(sideNow.current));
+    if (next) endBehind(sideBox(next));
     sideNow.current = next;
     // Only "Coming up" is still open after a reload.
     document.cookie = `${SIDE_COOKIE}=${next === "coming" ? 1 : 0}; path=/; max-age=31536000; samesite=lax`;

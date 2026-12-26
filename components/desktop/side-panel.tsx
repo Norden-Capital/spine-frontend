@@ -39,7 +39,7 @@ export function SidePanel({
 
   return (
     <section ref={ref} aria-label={label} data-testid="side-panel" className="dk-side-panel min-w-0">
-      <div className="hidden shrink-0 items-center justify-between py-[12px] pr-[12px] pl-[18px] lg:flex">
+      <div className="dk-side-head hidden shrink-0 items-center justify-between py-[12px] pr-[12px] pl-[18px] lg:flex">
         <h2 className="text-[1.0625rem] leading-snug font-medium text-(--sp-text)">{label}</h2>
         <Tip label={"Close (Esc)"} side="bottom">
 <Link
