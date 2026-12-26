@@ -1,13 +1,13 @@
 "use client";
 
-import { useOptimistic, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { api, errorMessage } from "@/lib/api";
 import { signedMoney, type Totals, type Transaction } from "@/lib/transactions-types";
 import { walletCurrencyOf, type WalletCurrency, type WalletTx } from "@/lib/wallet-types";
 import { TxLogo } from "@/components/expenses/tx-logo";
 import { useDates } from "@/components/prefs/prefs-provider";
 import { TableHead } from "@/components/desktop/desk-table";
+import { useBeside } from "@/components/desktop/open-beside";
 import { isDesktopNow } from "@/components/desktop/use-desktop";
 import { todayIn } from "@/lib/prefs";
 import { shortDay } from "@/lib/repeat-schedule";
@@ -45,20 +45,16 @@ export function TxList({
   apiPath,
   hrefBase,
   empty,
-  beside,
 }: {
   first: ListPage;
   query: string;
   apiPath: string;
   hrefBase: string;
   empty: React.ReactNode;
-  /**
-   * Company list, desktop: a click opens the item beside the list (?open=<id>) and not its page.
-   * null = nothing open. On a phone a tap always opens the page.
-   */
-  beside?: { open: string | null };
 }) {
-  const router = useRouter();
+  // Company list, desktop: a click opens the item beside the list (?open=<id>) and not its page.
+  // On a phone a tap always opens the page.
+  const beside = useBeside();
   const dates = useDates();
   // Wallet rows show their own currency; company rows stay "$".
   const today = todayIn(dates.settings.zone);
@@ -76,7 +72,7 @@ export function TxList({
   if (shown !== first) {
     setShown(first);
     // Only another item was opened beside the list: same rows, so keep the "Load more" ones.
-    const same = beside !== undefined && JSON.stringify(shown.items) === JSON.stringify(first.items);
+    const same = beside !== null && JSON.stringify(shown.items) === JSON.stringify(first.items);
     if (!same) {
       setItems(first.items);
       setPage(first.page ?? 0);
@@ -101,21 +97,12 @@ export function TxList({
     }
   }
 
-  // The clicked row is marked at once, before the server answers.
-  const [opening, startOpen] = useTransition();
-  const [open, setOpen] = useOptimistic(beside?.open ?? null);
   const openBeside = (id: string) => (e: React.MouseEvent) => {
     if (!isDesktopNow() || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     // Not a page change: no page skeleton (NavPending listens on window).
     e.stopPropagation();
-    if (id === open) return;
-    const q = new URLSearchParams(window.location.search);
-    q.set("open", id);
-    startOpen(() => {
-      setOpen(id);
-      router.push(`${hrefBase}?${q}`, { scroll: false });
-    });
+    beside?.show(id);
   };
 
   const byDay = new Map<string, Row[]>();
@@ -126,7 +113,7 @@ export function TxList({
       {items.length === 0 ? (
         empty
       ) : (
-        <div className="dk-table contents" aria-busy={opening || undefined}>
+        <div className="dk-table contents" aria-busy={beside?.opening || undefined}>
           <TableHead by={!wallet} />
           {[...byDay].map(([day, rows]) => (
             <section
@@ -151,7 +138,7 @@ export function TxList({
                       date: shortDay(tx.date, { dateFormat: dates.settings.dateFormat, today, weekday: true }),
                       by: wallet ? undefined : (tx.createdBy?.name ?? ""),
                     }}
-                    current={open === tx.id}
+                    current={beside?.open === tx.id}
                     onClick={beside ? openBeside(tx.id) : undefined}
                     amount={signedMoney(
                       tx.amount,

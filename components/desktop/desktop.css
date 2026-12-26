@@ -125,7 +125,11 @@
     overflow: clip;
     background: var(--dk-frame);
     --sp-bg: var(--dk-work);
+    /* How much is open at the right (a panel or a sheet), and how much of it is "Coming up" or Alerts. */
     --dk-side-w: 0px;
+    --dk-coming-w: 0px;
+    /* All that moves when something opens at the right: the same time and curve, so it is one movement. */
+    --dk-move: 340ms cubic-bezier(0.32, 0.72, 0, 1);
     /* Space beside the content, the same on both sides so it is in the exact middle of the window.
        The small pills are in it, 44 px wide, 12 px from the edge: All / Out / In at the left,
        the wallet and Settings at the right. */
@@ -199,11 +203,21 @@
   /* The wallet and Settings: they move with the panel at the right. */
   .dk-foot {
     right: calc(8px + var(--dk-side-w) + 12px);
-    transition: right 300ms var(--sp-ease);
   }
-  @media (prefers-reduced-motion: reduce) {
-    .dk-foot {
-      transition: none;
+  /* Only these parts move, not a variable on the shell: that would restyle the whole page in each frame. */
+  @media (prefers-reduced-motion: no-preference) {
+    .dk-body {
+      transition: padding-right var(--dk-move);
+    }
+    .dk-foot,
+    .dk-search,
+    .dk-dates,
+    .dk-main .sp-search-bar,
+    .dk-main .sp-page-header > div:last-child {
+      transition: right var(--dk-move);
+    }
+    .dk-main :is(.dk-period, .sp-period-bar, .dk-center) {
+      transition: left var(--dk-move);
     }
   }
 
@@ -257,12 +271,13 @@
   /* ---- "Coming up": closed = no width; it slides open. ---- */
   .dk-shell:has(.dk-coming[data-open]) {
     --dk-side-w: var(--dk-side-open);
+    --dk-coming-w: var(--dk-side-open);
   }
   .dk-coming {
     width: 0;
   }
   .dk-coming[data-open] {
-    width: var(--dk-side-w);
+    width: var(--dk-side-open);
   }
   .dk-side-scroll {
     overflow-y: auto;
@@ -275,12 +290,8 @@
   @media (prefers-reduced-motion: no-preference) {
     .dk-coming {
       transition:
-        width 300ms var(--sp-ease),
-        visibility 300ms;
-    }
-    .dk-search,
-    .dk-dates {
-      transition: right 300ms var(--sp-ease);
+        width var(--dk-move),
+        visibility 340ms;
     }
   }
 
@@ -537,14 +548,12 @@
     --sp-money-in: #50a774;
     --sp-money-out: #c28881;
   }
-  /* Expenses has no month switch and no filter chips: this box is empty (then no second gap). */
   .dk-main[data-path="/transactions"] {
     --dk-search-w: 200px;
   }
-  .dk-shell .dk-main[data-path="/transactions"] .dk-fit-col > div:has(> .sp-search-bar:last-child, > .dk-no-chips) {
-    margin-bottom: -16px;
-  }
-  .dk-shell .dk-main[data-path="/transactions"] .dk-split:has(> .dk-side-panel) > .dk-fit-col > div:has(> .sp-search-bar:last-child, > .dk-no-chips) {
+  /* Expenses has no month switch and no filter chips: this box is empty, so no second gap. Not by
+     :last-child: an open sheet adds its own parts after the search, and the table would jump. */
+  .dk-shell .dk-main.dk-main[data-path="/transactions"] .dk-split > .dk-fit-col > div:has(> .sp-search-bar) {
     margin-bottom: 0;
   }
   @media (min-width: 80rem) {
@@ -868,7 +877,7 @@
   }
 
   /* ---- an item open beside the list ---- */
-  /* One card, as high as the table beside it; what is in it scrolls. */
+  /* One card, as high as the table; what is in it scrolls. */
   .dk-side-panel {
     display: flex;
     flex-direction: column;
@@ -893,53 +902,76 @@
     --sp-soft: #101010;
     --sp-soft-hover: #363636;
   }
-  .dk-main .dk-split:has(> .dk-side-panel) .sp-page-header {
-    padding-right: 0;
-  }
-  .dk-split:has(> .dk-side-panel) {
+  /* The title, the filters (empty), then the table with the open item beside it. The second column opens
+     and closes: the table gets narrower in the same movement as the card comes in. */
+  .dk-split {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 360px;
-    /* The title, the filters, then the table with the open item beside it. */
+    grid-template-columns: minmax(0, 1fr) 0px;
     grid-template-rows: auto auto minmax(0, 1fr);
-    gap: 0 18px;
+    transition: grid-template-columns var(--dk-move);
   }
-  .dk-split:has(> .dk-side-panel) > .dk-fit-col {
+  .dk-split:has(> .dk-side-slot:not([data-leaving])) {
+    grid-template-columns: minmax(0, 1fr) 378px;
+  }
+  .dk-split > .dk-fit-col {
     display: contents;
   }
-  .dk-split:has(> .dk-side-panel) > .dk-fit-col > * {
-    grid-column: 1;
+  .dk-split > .dk-fit-col > * {
+    grid-column: 1 / -1;
     min-width: 0;
   }
-  .dk-split:has(> .dk-side-panel) > .dk-fit-col > :not(:last-child) {
+  .dk-split > .dk-fit-col > :not(:last-child) {
     margin-bottom: 16px;
   }
-  .dk-split > .dk-side-panel {
+  .dk-split > .dk-fit-col > :last-child {
+    grid-area: 3 / 1;
+  }
+  .dk-side-slot {
     grid-area: 3 / 2;
+    min-width: 0;
+    min-height: 0;
+    overflow: clip;
   }
-  .dk-split:has(> .dk-side-panel) > .dk-fit-col > :last-child {
-    grid-row: 3;
+  .dk-side-slot[data-leaving] {
+    pointer-events: none;
   }
-  @media (min-width: 80rem) {
-    .dk-shell:not(:has(.dk-coming[data-open])) .dk-split:has(> .dk-side-panel) > .dk-fit-col > div:has(> .sp-search-bar:last-child, > .dk-no-chips) {
-      margin-bottom: 0;
+  /* Always its full width, so nothing in it moves while the column opens. */
+  .dk-side-slot > .dk-side-panel {
+    width: 360px;
+    height: 100%;
+    margin-left: 18px;
+  }
+  .dk-side-body > * {
+    animation: dk-fade-in 160ms ease-out both;
+  }
+  @keyframes dk-fade-in {
+    from {
+      opacity: 0;
     }
   }
-  @media (min-width: 90rem) {
-    .dk-shell .dk-split:has(> .dk-side-panel) > .dk-fit-col > div:has(> .sp-search-bar:last-child, > .dk-no-chips) {
-      margin-bottom: 0;
+  @media (prefers-reduced-motion: reduce) {
+    .dk-split {
+      transition: none;
+    }
+    .dk-side-body > * {
+      animation: none;
     }
   }
   /* Under 1280 px there is no room for three columns: "Coming up" waits until you close it, and
      your alerts come over the page. */
   @media (max-width: 79.999rem) {
-    .dk-shell:has(main[data-path="/transactions"] .dk-side-panel) {
+    .dk-shell.dk-shell:has(main[data-path="/transactions"] .dk-side-slot:not([data-leaving])) {
       --dk-side-w: 0px;
+      --dk-coming-w: 0px;
     }
-    .dk-shell:has(main[data-path="/transactions"] .dk-side-panel) .dk-coming-toggle,
-    .dk-shell:has(main[data-path="/transactions"] .dk-side-panel) aside#coming-up {
+    .dk-shell:has(main[data-path="/transactions"] .dk-side-slot:not([data-leaving])) .dk-coming-toggle {
       display: none;
     }
-    .dk-shell:has(main[data-path="/transactions"] .dk-side-panel) #desk-alerts[data-open] {
+    .dk-shell:has(main[data-path="/transactions"] .dk-side-slot:not([data-leaving])) aside#coming-up {
+      width: 0;
+      visibility: hidden;
+    }
+    .dk-shell:has(main[data-path="/transactions"] .dk-side-slot:not([data-leaving])) #desk-alerts[data-open] {
       position: absolute;
       top: 64px;
       right: 8px;
@@ -1152,7 +1184,8 @@
     min-height: calc(100svh - 64px - 8px - 22px - 62px) !important;
   }
 
-  /* Actions (add, edit, recharge, filters…): a section at the right, where "Coming up" is. */
+  /* Actions (add, edit, recharge, filters…): a section at the right, where "Coming up" is. It slides in and
+     the page makes room for it in the same movement. */
   .sp-sheet-viewport[data-side-sheet][data-side-sheet] {
     inset: 64px 8px 8px auto;
     width: 400px;
@@ -1169,42 +1202,41 @@
     /* On the panel, not on the box around it: the line slides away with the panel. */
     border-left: 1px solid var(--sp-divider);
     transform: none;
+    /* The same movement as the page (--dk-move; the sheet is not inside .dk-shell). */
+    transition-duration: 340ms;
+  }
+  /* An animation, not only the transition: some sheets are made already open (the filters) and would just appear. */
+  .sp-sheet-viewport[data-side-sheet] .sp-sheet.sp-sheet:not([data-ending-style]) {
+    animation: dk-sheet-in 340ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  @keyframes dk-sheet-in {
+    from {
+      transform: translateX(100%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sp-sheet-viewport[data-side-sheet] .sp-sheet.sp-sheet:not([data-ending-style]) {
+      animation: none;
+    }
   }
   .sp-sheet-viewport[data-side-sheet] .sp-sheet.sp-sheet:is([data-starting-style], [data-ending-style]) {
     transform: translateX(100%);
   }
   .dk-body {
-    transition: padding-right 300ms var(--sp-ease);
+    padding-right: calc(var(--dk-side-w) - var(--dk-coming-w));
   }
-  @media (prefers-reduced-motion: reduce) {
-    .dk-body {
-      transition: none;
-    }
-  }
-  /* The page makes room for it. On Home and on a small window it lies over the page; the lists
-     (month, search and buttons in one line) need a bigger window. */
+  /* On Home and on a small window a sheet lies over the page. The wallet's list (month, search and buttons
+     in one line) needs a bigger window. "Coming up" stays where it is, under the sheet. */
   @media (min-width: 80rem) {
-    body:has([data-side-sheet]:not([data-away]) .sp-sheet:not([data-ending-style])) .dk-shell:not(:has(main:is([data-path="/"], [data-path^="/dashboard"]), main[data-path$="/transactions"])) {
+    body:has([data-side-sheet]:not([data-away]) .sp-sheet:not([data-ending-style])) .dk-shell.dk-shell:not(:has(main:is([data-path="/"], [data-path^="/dashboard"], [data-path="/wallet/transactions"]))) {
       --dk-side-w: 400px;
-    }
-    body:has([data-side-sheet]:not([data-away]) .sp-sheet:not([data-ending-style])) .dk-shell:not(:has(main:is([data-path="/"], [data-path^="/dashboard"]), main[data-path$="/transactions"])) .dk-body {
-      padding-right: 400px;
-    }
-    body:has([data-side-sheet]:not([data-away]) .sp-sheet:not([data-ending-style])) .dk-shell:not(:has(main:is([data-path="/"], [data-path^="/dashboard"]), main[data-path$="/transactions"])) .dk-coming {
-      display: none;
     }
   }
   @media (min-width: 90rem) {
-    body:has([data-side-sheet]:not([data-away]) .sp-sheet:not([data-ending-style])) .dk-shell:has(main[data-path$="/transactions"]) {
+    body:has([data-side-sheet]:not([data-away]) .sp-sheet:not([data-ending-style])) .dk-shell.dk-shell:has(main[data-path="/wallet/transactions"]) {
       --dk-side-w: 400px;
     }
-    body:has([data-side-sheet]:not([data-away]) .sp-sheet:not([data-ending-style])) .dk-shell:has(main[data-path$="/transactions"]) .dk-body {
-      padding-right: 400px;
-    }
-    body:has([data-side-sheet]:not([data-away]) .sp-sheet:not([data-ending-style])) .dk-shell:has(main[data-path$="/transactions"]) .dk-coming {
-      display: none;
-    }
-    body:has([data-side-sheet]:not([data-away]) .sp-sheet:not([data-ending-style])) .dk-shell .dk-main[data-path$="/transactions"] {
+    body:has([data-side-sheet]:not([data-away]) .sp-sheet:not([data-ending-style])) .dk-shell .dk-main[data-path="/wallet/transactions"] {
       --dk-search-w: 130px;
     }
   }

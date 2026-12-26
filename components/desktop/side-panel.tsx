@@ -1,18 +1,27 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, type ReactNode } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { IconCloseGlyph, SpSkeleton } from "@/components/spine-ui";
 import { Tip } from "@/components/ui/tip";
 import { isDesktopNow } from "./use-desktop";
 
 /**
- * Desktop: an item open beside its list (the page's address holds which one, so a reload, a shared
+ * Desktop: an item open beside its list, see open-beside.tsx (the page's address holds which one, so a reload, a shared
  * link and Back work). × or Esc closes it. On a phone the same address shows only the item.
  */
-export function SidePanel({ closeHref, label, children }: { closeHref: string; label: string; children: ReactNode }) {
-  const router = useRouter();
+export function SidePanel({
+  closeHref,
+  label,
+  onClose,
+  children,
+}: {
+  closeHref: string;
+  label: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const close = useEffectEvent(onClose);
   const ref = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -22,11 +31,11 @@ export function SidePanel({ closeHref, label, children }: { closeHref: string; l
       if (!ref.current?.getClientRects().length) return;
       if (document.querySelector("[role=dialog], [role=alertdialog], [role=menu]")) return;
       if (e.target instanceof Element && e.target.closest("input, textarea, select")) return;
-      router.push(closeHref, { scroll: false });
+      close();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [closeHref, router]);
+  }, []);
 
   return (
     <section ref={ref} aria-label={label} data-testid="side-panel" className="dk-side-panel min-w-0">
@@ -37,7 +46,12 @@ export function SidePanel({ closeHref, label, children }: { closeHref: string; l
           href={closeHref}
           scroll={false}
           aria-label="Close"
-          
+          onClick={(e) => {
+            if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            e.stopPropagation();
+            onClose();
+          }}
           className="flex size-[36px] items-center justify-center rounded-full bg-(--sp-soft) text-(--sp-text) outline-none hover:bg-(--dk-hover) focus-visible:ring-3 focus-visible:ring-(--sp-ring) [&_svg]:size-[13px]"
         >
           <IconCloseGlyph aria-hidden />

@@ -26,8 +26,8 @@ import { periodName } from "@/components/filters/period";
 import { ListDates } from "@/components/desktop/list-dates";
 import { TxList, type ListPage } from "@/components/transactions/tx-list";
 import { TransactionDetail } from "@/components/transactions/transaction-detail";
-import { SidePanel, TransactionPanelSk } from "@/components/desktop/side-panel";
-import { cn } from "@/lib/utils";
+import { OpenBeside } from "@/components/desktop/open-beside";
+import { TransactionPanelSk } from "@/components/desktop/side-panel";
 import { PageEmpty } from "@/components/nav/page-empty";
 import { HeaderAddLink } from "@/components/nav/header-add-link";
 
@@ -70,8 +70,19 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
   ]);
 
   return (
-    <div className="dk-split dk-fit">
-      <div className={cn("dk-fit-col flex min-w-0 flex-col gap-4", open && "max-lg:hidden")}>
+    <OpenBeside
+      open={open}
+      closeHref={closeHref}
+      label="Transaction"
+      skeleton={<TransactionPanelSk />}
+      item={
+        open ? (
+          <Suspense key={open} fallback={<TransactionPanelSk />}>
+            <TransactionDetail id={open} beside />
+          </Suspense>
+        ) : null
+      }
+    >
         <PageHeader
           title="Expenses"
           subtitle={
@@ -122,7 +133,6 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
             query={query}
             apiPath="/transactions"
             hrefBase="/transactions"
-            beside={{ open }}
             empty={
               hasFilters(filters) ? (
                 <PageEmpty icon={<IconNoResults />} title="Nothing matches these filters" />
@@ -140,15 +150,7 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
             text="Please try again later."
           />
         )}
-      </div>
-      {open ? (
-        <SidePanel closeHref={closeHref} label="Transaction">
-          <Suspense key={open} fallback={<TransactionPanelSk />}>
-            <TransactionDetail id={open} beside />
-          </Suspense>
-        </SidePanel>
-      ) : null}
-    </div>
+    </OpenBeside>
   );
 }
 
