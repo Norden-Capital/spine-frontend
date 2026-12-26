@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Notifications" };
 export default function NotificationsPage() {
   return (
     <>
-      <PageHeader back={{ href: "/settings", label: "Back to settings" }} title="Notifications" />
+      <PageHeader back={{ href: "/settings", label: "Back to settings" }} title="Notifications" className="lg:hidden" />
       <NotificationsSettings />
     </>
   );

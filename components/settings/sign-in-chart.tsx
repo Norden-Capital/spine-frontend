@@ -125,7 +125,8 @@ export function SignInChart({
             </span>
           </>
         ) : (
-          <span className="text-(--sp-text-muted)">Tap a square to see that day.</span>
+          <span className="text-(--sp-text-muted)"><span className="lg:hidden">Tap a square to see that day.</span>
+            <span className="hidden lg:inline">Point at a day to see it.</span></span>
         )}
       </p>
     </div>

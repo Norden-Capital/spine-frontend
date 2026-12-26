@@ -3,6 +3,7 @@ import { IconLock, IconPalette, IconUser } from "@/components/spine-ui";
 import { getDateSettings } from "@/lib/prefs-server";
 import { IconTile, PageHeader, RowGroup, SpRow } from "@/components/spine-ui";
 import { LogoutButton } from "@/components/auth/logout-button";
+import { AccountSections } from "@/components/settings/account-sections";
 import { getMe } from "@/components/settings/settings-data";
 import { SettingsProfile } from "@/components/settings/settings-profile";
 import { NotificationBing } from "iconsax-react";
@@ -50,6 +51,7 @@ export default async function SettingsHubPage() {
 
   return (
     <>
+      <div className="contents lg:hidden">
       <PageHeader title="Settings" />
       {me ? <SettingsProfile me={me} dates={dates} /> : null}
       <RowGroup>
@@ -71,6 +73,11 @@ export default async function SettingsHubPage() {
         </nav>
       </RowGroup>
       <LogoutButton />
+      </div>
+      {/* Desktop: the tabs are the list, so this address shows the first one. */}
+      <div className="hidden lg:block">
+        <AccountSections me={me} dates={dates} />
+      </div>
     </>
   );
 }

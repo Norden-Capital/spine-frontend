@@ -114,7 +114,7 @@ export function NotificationsSettings() {
         </div>
         <p className="mt-[14px] text-[0.75rem] leading-snug text-(--sp-text-muted)">{text}</p>
         {push === "loading" || push === "unsupported" || push === "disabled" ? null : (
-          <div className="mt-[16px] space-y-[8px]">
+          <div className="dk-set-btns mt-[16px] space-y-[8px]">
             {on ? (
               <>
                 <SpButton
@@ -165,10 +165,10 @@ export function NotificationsSettings() {
       </SpPanel>
 
       <SpPanel title="What you get">
-        <ul className="space-y-[14px]">
+        <ul className="space-y-[14px] lg:grid lg:grid-cols-3 lg:gap-[10px] lg:space-y-0">
           {WHAT.map((w) => (
-            <li key={w.title} className="flex items-start gap-[12px]">
-              <span className="flex size-[33px] shrink-0 items-center justify-center rounded-full bg-(--sp-soft) text-(--sp-text)">{w.icon}</span>
+            <li key={w.title} className="flex items-start gap-[12px] lg:flex-col lg:rounded-[18px] lg:bg-(--sp-soft) lg:p-[14px]">
+              <span className="flex size-[33px] shrink-0 items-center justify-center rounded-full bg-(--sp-soft) text-(--sp-text) lg:bg-(--sp-panel)">{w.icon}</span>
               <div className="min-w-0 flex-1">
                 <p className="text-[0.8125rem] leading-snug font-medium text-(--sp-text)">{w.title}</p>
                 <p className="mt-[2px] text-[0.6875rem] leading-snug text-(--sp-text-muted)">{w.text}</p>

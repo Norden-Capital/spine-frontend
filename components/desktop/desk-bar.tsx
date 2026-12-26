@@ -249,7 +249,7 @@ export function DeskFoot({ user }: { user: CurrentUser }) {
   return (
     <div className="dk-chrome fixed bottom-[30px] left-[39px] z-10 hidden flex-col gap-[4px] rounded-full bg-(--sp-panel) p-[4px] shadow-[0_1px_2px_rgb(0_0_0/.06)] lg:flex">
       <FootLink href="/wallet" label="Private wallet" icon={<IconWallet aria-hidden />} on={under(path, "/wallet")} />
-      <FootLink href="/settings" label="Settings" icon={<IconSettings aria-hidden />} on={under(path, "/settings")} />
+      <FootLink href="/settings/account" label="Settings" icon={<IconSettings aria-hidden />} on={under(path, "/settings")} />
       <DeskAccount user={user} />
     </div>
   );

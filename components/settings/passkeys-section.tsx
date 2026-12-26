@@ -161,7 +161,7 @@ export function PasskeysSection({ passkeys }: { passkeys: Passkey[] | null }) {
         <SpButton className="mt-[14px] w-full" icon={<IconFaceId aria-hidden />} onClick={() => setAddOpen(true)}>
           Add Face ID / fingerprint
         </SpButton>
-        <p className="mt-[10px] text-center text-[0.625rem] leading-snug text-(--sp-text-faint)">
+        <p className="mt-[10px] text-center text-[0.625rem] lg:text-left leading-snug text-(--sp-text-faint)">
           Give it a name, then confirm with your face or finger.
         </p>
       </section>

@@ -13,6 +13,7 @@ import {
   type TextSize,
   type Theme,
 } from "@/lib/prefs";
+import { useDevice } from "@/lib/push";
 import { usePrefs } from "@/components/prefs/prefs-provider";
 import {
   BottomSheet,
@@ -78,6 +79,7 @@ export function PreferencesForm() {
   const { prefs, zone, deviceZone, setPrefs } = usePrefs();
   const [status, setStatus] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [zoneOpen, setZoneOpen] = useState(false);
+  const { word: device } = useDevice();
 
   async function save(change: Partial<Preferences>) {
     const before = prefs;
@@ -107,7 +109,7 @@ export function PreferencesForm() {
       </p>
       {status?.kind === "error" && <SettingsNotice kind="error">{status.text}</SettingsNotice>}
 
-      <SpPanel title="Theme" description="Auto follows your phone (light or dark).">
+      <SpPanel title="Theme" description={`Auto follows your ${device} (light or dark).`}>
         <ThemeCards
           value={THEME_TO_KIT[prefs.theme]}
           onValueChange={(v) => THEME_FROM_KIT[v] !== prefs.theme && save({ theme: THEME_FROM_KIT[v] })}
@@ -160,7 +162,7 @@ export function PreferencesForm() {
                   <IconClock />
                 </IconTile>
               }
-              title={prefs.timeZone ? prettyZone(prefs.timeZone) : "Follow my phone"}
+              title={prefs.timeZone ? prettyZone(prefs.timeZone) : `Follow my ${device}`}
               subtitle={prefs.timeZone ? "Tap to change" : `Now: ${prettyZone(deviceZone)}`}
               onClick={() => setZoneOpen(true)}
               trailing={<IconChevronRight aria-hidden className="size-[18px] shrink-0 text-(--sp-text-faint)" />}
@@ -278,6 +280,7 @@ function ZonePicker({
   onPick: (zone: string | null) => void;
 }) {
   const [query, setQuery] = useState("");
+  const { word: device } = useDevice();
   const zones = useMemo(() => Intl.supportedValuesOf("timeZone"), []);
   const q = query.trim().toLowerCase().replaceAll(" ", "_");
   const shown = q ? zones.filter((z) => z.toLowerCase().includes(q)) : zones;
@@ -329,7 +332,7 @@ function ZonePicker({
         />
       </div>
       <div role="listbox" aria-label="Time zones" className="space-y-[2px]">
-        {!q && row(null, `Follow my phone (${prettyZone(deviceZone)})`)}
+        {!q && row(null, `Follow my ${device} (${prettyZone(deviceZone)})`)}
         {shown.map((z) => row(z, prettyZone(z)))}
         {shown.length === 0 && (
           <p className="px-[12px] py-[24px] text-center text-[0.8125rem] text-(--sp-text-muted)">No time zone found.</p>

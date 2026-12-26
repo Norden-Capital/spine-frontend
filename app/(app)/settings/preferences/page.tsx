@@ -12,6 +12,7 @@ export default function PreferencesPage() {
         back={{ href: "/settings", label: "Back to settings" }}
         title="Preferences"
         subtitle="Changes show right away and are saved."
+        className="lg:hidden"
       />
       <PreferencesForm />
     </>

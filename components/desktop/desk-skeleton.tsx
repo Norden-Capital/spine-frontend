@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { PageHeader, SpSkeleton } from "@/components/spine-ui";
+import { SettingsTop } from "@/components/nav/settings-top";
+import { SettingsSideSk } from "@/components/settings/settings-side-sk";
 import { HOME_COLUMN, HOME_GRID } from "./desk-parts";
 import { isHomePath, railHeight, RECENT_ROWS } from "./paths";
 
@@ -90,11 +92,11 @@ const TITLES: [RegExp, string, string?][] = [
   [/^\/balances$/, "Balances", "Company · accounts you top up"],
   [/^\/wallet$/, "Wallet", "Personal · only you"],
   [/^\/wallet\/transactions$/, "Wallet transactions", "Personal · only you"],
-  [/^\/settings$/, "Settings"],
   [/^\/admin/, "Admin"],
 ];
 
 const isList = (p: string) => /^\/(wallet\/)?transactions$/.test(p);
+const isSettings = (p: string) => /^\/settings/.test(p);
 const isAdmin = (p: string) => /^\/admin/.test(p) && !/^\/admin\/users\/./.test(p);
 
 /** ‹ month › in the middle of the header. */
@@ -116,6 +118,24 @@ function buttons(p: string): ReactNode {
       ))}
     </div>
   ) : undefined;
+}
+
+/** The settings as rows: a name at the left, a box at the right. */
+function SettingsRows({ path }: { path: string }) {
+  const rows = path.endsWith("/preferences") ? [160, 140, 124, 250] : path.endsWith("/security") ? [44, 116] : path.endsWith("/notifications") ? [44, 128] : [214, 250];
+  return (
+    <div className="px-[14px]">
+      {rows.map((h, i) => (
+        <div key={i} className="flex gap-[32px] border-b border-(--sp-divider) py-[24px] last:border-0">
+          <div className="w-[clamp(190px,30cqw,270px)] shrink-0">
+            <SpSkeleton className="h-[12px] w-[110px]" />
+            <SpSkeleton className="mt-[10px] h-[9px] w-[80%]" />
+          </div>
+          <SpSkeleton className="max-w-[620px] flex-1 rounded-[18px]" style={{ height: h }} />
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function shape(path: string): ReactNode {
@@ -222,20 +242,11 @@ function shape(path: string): ReactNode {
       </div>
     );
   }
-  if (path === "/settings") {
+  if (isSettings(path)) {
     return (
-      <div className="grid max-w-[1100px] grid-cols-2 items-start gap-[18px]">
-        <div className="flex flex-col gap-[16px]">
-          <Front h={202} />
-          <Box h={102} />
-        </div>
-        <div className="flex flex-col gap-[16px]">
-          <div className={`${PANEL} p-[8px]`}>
-            <Rows n={4} h={56} icon={33} more={false} />
-          </div>
-          <Box h={52} />
-        </div>
-      </div>
+      <Two side={<SettingsSideSk />}>
+        <SettingsRows path={path} />
+      </Two>
     );
   }
   return (
@@ -248,11 +259,18 @@ function shape(path: string): ReactNode {
   );
 }
 
-export function DeskSkeleton({ path, noTitle }: { path: string; noTitle?: boolean }) {
+export function DeskSkeleton({ path, noTitle, inside }: { path: string; noTitle?: boolean; /** In the settings layout: only the panel is new. */ inside?: boolean }) {
   const p = path.replace(/\/+$/, "") || "/";
   const known = TITLES.find(([re]) => re.test(p) && (re.source !== "^\\/admin" || isAdmin(p)));
   const rail = railHeight(p);
-  const fit = isAdmin(p) ? (noTitle ? "dk-grow" : "dk-adm") : isList(p) || p === "/recurring" || p === "/balances" ? "dk-fit dk-fit-col" : "";
+  if (isSettings(p) && inside) {
+    return (
+      <div className="hidden lg:block">
+        <SettingsRows path={p} />
+      </div>
+    );
+  }
+  const fit = isSettings(p) ? "dk-adm" : isAdmin(p) ? (noTitle ? "dk-grow" : "dk-adm") : isList(p) || p === "/recurring" || p === "/balances" ? "dk-fit dk-fit-col" : "";
   return (
     <div className={`hidden flex-col gap-[16px] lg:flex ${fit}`}>
       {rail ? (
@@ -262,7 +280,9 @@ export function DeskSkeleton({ path, noTitle }: { path: string; noTitle?: boolea
           style={{ height: rail }}
         />
       ) : null}
-      {noTitle ? null : known ? (
+      {isSettings(p) ? (
+        <SettingsTop path={p} />
+      ) : noTitle ? null : known ? (
         <PageHeader title={known[1]} subtitle={known[2]} action={buttons(p)} />
       ) : (
         <div className="sp-page-header flex items-center gap-[12px]">

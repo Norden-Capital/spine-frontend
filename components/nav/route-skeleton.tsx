@@ -1311,7 +1311,7 @@ export function RouteSkeleton({ scope = "app", path }: { scope?: SkeletonScope; 
     <div role="status" aria-busy="true" className={inLayout ? "dk-grow flex flex-col gap-[16px]" : undefined}>
       <span className="sr-only">Loading…</span>
       <div className={inLayout ? "contents lg:hidden" : "lg:hidden"}>{body}</div>
-      <DeskSkeleton path={path ?? pathname} noTitle={scope === "admin"} />
+      <DeskSkeleton path={path ?? pathname} noTitle={scope === "admin"} inside={scope === "settings"} />
     </div>
   );
 }

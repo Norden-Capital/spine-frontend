@@ -14,7 +14,7 @@ export default async function SecurityPage() {
   const passkeys = await getPasskeys();
   return (
     <>
-      <PageHeader back={{ href: "/settings", label: "Back to settings" }} title="Security" />
+      <PageHeader back={{ href: "/settings", label: "Back to settings" }} title="Security" className="lg:hidden" />
       <ChangePasswordCard />
       <PasskeysSection passkeys={passkeys} />
     </>

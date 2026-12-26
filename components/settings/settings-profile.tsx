@@ -32,18 +32,25 @@ export async function SettingsProfile({ me, dates }: { me: MyAccount; dates: Dat
 
   return (
     <>
-      {/* The kit card has no picture slot: our face button sits over its initials circle. */}
-      <div className="relative">
-        <ProfileHero
-          name={displayName(me)}
-          email={me.email}
-          role={roleLabel(me.role)}
-          status={STATUS[me.status] ?? me.status}
-          since={`Member since ${monthYear(me.createdAt, dates.zone)}`}
-        />
-        <ProfileAvatarButton seed={seedOf(me)} isDefault={me.avatarIsDefault ?? !me.avatarSeed} name={displayName(me)} />
-      </div>
+      <ProfileCard me={me} dates={dates} />
       <StatTiles items={tiles} />
     </>
+  );
+}
+
+/** The purple card with your face, name and email. */
+export function ProfileCard({ me, dates }: { me: MyAccount; dates: DateSettings }) {
+  // The kit card has no picture slot: our face button sits over its initials circle.
+  return (
+    <div className="relative">
+      <ProfileHero
+        name={displayName(me)}
+        email={me.email}
+        role={roleLabel(me.role)}
+        status={STATUS[me.status] ?? me.status}
+        since={`Member since ${monthYear(me.createdAt, dates.zone)}`}
+      />
+      <ProfileAvatarButton seed={seedOf(me)} isDefault={me.avatarIsDefault ?? !me.avatarSeed} name={displayName(me)} />
+    </div>
   );
 }

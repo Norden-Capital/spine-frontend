@@ -348,7 +348,7 @@
       box-shadow: none;
       clip-path: none;
     }
-    .dk-shell:not(:has(.dk-coming[data-open])) .dk-main:is([data-path="/"], [data-path^="/dashboard"], [data-path$="/transactions"], [data-path^="/admin"]) .sp-page-header {
+    .dk-shell:not(:has(.dk-coming[data-open])) .dk-main:is([data-path="/"], [data-path^="/dashboard"], [data-path$="/transactions"], [data-path^="/admin"], [data-path^="/settings"]) .sp-page-header {
       padding-right: calc(50% + 197px);
     }
     /* Nothing is left in this box then: no second gap. */
@@ -365,7 +365,7 @@
       box-shadow: none;
       clip-path: none;
     }
-    .dk-shell .dk-main:is([data-path="/"], [data-path^="/dashboard"], [data-path$="/transactions"], [data-path^="/admin"]) .sp-page-header {
+    .dk-shell .dk-main:is([data-path="/"], [data-path^="/dashboard"], [data-path$="/transactions"], [data-path^="/admin"], [data-path^="/settings"]) .sp-page-header {
       padding-right: calc(50% + 197px);
     }
     /* Nothing is left in this box then: no second gap. */
@@ -415,6 +415,9 @@
   }
   .dk-main .dk-center {
     width: 360px;
+  }
+  .dk-main .dk-center-wide {
+    width: 480px;
   }
   /* It is in the menu: no way back needed. */
   .dk-main[data-path="/balances"] .sp-page-header > a {
@@ -584,7 +587,7 @@
   }
 
   /* ---- the lists: the table goes down to the actions, never behind them, and scrolls inside ---- */
-  .dk-body > main.dk-main:is([data-path="/transactions"], [data-path="/wallet/transactions"], [data-path="/recurring"], [data-path="/balances"], [data-path="/admin/users"], [data-path="/admin/categories"], [data-path^="/admin/trash"]) {
+  .dk-body > main.dk-main:is([data-path="/transactions"], [data-path="/wallet/transactions"], [data-path="/recurring"], [data-path="/balances"], [data-path="/admin/users"], [data-path="/admin/categories"], [data-path^="/admin/trash"], [data-path^="/settings"]) {
     /* The actions are 74 px high, 8 of them on the frame: 10 px stay free above them. */
     padding-bottom: 76px;
   }
@@ -621,7 +624,7 @@
     background: var(--sp-panel);
   }
   /* Admin: the same height as the lists. One user's page is a normal page. */
-  .dk-main:is([data-path="/admin/users"], [data-path="/admin/categories"], [data-path^="/admin/trash"]) .dk-adm {
+  .dk-main:is([data-path="/admin/users"], [data-path="/admin/categories"], [data-path^="/admin/trash"], [data-path^="/settings"]) .dk-adm {
     height: calc(100svh - 72px - 22px - 76px);
     min-height: 340px;
   }
@@ -850,7 +853,86 @@
     }
   }
 
-  /* ---- settings and short pages: at most two columns, never under 340 px wide ---- */
+  /* ---- settings: one panel, each setting a row: its name at the left, its controls at the right ---- */
+  .dk-set.dk-set {
+    padding: 0 22px 8px;
+  }
+  .dk-set section,
+  .dk-set [data-signin-chart] {
+    border-radius: 0;
+    background: none;
+  }
+  .dk-set section {
+    padding: 24px 0;
+  }
+  .dk-set section.section-phone {
+    display: none;
+  }
+  .dk-set section + section,
+  .dk-set section + p,
+  .dk-set [data-signin-chart],
+  .dk-set [data-set-line] {
+    border-top: 1px solid var(--sp-divider);
+  }
+  .dk-set > p:not(.sr-only) {
+    padding: 16px 0 14px;
+  }
+  @container (min-width: 600px) {
+    .dk-set section {
+      display: grid;
+      grid-template-columns: clamp(190px, 30cqw, 270px) minmax(0, 1fr);
+      column-gap: 32px;
+    }
+    .dk-set section > * {
+      grid-column: 2;
+      min-width: 0;
+      width: 100%;
+      max-width: 620px;
+    }
+    .dk-set section > :first-child {
+      grid-area: 1 / 1 / span 9;
+      margin-bottom: 0;
+    }
+    .dk-set section > :nth-child(2) {
+      margin-top: 0;
+    }
+    .dk-set [data-signin-chart] > p {
+      max-width: 620px;
+      margin: 0 0 20px calc(clamp(190px, 30cqw, 270px) + 32px);
+    }
+    .dk-set [data-signin-chart] section {
+      padding-bottom: 12px;
+    }
+  }
+  /* Buttons as wide as their text, not as the page. */
+  .dk-set section > button,
+  .dk-set section form > button[type="submit"],
+  .dk-set .dk-set-btns > button {
+    width: fit-content;
+    height: 44px;
+    min-width: 160px;
+    padding: 0 22px;
+    font-size: 0.8125rem;
+  }
+  .dk-set .dk-set-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .dk-set .dk-set-btns > * {
+    margin: 0;
+  }
+  /* The theme pictures are small screens, not phones. */
+  .dk-set [role="radiogroup"][aria-label="Theme"] > button > span:first-child {
+    aspect-ratio: 1.45;
+  }
+  @container (min-width: 860px) {
+    .dk-set [role="radiogroup"][aria-label="Font"] {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  /* ---- short pages: at most two columns, never under 340 px wide ---- */
   .dk-masonry {
     display: block;
     max-width: 1100px;
@@ -956,6 +1038,7 @@
     border-left: 1px solid var(--sp-divider);
   }
   .sp-sheet-viewport[data-side-sheet] .sp-sheet.sp-sheet {
+    height: auto;
     max-width: none;
     max-height: none;
     border-radius: 0;
@@ -997,6 +1080,28 @@
     }
     body:has([data-side-sheet]:not([data-away]) .sp-sheet:not([data-ending-style])) .dk-shell .dk-main[data-path$="/transactions"] {
       --dk-search-w: 130px;
+    }
+  }
+
+  /* Tabs in the header (Settings, Admin): with a section open there is no room for the search box too. */
+  @media (min-width: 80rem) and (max-width: 109.999rem) {
+    body:has([data-side-sheet]:not([data-away]) .sp-sheet:not([data-ending-style])) .dk-shell:has(main:is([data-path^="/settings"], [data-path^="/admin"])) .dk-search {
+      display: none;
+    }
+    body:has([data-side-sheet]:not([data-away]) .sp-sheet:not([data-ending-style])) .dk-shell .dk-main.dk-main .dk-center {
+      right: calc(8px + var(--dk-side-w) + 24px);
+      left: auto;
+      transform: none;
+    }
+  }
+  @media (min-width: 90rem) and (max-width: 109.999rem) {
+    .dk-shell:has(.dk-coming[data-open]):has(main[data-path^="/settings"]) .dk-search {
+      display: none;
+    }
+    .dk-shell:has(.dk-coming[data-open]) .dk-main.dk-main .dk-center-wide {
+      right: calc(8px + var(--dk-side-w) + 24px);
+      left: auto;
+      transform: none;
     }
   }
 
