@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { PageHeader, SpSkeleton } from "@/components/spine-ui";
+import { AdminRail } from "@/components/nav/admin-tabs";
 import { SettingsTop } from "@/components/nav/settings-top";
 import { SettingsSideSk } from "@/components/settings/settings-side-sk";
 import { useWelcome } from "./desk-data";
@@ -44,11 +45,11 @@ const Table = ({ rows, className = "" }: { rows: number; className?: string }) =
 );
 
 /** Repeat, Balances, Admin: the wide panel and the narrow column. */
-function Two({ children, side }: { children: ReactNode; side: ReactNode }) {
+function Two({ children, side, wide }: { children: ReactNode; side: ReactNode; wide?: boolean }) {
   return (
-    <div className="dk-rep-box">
+    <div className={`dk-rep-box ${wide ? "dk-rep-wide" : ""}`}>
       <div className="dk-rep-grid">
-        <div className="dk-table dk-rep-table">{children}</div>
+        <div className="dk-table dk-rep-table dk-sk-cut">{children}</div>
         <div className="dk-rep-side flex flex-col gap-[14px]">{side}</div>
       </div>
     </div>
@@ -196,22 +197,42 @@ function shape(path: string): ReactNode {
   }
   if (path === "/admin/categories") {
     return (
+      <>
+        <span aria-hidden className="dk-cat-add size-[44px] rounded-full bg-(--sp-panel)" />
       <div className="dk-cat-grid">
-        {[7, 5].map((n) => (
-          <div key={n} className={`${PANEL} p-[8px]`}>
-            <PanelTitle />
-            <Rows n={n} h={60} icon={33} more={false} />
+        {[0, 1].map((n) => (
+          <div key={n} className={`${PANEL} dk-sk-cut p-[8px]`}>
+            <div className="flex h-[44px] items-center pl-[12px]">
+              <SpSkeleton className="h-[14px] w-[90px]" />
+            </div>
+            <Rows n={24} h={60} icon={33} more={false} />
           </div>
         ))}
       </div>
+      </>
     );
   }
   if (isAdmin(path)) {
     const users = path === "/admin/users";
     return (
-      <Two side={<><Front h={users ? 147 : 110} />{users ? <div className="h-[152px] rounded-[24px] bg-(--dk-in) opacity-60" /> : null}<Fill /></>}>
-        <PanelTitle />
-        <Rows n={users ? 5 : 4} h={60} icon={38} />
+      <Two
+        wide={users}
+        side={
+          <>
+            {users ? (
+              <div className="dk-user-cards">
+                <Front h={152} />
+                <div className="h-[152px] rounded-[26px] bg-(--dk-in) opacity-60" />
+              </div>
+            ) : (
+              <Front h={110} />
+            )}
+            <Fill />
+          </>
+        }
+      >
+        <div className="h-[40px]" />
+        <Rows n={24} h={60} icon={38} />
       </Two>
     );
   }
@@ -239,6 +260,20 @@ function shape(path: string): ReactNode {
           <Box h={230} />
         </div>
         <Table rows={9} />
+      </div>
+    );
+  }
+  if (/\/transactions\/(new|[^/]+\/edit)$/.test(path)) {
+    const wallet = path.startsWith("/wallet");
+    return (
+      <div className="@container">
+        <div className="dk-form" data-two={wallet ? "" : undefined}>
+          {(wallet ? [0, 1] : [0, 1, 2]).map((n) => (
+            <div key={n} className={`${PANEL} min-h-[460px] p-[18px]`}>
+              <SpSkeleton className="h-[14px] w-[90px]" />
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
@@ -299,7 +334,8 @@ export function DeskSkeleton({ path, noTitle, inside }: { path: string; noTitle?
           <SpSkeleton className="h-[26px] w-[220px]" />
         </div>
       )}
-      {isAdmin(p) && !noTitle ? <div className="dk-center h-[44px] rounded-full bg-(--sp-panel)" /> : null}
+      {/* The real one: going from one Admin page to the next, only the cards change. */}
+      {isAdmin(p) && !noTitle ? <AdminRail path={p} /> : null}
       {shape(p)}
     </div>
   );

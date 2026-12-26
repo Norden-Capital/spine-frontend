@@ -39,6 +39,7 @@ export default async function NewTransactionPage({ searchParams }: PageProps<"/t
       <PageHeader
         title={due ? "Add from reminder" : source?.ok ? "Copy transaction" : "New transaction"}
         subtitle={due ? "Company · repeat expense" : "Company"}
+        deskBack={{ href: due ? duePath(due.id) : "/transactions", label: "Go back" }}
         action={
           <SpIconLink
             href={due ? duePath(due.id) : "/transactions"}

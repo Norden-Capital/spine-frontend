@@ -10,6 +10,7 @@ import { ConfirmSheet } from "@/components/admin/confirm-sheet";
 import { NoticeBox, type Notice } from "@/components/admin/notice";
 import { EmptyState, IconButton, RowGroup, RowIcon, Segmented, SpButton, SpRow } from "@/components/spine-ui";
 import { ActionMenu, ActionMenuItem } from "@/components/nav/action-menu";
+import { Tip } from "@/components/ui/tip";
 import { cn } from "@/lib/utils";
 import { PageEmpty } from "@/components/nav/page-empty";
 import { COMPANY_CATALOG, CategoryDialog, type CatalogPaths } from "./catalog-dialogs";
@@ -173,6 +174,13 @@ export function CatalogAdmin({
         {kind === "INCOME" ? "Add income category" : "Add expense category"}
       </SpButton>
 
+      {/* Desktop: one button for both kinds (you choose in the sheet), after the search at the top. */}
+      <div className="dk-cat-add hidden lg:block">
+        <Tip label="Add a category">
+          <IconButton label="Add a category" icon={<IconAdd />} variant="ink" onClick={() => add("EXPENSE")} />
+        </Tip>
+      </div>
+
       {notice && <NoticeBox notice={notice} />}
 
       <div className="dk-cat-grid contents">
@@ -182,12 +190,9 @@ export function CatalogAdmin({
         aria-label={k === "INCOME" ? "Income categories" : "Expense categories"}
         className={cn("lg:block lg:rounded-[24px] lg:bg-(--sp-panel) lg:p-[8px]", k === kind ? "contents" : "hidden")}
       >
-      <header className="sticky top-0 z-[2] hidden items-center gap-[8px] rounded-[18px] bg-(--sp-panel) py-[6px] pr-[6px] pl-[12px] lg:flex">
+      <header className="sticky top-0 z-[2] hidden min-h-[44px] items-center gap-[8px] rounded-[18px] bg-(--sp-panel) py-[6px] pr-[6px] pl-[12px] lg:flex">
         <h2 className="text-[1.0625rem] leading-snug font-medium text-(--sp-text)">{k === "INCOME" ? "Income" : "Expense"}</h2>
         <span className="mr-auto text-[0.75rem] text-(--sp-text-muted)">{ofKind(k)?.filter((c) => !c.archived).length ?? ""}</span>
-        <SpButton className="h-[36px] px-[14px] text-[0.75rem]" icon={<IconAdd />} onClick={() => add(k)}>
-          Add
-        </SpButton>
       </header>
       <ItemList
         items={ofKind(k)}

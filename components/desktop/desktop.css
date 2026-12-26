@@ -216,6 +216,7 @@
     .dk-search,
     .dk-dates,
     .dk-main .sp-search-bar,
+    .dk-cat-add,
     .dk-main .sp-page-header > div:last-child {
       transition: right var(--dk-move);
     }
@@ -761,14 +762,15 @@
     height: calc(100svh - 72px - 22px - 62px);
     min-height: 340px;
   }
-  .dk-adm > .sp-page-header,
-  .dk-adm > .dk-center {
+  .dk-adm > .sp-page-header {
     flex-shrink: 0;
   }
   .dk-adm .dk-narrow {
     max-width: none;
   }
-  .dk-adm > .dk-grow {
+  /* The second one: the loading page, inside its own box. Without it the gray cards had no height (a flash). */
+  .dk-adm > .dk-grow,
+  .dk-adm > .dk-grow > .dk-grow {
     display: flex;
     flex-direction: column;
     flex: 1 1 0;
@@ -787,6 +789,8 @@
     min-height: 0;
   }
   .dk-adm .dk-cat-grid > * {
+    /* The hidden text for screen readers in the list stays inside: else the whole page gets a scroll bar too. */
+    position: relative;
     min-height: 0;
     overflow-y: auto;
   }
@@ -878,7 +882,55 @@
     overflow: hidden;
   }
 
+  /* A loading card is as tall as the real one; the lines that do not fit are cut, without a scroll bar. */
+  .dk-sk-cut.dk-sk-cut {
+    overflow: hidden;
+  }
+  /* From one Admin page to the next, only the cards change: no fade of the whole page. */
+  .dk-main[data-path^="/admin"][data-sp-enter] {
+    animation: none;
+  }
+  /* An empty list: its message is in the middle of the card. */
+  .dk-rep-table:has([data-page-empty]) {
+    display: flex;
+    flex-direction: column;
+  }
+  .dk-rep-table:has([data-page-empty]) > :has([data-page-empty]) {
+    flex: 1 0 auto;
+  }
+  /* The search of the page itself, and the one add button after the search. */
+  .dk-search-page,
+  .dk-cat-add {
+    position: fixed;
+    top: 86px;
+    right: calc(8px + var(--dk-side-w) + var(--dk-r));
+    z-index: 9;
+  }
+  .dk-shell:has(main:is([data-path="/admin/categories"], [data-path="/wallet/categories"])) .dk-search {
+    margin-right: 52px;
+  }
+
   /* ---- people (Admin) ---- */
+  .dk-user-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  @container (min-width: 700px) {
+    .dk-rep-wide .dk-rep-grid {
+      grid-template-columns: minmax(0, 1fr) clamp(350px, 38cqw, 520px);
+    }
+  }
+  .dk-user-head.dk-user-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    height: 40px;
+    min-height: 0;
+    background: var(--sp-panel);
+    font-size: 0.6875rem;
+    color: var(--sp-text-faint);
+  }
   .dk-user-row {
     display: grid;
     grid-template-columns: 38px minmax(0, 1fr) 5.5rem;
@@ -1141,6 +1193,202 @@
   }
 
   /* ---- forms ---- */
+  /* Add / edit an expense: three equal columns that end on one line. With less room (a panel is open, a small
+     window) the quick picks go under the two others. The wallet has no quick picks: two columns. */
+  form:has(> .dk-form) {
+    container-type: inline-size;
+  }
+  .dk-form.dk-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .dk-form-main.dk-form-main {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    border-radius: 24px;
+    background: var(--sp-panel);
+    padding: 16px;
+  }
+  .dk-form-quick {
+    grid-area: 2 / 1 / auto / -1;
+    border-radius: 24px;
+    background: var(--sp-panel);
+    padding: 16px;
+  }
+  .dk-form-pair.dk-form-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 16px 10px;
+  }
+  .dk-form-pair.dk-form-pair {
+    flex: 1 0 auto;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .dk-form-pair > .dk-form-text {
+    display: flex;
+    flex-direction: column;
+    grid-column: 1 / -1;
+    align-self: stretch;
+    order: 1;
+  }
+  .dk-form-text > textarea {
+    flex: 1 0 auto;
+    height: 52px;
+    min-height: 52px;
+    font-size: 0.875rem;
+  }
+  /* The preview has the shape of a bank card. */
+  .dk-form-card {
+    display: flex;
+    flex-direction: column;
+    aspect-ratio: 1.586;
+    width: 100%;
+    max-height: 250px;
+  }
+  .dk-form-card > :last-child {
+    margin-top: auto;
+  }
+  .dk-form-end > section {
+    flex-shrink: 0;
+  }
+  /* With the height for it, the categories are three in a row and fill their card. */
+  @media (min-height: 860px) {
+    .dk-form-cat [role="radiogroup"] {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .dk-form-pair :is(input, button) {
+    font-size: 0.875rem;
+  }
+  /* The date's text has its size on the element (a phone needs 16px there). */
+  .dk-form-pair [data-testid="tx-date"] button {
+    padding-inline: 14px 12px;
+  }
+  .dk-form-pair [data-testid="tx-date"] button > span {
+    font-size: 0.875rem !important;
+  }
+  /* The card at the right shows the logo: no help text needed. An error still shows. */
+  .dk-form-site:not(:has([aria-invalid="true"])) > p {
+    display: none;
+  }
+  .dk-form-site:not(:has([aria-invalid="true"])) > input {
+    margin-bottom: 0;
+  }
+  /* The titles of the three cards are on one line. The amount has its own space around it on a phone. */
+  .dk-form-main.dk-form-main div:has(> label[for$="-amount"]) {
+    min-height: 0;
+  }
+  .dk-form-main.dk-form-main div:has(> div > label[for$="-amount"]) {
+    margin-top: -4px;
+    padding: 0 4px 4px;
+  }
+  .dk-form-quick > div {
+    gap: 14px;
+  }
+  .dk-form-quick.dk-form-quick > div > p {
+    margin-top: -5px;
+    font-size: 0.8125rem;
+    color: var(--sp-text);
+  }
+  .dk-form-end.dk-form-end {
+    display: flex;
+    flex-direction: column;
+    grid-area: 1 / 2;
+    gap: 14px;
+    min-width: 0;
+  }
+  @container (min-width: 960px) {
+    /* Down to the line where the other pages end (their action bar is under it). */
+    .dk-form.dk-form {
+      grid-template-columns: minmax(0, 1fr) 36%;
+      grid-template-rows: minmax(0, 1fr);
+      height: max(560px, calc(100svh - 222px));
+    }
+    .dk-form.dk-form > * {
+      min-height: 0;
+    }
+    .dk-form-main,
+    .dk-form-quick,
+    .dk-form-cat > :first-child {
+      overflow-y: auto;
+      clip-path: inset(0 round 24px);
+    }
+    .dk-form-cat {
+      flex: 1 1 0;
+      min-height: 0;
+    }
+    .dk-form-cat > :first-child {
+      display: flex;
+      flex: 1 1 0;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .dk-form-cat [role="radiogroup"] {
+      flex: 1 0 auto;
+      align-content: space-evenly;
+    }
+    /* The quick picks: two in a row, the rows share the height. */
+    .dk-form-quick {
+      display: flex;
+      flex-direction: column;
+    }
+    .dk-form-quick > div {
+      flex: 1 0 auto;
+    }
+    .dk-form-quick [role="group"] {
+      display: grid;
+      flex: 1 0 auto;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-auto-rows: minmax(30px, 1fr);
+      gap: 5px 6px;
+    }
+    .dk-form-quick [role="group"] > button {
+      justify-content: flex-start;
+      align-self: center;
+      width: 100%;
+      height: 100%;
+      max-height: 52px;
+      overflow: hidden;
+      padding-right: 8px;
+      gap: 7px;
+    }
+    .dk-form-quick [role="group"] > button > span {
+      width: auto;
+      height: calc(100% - 6px);
+      max-height: 30px;
+      aspect-ratio: 1;
+    }
+    .dk-form-quick [role="group"] > button:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+    /* Up to 5 proofs, two in a row; the description gives them the room. */
+    .dk-proof ul {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .dk-form.dk-form:not([data-two]) {
+      grid-template-columns: minmax(0, 1fr) clamp(276px, 23%, 300px) 26.5%;
+    }
+    .dk-form:not([data-two]) > .dk-form-quick {
+      grid-area: 1 / 2;
+    }
+    .dk-form:not([data-two]) > .dk-form-end.dk-form-end {
+      grid-area: 1 / 3;
+    }
+  }
+  /* The category card takes the free height, so the buttons are on the line where the other columns end. */
+  .dk-form-cat {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+  .dk-form-cat > :first-child {
+    flex: 1 0 auto;
+    border-radius: 24px;
+  }
   .dk-proof .sp-proof-box {
     background: var(--sp-soft);
   }

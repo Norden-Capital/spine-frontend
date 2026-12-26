@@ -54,6 +54,22 @@ function logoUrls(domain: string, logo?: string): string[] {
   return logo ? [logo, ...list] : list;
 }
 
+/** "https://www.figma.com/x" → "figma.com"; null while it is not a whole website yet. */
+export function siteDomain(value: string): string | null {
+  const v = value
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .replace(/^www\./, "")
+    .replace(/[/?#].*$/, "");
+  return /^([a-z0-9-]+\.)+[a-z]{2,}$/.test(v) ? v : null;
+}
+
+/** The logo of a typed website (a quick site can have its own). */
+export function siteLogoUrls(domain: string): string[] {
+  return logoUrls(domain, QUICK_SITES.find((s) => s.domain === domain)?.logo);
+}
+
 /** Same text as a quick site? (ignores case, spaces, http(s):// and www.) */
 function sameSite(value: string, domain: string): boolean {
   const v = value

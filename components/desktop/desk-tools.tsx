@@ -88,6 +88,40 @@ export function DeskSearch() {
   );
 }
 
+/** Desktop only: the search of the page itself (Admin > Users), in the place of the one above. It searches while you type. */
+export function DeskPageSearch({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  return (
+    <div role="search" className="dk-search dk-search-page hidden lg:block">
+      <span
+        aria-hidden
+        className="pointer-events-none absolute top-1/2 left-[16px] -translate-y-1/2 text-(--sp-text-faint) [&_svg]:size-[17px]"
+      >
+        <IconSearch />
+      </span>
+      <input
+        data-desk-search=""
+        type="search"
+        maxLength={100}
+        autoComplete="off"
+        aria-label={label}
+        placeholder={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") e.currentTarget.blur();
+        }}
+        className="peer h-[44px] w-full rounded-full bg-(--sp-panel) pr-[40px] pl-[42px] text-(--sp-text) outline-none placeholder:text-(--sp-text-faint) focus-visible:ring-3 focus-visible:ring-(--sp-ring) [&::-webkit-search-cancel-button]:hidden"
+      />
+      <kbd
+        aria-hidden
+        className="pointer-events-none absolute top-1/2 right-[14px] -translate-y-1/2 rounded-[6px] bg-(--sp-soft) px-[6px] font-sans text-[0.6875rem] text-(--sp-text-muted) peer-focus:hidden"
+      >
+        /
+      </kbd>
+    </div>
+  );
+}
+
 /** A glass button (desktop.css). */
 const GLASS =
   "dk-glass flex size-[38px] items-center justify-center rounded-full text-white outline-none focus-visible:ring-3 focus-visible:ring-white/60 active:scale-95 [&_svg]:size-[16px]";

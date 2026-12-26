@@ -9,13 +9,14 @@ import { convertMoney, usdRateText, walletCurrencyOf, type WalletCurrency } from
 import { CurrencySwitch, useWalletDefaults } from "@/components/wallet/currency-switch";
 import { CategoryPicker } from "@/components/expenses/category-picker";
 import { DuplicateSheet, type DuplicateMatch } from "./duplicate-sheet";
-import { AmountField, DateField, Segmented, SpButton, SpField, SpInput } from "@/components/spine-ui";
+import { TxLogo } from "@/components/expenses/tx-logo";
+import { AmountField, DateField, Segmented, SpButton, SpField, SpInput, SpTextarea, TxHero } from "@/components/spine-ui";
 import { useDates } from "@/components/prefs/prefs-provider";
 import { cn } from "@/lib/utils";
 import { Rail } from "@/components/desktop/rail";
 import { ProofPicker, proofFromRef, type ProofItem } from "./proof-picker";
 import { SpLinkButton } from "./sp-link";
-import { QuickSites } from "@/components/transactions/quick-sites";
+import { QuickSites, siteDomain, siteLogoUrls } from "@/components/transactions/quick-sites";
 
 const MAX_DESCRIPTION = 200;
 /** Same limit as parseAmountInput: up to 10 whole digits. */
@@ -178,6 +179,14 @@ function TransactionFormBody({
     button?.scrollIntoView({ block: "center" });
   }, [startAtProof]);
 
+  const chosen = all.find((c) => c.id === categoryId);
+  // The preview's logo: half a second after the last key, not a new picture for each letter.
+  const [logoDomain, setLogoDomain] = useState(() => siteDomain(base?.website ?? ""));
+  useEffect(() => {
+    const t = setTimeout(() => setLogoDomain(siteDomain(website)), 500);
+    return () => clearTimeout(t);
+  }, [website]);
+
   const amount = parseAmountInput(amountText);
   const amountParts = splitAmount(amountText);
   const futureDate = date > today;
@@ -298,10 +307,10 @@ function TransactionFormBody({
         ]}
       />
 
-      {/* Desktop: what it is on the left, proof and Save on the right. A phone: one column ("contents" = no box). */}
-      <div className="contents lg:grid lg:items-start lg:gap-[18px] xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-[16px]">
-          <div className="contents lg:flex lg:flex-col lg:gap-[14px] lg:rounded-[24px] lg:bg-(--sp-panel) lg:p-[16px]">
+      {/* Desktop, three columns (desktop.css, .dk-form): the fields and the proof | the quick picks | the category, what
+          Save will write, and the buttons. A phone: one column ("contents" = no box), in the order of `order-…`. */}
+      <div className="dk-form contents" data-two={wallet ? "" : undefined}>
+          <div className="dk-form-main contents">
             {wallet && <CurrencySwitch value={currency} onChange={setCurrency} />}
 
             <div className="space-y-[8px]">
@@ -333,7 +342,8 @@ function TransactionFormBody({
               )}
             </div>
 
-            <div className="contents lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:items-start lg:gap-[14px]">
+              {/* Desktop: the date and the website on one line, the description under them. */}
+              <div className="dk-form-pair contents">
               <div data-testid="tx-date">
                 <DateField
                   label="Date"
@@ -346,20 +356,43 @@ function TransactionFormBody({
                 />
               </div>
 
-              <SpField label="Description" htmlFor={`${ids}-description`} error={errorFor("description") ?? undefined}>
-                <SpInput
+              <SpField
+                className="dk-form-text"
+                label="Description"
+                htmlFor={`${ids}-description`}
+                error={errorFor("description") ?? undefined}
+                aside={
+                  <span
+                    id={`${ids}-left`}
+                    className="hidden shrink-0 text-[0.6875rem] text-(--sp-text-muted) tabular-nums lg:block"
+                  >
+                    {MAX_DESCRIPTION - description.length} left
+                  </span>
+                }
+              >
+                {/* One line on a phone, like the other inputs; on desktop it takes the free height of the column. */}
+                <SpTextarea
                   id={`${ids}-description`}
+                  rows={1}
                   autoComplete="off"
+                  className="block max-lg:h-[52px] max-lg:min-h-[52px] max-lg:overflow-hidden max-lg:pt-[15px] max-lg:pb-[13px] max-lg:leading-[24px] max-lg:whitespace-nowrap"
                   placeholder="e.g. Taxi to the client"
                   maxLength={MAX_DESCRIPTION}
                   value={description}
-                  onChange={(e) => setDescription(e.target.value)}
+                  // The text is one line in the list: Enter saves (like in the other inputs), pasted lines become spaces.
+                  onChange={(e) => setDescription(e.target.value.replace(/[\r\n]+/g, " "))}
+                  onKeyDown={(e) => {
+                    if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+                    e.preventDefault();
+                    e.currentTarget.form?.querySelector<HTMLButtonElement>('button[type="submit"]')?.click();
+                  }}
                   aria-invalid={Boolean(errorFor("description")) || undefined}
+                  aria-describedby={`${ids}-left`}
                 />
               </SpField>
-            </div>
 
             <SpField
+              className="dk-form-site"
               label="Website"
               htmlFor={`${ids}-website`}
               optional
@@ -382,10 +415,20 @@ function TransactionFormBody({
                 aria-invalid={Boolean(websiteError) || undefined}
               />
             </SpField>
-            {!wallet && <QuickSites value={website} onPick={setWebsite} />}
+              </div>
+            <div ref={proofBox} className="dk-proof max-lg:order-3">
+              {proofField}
+            </div>
           </div>
 
-          <div className="space-y-[8px]">
+        {wallet ? null : (
+          <div className="dk-form-quick max-lg:order-1">
+            <QuickSites value={website} onPick={setWebsite} />
+          </div>
+        )}
+
+        <div className="dk-form-end contents">
+          <div className="dk-form-cat space-y-[8px] max-lg:order-2">
             <CategoryPicker
               categories={pickerCategories}
               value={categoryId}
@@ -399,38 +442,23 @@ function TransactionFormBody({
               <p className="px-[4px] text-[0.6875rem] leading-snug text-(--sp-danger)">{categoryError}</p>
             )}
           </div>
-        </div>
-        <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-[14px] xl:sticky xl:top-0">
-          <div ref={proofBox} className="dk-proof lg:rounded-[24px] lg:bg-(--sp-panel) lg:p-[16px]">
-            {proofField}
-          </div>
 
-          {/* Desktop: what Save will write. White text only on the purple card. */}
-          <section
-            aria-label="Summary"
-            className="hidden rounded-[24px] bg-(--sp-card-front) px-[17px] py-[14px] text-(--sp-card-front-text) lg:block"
-          >
-            <p className="text-[0.75rem] leading-snug">{transaction ? "After saving" : "You add"}</p>
-            <p className="mt-[2px] text-[1.5rem] leading-snug font-semibold [overflow-wrap:anywhere] tabular-nums">
-              {formatMoney(amount ?? 0, type === "INCOME" ? "+" : "-", wallet ? currency : undefined)}
-            </p>
-            <p className="mt-[2px] text-[0.75rem] leading-snug">
-              {[
-                all.find((c) => c.id === categoryId)?.name ?? "No category yet",
-                date ? dates.day(date) : null,
-                doneProofs.length
-                  ? `${doneProofs.length} ${doneProofs.length === 1 ? "proof" : "proofs"}`
-                  : wallet
-                    ? null
-                    : "No proof yet",
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
+          {/* Desktop: what Save will write, as the card you get when you open it. */}
+          <section aria-label={transaction ? "After saving" : "Preview"} className="hidden lg:block">
+            <TxHero
+              className="dk-form-card"
+              tone={wallet ? "wallet" : undefined}
+              icon={<TxLogo logoUrls={logoDomain ? siteLogoUrls(logoDomain) : null} icon={chosen?.icon ?? "receipt"} />}
+              tag={wallet ? "Personal wallet" : "Company"}
+              title={description.trim() || chosen?.name || (type === "INCOME" ? "New income" : "New expense")}
+              meta={[chosen?.name ?? "No category yet", date ? dates.day(date) : null].filter(Boolean).join(" · ")}
+              amount={formatMoney(amount ?? 0, type === "INCOME" ? "+" : "-", wallet ? currency : undefined)}
+              kind={type === "INCOME" ? "Income" : "Expense"}
+            />
           </section>
 
           {/* Forms have no dock: the main button sits in a bar at the bottom (thumb zone). */}
-          <div className="dk-save sticky bottom-0 z-10 -mx-(--sp-gutter) bg-linear-to-t from-(--sp-bg) from-70% to-transparent px-(--sp-gutter) pt-[20px] pb-[calc(env(safe-area-inset-bottom)+12px)]">
+          <div className="dk-save max-lg:order-4 sticky bottom-0 z-10 -mx-(--sp-gutter) bg-linear-to-t from-(--sp-bg) from-70% to-transparent px-(--sp-gutter) pt-[20px] pb-[calc(env(safe-area-inset-bottom)+12px)]">
             {cancelHref ? (
               <div className="grid grid-cols-[1fr_2fr] gap-[8px]">
                 <SpLinkButton href={cancelHref} variant="secondary" size="lg">

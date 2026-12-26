@@ -32,7 +32,8 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { createPortal } from "react-dom";
-import { IconError, RowIcon, SpRow } from "@/components/spine-ui";
+import { IconChevronDown, IconError, RowIcon, SpRow } from "@/components/spine-ui";
+import { useDesktop } from "@/components/desktop/use-desktop";
 import { ApiError, errorMessage } from "@/lib/api";
 import { groupByParent, manageOrder, type Category } from "@/lib/catalog-types";
 import { cn } from "@/lib/utils";
@@ -286,8 +287,18 @@ export function SortableCategoryList({
   const depthRef = useRef<0 | 1>(0);
 
   const dragged = activeId ? flat.find((f) => f.item.id === activeId) : undefined;
+  // Desktop: the subcategories are folded until you open them (the chevron). A phone always shows them.
+  const desktop = useDesktop();
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
+  const folded = (f: Flat) => f.parentId !== null && !open.has(f.parentId);
+  const toggle = (id: string) =>
+    setOpen((now) => {
+      const next = new Set(now);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
   // While a main category moves, its subcategories go with it (hidden).
-  const items = dragged && dragged.depth === 0 ? flat.filter((f) => f.parentId !== activeId) : flat;
+  const items = flat.filter((f) => !(dragged?.depth === 0 && f.parentId === activeId) && !(desktop && folded(f)));
   const proj = activeId && overId ? project(items, activeId, overId, steps) : null;
   const hint = hintFor(proj, dragged);
 
@@ -358,7 +369,10 @@ export function SortableCategoryList({
       return;
     }
     const move = toMove(all, p, id);
-    if (move) onMove(id, move.parentId, move.position, name);
+    if (!move) return;
+    // Dropped into a folded one: open it, so you see where it went.
+    if (move.parentId && !open.has(move.parentId)) toggle(move.parentId);
+    onMove(id, move.parentId, move.position, name);
   }
 
   return (
@@ -381,7 +395,33 @@ export function SortableCategoryList({
               key={f.item.id}
               flat={f}
               icon={icon(f.item)}
-              actions={actions(f.item)}
+              actions={
+                f.kids > 0 ? (
+                  <span className="flex shrink-0 items-center">
+                    <button
+                      type="button"
+                      aria-expanded={open.has(f.item.id)}
+                      aria-label={`Subcategories of ${f.item.name}`}
+                      data-fold={f.item.id}
+                      onClick={() => toggle(f.item.id)}
+                      className="hidden size-[44px] items-center justify-center rounded-full text-(--sp-text-muted) outline-none hover:bg-(--sp-soft) focus-visible:ring-3 focus-visible:ring-(--sp-ring) lg:flex"
+                    >
+                      <IconChevronDown
+                        aria-hidden
+                        className={cn(
+                          "size-[26px] text-(--sp-text) transition-transform duration-200 motion-reduce:transition-none",
+                          open.has(f.item.id) && "rotate-180"
+                        )}
+                      />
+                    </button>
+                    {actions(f.item)}
+                  </span>
+                ) : (
+                  actions(f.item)
+                )
+              }
+              // Before the browser knows its width (first paint): folded by CSS.
+              hideOnDesktop={folded(f)}
               busy={busy}
               reduced={reduced}
               target={Boolean(proj && !proj.blocked && proj.depth === 1 && proj.parentId === f.item.id)}
@@ -444,8 +484,10 @@ function SortableRow({
   reduced,
   target,
   ghost,
+  hideOnDesktop,
 }: {
   flat: Flat;
+  hideOnDesktop: boolean;
   icon: ReactNode;
   actions: ReactNode;
   busy: boolean;
@@ -464,7 +506,7 @@ function SortableRow({
     <li
       ref={setNodeRef}
       data-category-row={flat.item.id}
-      className="relative"
+      className={cn("relative", hideOnDesktop && "lg:hidden")}
       style={{ transform: CSS.Translate.toString(transform), transition: transition ?? undefined }}
     >
       {/* The row stays in the DOM while dragged so the grip keeps keyboard focus. */}

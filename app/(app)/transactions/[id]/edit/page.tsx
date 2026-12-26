@@ -28,6 +28,7 @@ export default async function EditTransactionPage({ params }: PageProps<"/transa
       <PageHeader
         title={res.data.type === "INCOME" ? "Edit income" : "Edit expense"}
         subtitle="Company"
+        deskBack={{ href: back, label: "Go back" }}
         action={<SpIconLink href={back} label="Cancel and go back" icon={<IconClose aria-hidden />} />}
       />
       <TransactionForm cancelHref={back} transaction={res.data} categories={categories ?? []} today={todayIn(dates.zone)} />

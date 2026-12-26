@@ -25,6 +25,7 @@ export default async function EditWalletTxPage({ params }: PageProps<"/wallet/tr
       <PageHeader
         title={res.data.type === "INCOME" ? "Edit wallet income" : "Edit wallet expense"}
         subtitle="Personal wallet · only you"
+        deskBack={{ href: `/wallet/transactions/${encodeURIComponent(id)}`, label: "Go back" }}
         action={<SpIconLink href={`/wallet/transactions/${encodeURIComponent(id)}`} label="Cancel and go back" icon={<IconClose aria-hidden />} />}
       />
       <TransactionForm

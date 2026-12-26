@@ -9,6 +9,7 @@ import { displayName, type AdminUser } from "@/lib/auth-types";
 import { NoticeBox, type Notice } from "@/components/admin/notice";
 import { RoleBadge, StatusBadge } from "@/components/admin/user-badges";
 import { BottomSheet, EmptyState, RowGroup, SpButton, SpField, SpInput, SpRow } from "@/components/spine-ui";
+import { DeskPageSearch } from "@/components/desktop/desk-tools";
 import { UsersDesk } from "@/components/admin/users-desk";
 import { UserAvatar } from "@/components/nav/user-avatar";
 import { seedOf } from "@/lib/avatar";
@@ -30,10 +31,9 @@ export function UsersAdmin({ users }: { users: AdminUser[] | null }) {
     (u) => !q || u.email.toLowerCase().includes(q) || displayName(u).toLowerCase().includes(q)
   );
 
-  const search = (surface: "page" | "panel") => (
+  const search = (
     <SpInput
       type="search"
-      surface={surface}
       icon={<IconSearch />}
       aria-label="Search users by name or email"
       placeholder="Search users"
@@ -45,7 +45,7 @@ export function UsersAdmin({ users }: { users: AdminUser[] | null }) {
   return (
     <div className="dk-grow flex flex-col gap-[16px]">
       <div className="flex gap-[8px] lg:hidden">
-        <div className="min-w-0 flex-1">{search("page")}</div>
+        <div className="min-w-0 flex-1">{search}</div>
         <SpButton icon={<IconUserAdd />} className="shrink-0 px-[18px]" onClick={() => setInviteOpen(true)}>
           Invite
         </SpButton>
@@ -53,8 +53,9 @@ export function UsersAdmin({ users }: { users: AdminUser[] | null }) {
 
       {notice && <NoticeBox notice={notice} />}
 
+      <DeskPageSearch label="Search users" value={query} onChange={setQuery} />
       {users?.length ? (
-        <UsersDesk users={users} shown={shown} search={search("panel")} onInvite={() => setInviteOpen(true)} />
+        <UsersDesk users={users} shown={shown} onInvite={() => setInviteOpen(true)} />
       ) : null}
 
       <div className={users?.length ? "contents lg:hidden" : "contents"}>

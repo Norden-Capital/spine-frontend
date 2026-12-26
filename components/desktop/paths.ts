@@ -4,8 +4,8 @@ const under = (path: string, base: string) => path === base || path.startsWith(`
 
 export const isWalletPath = (path: string) => under(path, "/wallet");
 
-/** The expense lists have their own search box (it searches while you type). */
-export const hasOwnSearch = (path: string) => /^\/(wallet\/)?transactions\/?$/.test(path);
+/** The expense lists and Admin > Users have their own search box (it searches while you type). */
+export const hasOwnSearch = (path: string) => /^\/((wallet\/)?transactions|admin\/users)\/?$/.test(path);
 
 /** This browser keeps "Coming up" open ("1"). A cookie, so the server draws it right at once. Closed by default. */
 export const SIDE_COOKIE = "spine-coming-up";

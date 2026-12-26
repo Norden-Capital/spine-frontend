@@ -27,6 +27,7 @@ export default async function NewWalletTxPage({ searchParams }: PageProps<"/wall
       <PageHeader
         title={from ? "Copy to wallet" : "Add to wallet"}
         subtitle="Personal wallet · only you"
+        deskBack={{ href: "/wallet", label: "Go back" }}
         action={<SpIconLink href={"/wallet"} label="Cancel and go back" icon={<IconClose aria-hidden />} />}
       />
       <TransactionForm
