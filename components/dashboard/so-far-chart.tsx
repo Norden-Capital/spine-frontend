@@ -1,11 +1,11 @@
 import { SectionCard } from "@/components/spine-ui";
-import { axisTicks, changeText, compactMoney, periodPhrase, periodShortName, type Dashboard } from "@/lib/dashboard-types";
+import { axisTicks, changeText, compactMoney, periodPhrase, periodShortName, rangeName, type Dashboard } from "@/lib/dashboard-types";
 import { daysBetween } from "@/lib/repeat-schedule";
 import { formatMoney } from "@/lib/transactions-types";
 import { cn } from "@/lib/utils";
 import { AXIS, NOTE, Plot } from "./chart-parts";
 
-const H = 170;
+const BASE = 170;
 /** One letter of a name at the end of a line: about this wide (% of the plot at 360 px); a name's height (px). */
 const LETTER_WIDTH = 2.25;
 const NAME_HEIGHT = 12;
@@ -22,29 +22,33 @@ function running(list: { out: string }[]): number[] {
 }
 
 /**
- * Month and quarter: the spending added up day by day. This period = solid purple up to today,
+ * Month, quarter and picked days (up to 92): the spending added up day by day. This period = solid purple up to today,
  * the one before = gray dashes to its end, both named at their end.
  */
-export function SoFarChart({ d }: { d: Dashboard }) {
+export function SoFarChart({ d, grow }: { d: Dashboard; /** Desktop: this much taller (px), so the columns of Home end on the same line. */ grow?: number }) {
   if (d.period === "YEAR" || !d.daily.current.length) return null;
   // Nothing in both periods: the page says "No expenses" already.
   if (![...d.daily.current, ...d.daily.previous].some((x) => Number(x.out) > 0)) return null;
   return (
     <SectionCard title={d.current ? "Spending so far" : "Spending day by day"}>
-      <Chart d={d} />
+      <Chart d={d} grow={grow} />
     </SectionCard>
   );
 }
 
-function Chart({ d }: { d: Dashboard }) {
+function Chart({ d, grow }: { d: Dashboard; grow?: number }) {
+  const H = BASE + (grow ?? 0);
   const now = running(d.daily.current);
   const old = running(d.daily.previous);
   const end = now[now.length - 1] ?? 0;
   const oldEnd = old[old.length - 1] ?? 0;
   const max = Math.max(end, oldEnd);
 
-  const nowName = periodShortName(d.period, d.from, d.today);
-  const oldName = periodShortName(d.period, d.previous.from, d.today);
+  const nowName = d.period === "CUSTOM" ? rangeName(d.from, d.to, d.today) : periodShortName(d.period, d.from, d.today);
+  const oldName =
+    d.period === "CUSTOM"
+      ? rangeName(d.previous.from, d.previous.to, d.today)
+      : periodShortName(d.period, d.previous.from, d.today);
   // Nothing spent before: no flat line at $0, the sentence says it.
   const showOld = oldEnd > 0;
 
@@ -54,7 +58,7 @@ function Chart({ d }: { d: Dashboard }) {
   const x = (day: number) => ((day - 1) / Math.max(1, days - 1)) * 100;
   const y = (v: number) => (v / top) * H;
   const path = (list: number[]) => list.map((v, i) => `${i ? "L" : "M"}${x(i + 1)} ${100 - (v / top) * 100}`).join("");
-  const step = d.period === "QUARTER" ? 15 : 5;
+  const step = days > 45 ? 15 : 5;
   const dayTicks = [1, ...Array.from({ length: Math.floor(days / step) }, (_, i) => (i + 1) * step)];
 
   // Each name sits at the end of its line, at the nearest height where it touches no line and not
@@ -99,10 +103,10 @@ function Chart({ d }: { d: Dashboard }) {
   const oldNow = d.current ? (old[Math.min(now.length, old.length) - 1] ?? 0) : oldEnd;
   const change = changeText(end.toFixed(2), oldNow.toFixed(2));
   const versus = change === "same" ? "the same as" : `${change.slice(1)} ${end > oldNow ? "more" : "less"} than`;
-  const when = d.current ? `By day ${now.length}` : `In ${nowName}`;
+  const when = d.current ? `By day ${now.length}` : d.period === "CUSTOM" ? "In these days" : `In ${nowName}`;
 
   return (
-    <div className="px-[14px] pt-[14px] pb-[14px]" data-testid="dashboard-so-far">
+    <div className="px-[14px] pt-[14px] pb-[14px]" data-testid="dashboard-so-far" data-grow={grow}>
       <p className="sr-only">
         {nowName}: {formatMoney(end)} after {now.length} {now.length === 1 ? "day" : "days"}.
         {showOld ? ` ${oldName}: ${formatMoney(oldEnd)} after ${old.length} days.` : ""}

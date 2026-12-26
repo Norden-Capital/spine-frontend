@@ -350,6 +350,9 @@
   --sp-glass-alpha: 82%;
   --sp-glass-muted: rgb(255 255 255 / 0.72);
 }
+.sp-card-fill {
+  --sp-fill: var(--sp-card-front);
+}
 .sp-glass-card {
   --sp-card-front-muted: var(--sp-glass-muted);
   isolation: isolate;

@@ -17,7 +17,17 @@ const MUTED = "text-(--sp-text-muted)";
 const netOf = (x: { in: string; out: string }) => Math.round((Number(x.in) - Number(x.out)) * 100) / 100;
 
 /** Did more come in or go out, by how much, and is that normal? Hidden when nothing came in or went out. */
-export function InAndOut({ d, year }: { d: Dashboard; /** Always 12 months, also the ones without money (desktop). */ year?: boolean }) {
+export function InAndOut({
+  d,
+  year,
+  grow,
+}: {
+  d: Dashboard;
+  /** Always 12 months, also the ones without money (desktop). */
+  year?: boolean;
+  /** Desktop: this much taller (px), so the columns of Home end on the same line. */
+  grow?: number;
+}) {
   const now = { in: d.totals.in, out: d.totals.out };
   if (!Number(now.in) && !Number(now.out)) return null;
   const net = netOf(now);
@@ -68,7 +78,7 @@ export function InAndOut({ d, year }: { d: Dashboard; /** Always 12 months, also
             );
           })}
         </dl>
-        <Months d={d} year={year} />
+        <Months d={d} year={year} grow={grow} />
         {late ? <p className={cn("mt-[12px]", TILE_SMALL, MUTED)}>{late}</p> : null}
       </div>
     </SectionCard>
@@ -79,7 +89,7 @@ export function InAndOut({ d, year }: { d: Dashboard; /** Always 12 months, also
 function Normal({ d, net }: { d: Dashboard; net: number }) {
   const before = netOf(d.previous);
   const unit = d.period === "MONTH" ? "month" : d.period === "QUARTER" ? "quarter" : "year";
-  const name = d.current ? `last ${unit}` : previousName(d);
+  const name = d.current ? `last ${unit}` : d.period === "CUSTOM" ? `the days before (${previousName(d)})` : previousName(d);
   const word =
     net === before
       ? "The same as"
@@ -106,7 +116,7 @@ function Normal({ d, net }: { d: Dashboard; net: number }) {
 
 /** "In November, $7,600.00 came in after day 25.": why a period that is not over can look bad. */
 function lateIncome(d: Dashboard): string | null {
-  if (!d.current) return null;
+  if (!d.current || d.period === "CUSTOM") return null;
   const { from, to } = d.previous;
   const cents = d.daily.previous.filter((x) => x.date > to).reduce((t, x) => t + Math.round(Number(x.in) * 100), 0);
   if (cents <= 0) return null;
@@ -116,13 +126,15 @@ function lateIncome(d: Dashboard): string | null {
 }
 
 /** Height of one side of the zero line. */
-const H = 54;
+const BASE = 54;
 
 /**
  * In above the line, out below it. The last 6 months, or the months of the year. Months before the
  * first one with money are left out (Spine was not used yet); under 2 months there is no chart.
  */
-function Months({ d, year }: { d: Dashboard; year?: boolean }) {
+function Months({ d, year, grow }: { d: Dashboard; year?: boolean; grow?: number }) {
+  // Two sides of the line.
+  const H = BASE + (grow ?? 0) / 2;
   const first = d.months.findIndex((m) => Number(m.in) > 0 || Number(m.out) > 0);
   const inPeriod = (m: DashboardMonth) => m.month >= d.from.slice(0, 7) && m.month <= d.to.slice(0, 7);
   const used = first < 0 ? [] : d.months.slice(first);
@@ -150,7 +162,7 @@ function Months({ d, year }: { d: Dashboard; year?: boolean }) {
   const short = (n: number) => (n ? `${n > 0 ? "+" : "−"}${compactMoney(Math.abs(n))}` : "$0");
 
   return (
-    <div className="@container mt-[20px]">
+    <div className="@container mt-[20px]" data-grow={grow}>
       <h3 className="flex flex-wrap items-baseline justify-between gap-x-[8px] text-[0.75rem] leading-snug font-medium text-(--sp-text)">
         <span>{d.period === "YEAR" ? `Months of ${d.from.slice(0, 4)}` : `Last ${months.length} months`}</span>
         {open ? <span className={cn("font-normal", TILE_SMALL, MUTED)}>{monthName(last.month)} is not over yet</span> : null}

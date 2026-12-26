@@ -1,9 +1,38 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 
 /** A card that moves must make the columns at least this much more even (px), so cards do not jump for nothing. */
 const WORTH = 100;
+
+/** The lists that show as many rows as fit, and the fewest they show. */
+export const LEAST_ROWS = { recent: 4, biggest: 3 } as const;
+type ListName = keyof typeof LEAST_ROWS;
+
+/** A list on the page now: rows shown, rows it has, and the height of one. */
+function listOf(card: Element | null) {
+  const el = card?.querySelector<HTMLElement>("[data-rows]");
+  const row = el?.querySelector<HTMLElement>('a[href^="/transactions/"]');
+  if (!el || !row) return null;
+  return { shown: Number(el.dataset.rows), most: Number(el.dataset.most), row: row.offsetHeight };
+}
+
+/**
+ * Real heights with the gap: without the free height the cards share (desktop.css), without what a
+ * chart grew, and with the fewest rows in the lists.
+ */
+function ownHeights(el: HTMLElement, gap: number): Map<string, number> {
+  el.setAttribute("data-measure", "");
+  const tall = new Map<string, number>();
+  for (const c of el.querySelectorAll<HTMLElement>("[data-card]")) {
+    const grown = Number(c.querySelector<HTMLElement>("[data-grow]")?.dataset.grow ?? 0);
+    const list = listOf(c);
+    const more = list ? Math.max(0, list.shown - LEAST_ROWS[c.dataset.card as ListName]) * list.row : 0;
+    if (c.offsetHeight) tall.set(c.dataset.card!, c.offsetHeight - grown - more + gap);
+  }
+  el.removeAttribute("data-measure");
+  return tall;
+}
 
 /**
  * Puts the cards in the columns so that all columns are about as tall. `start` = the usual columns;
@@ -23,13 +52,7 @@ export function useBalanced<T extends string>(
   useLayoutEffect(() => {
     const el = box.current;
     if (!el || start.length < 2) return;
-    // Real heights: without the free height the cards share (desktop.css).
-    el.setAttribute("data-measure", "");
-    const tall = new Map<string, number>();
-    for (const c of el.querySelectorAll<HTMLElement>("[data-card]")) {
-      if (c.offsetHeight) tall.set(c.dataset.card!, c.offsetHeight + gap);
-    }
-    el.removeAttribute("data-measure");
+    const tall = ownHeights(el, gap);
 
     const names = start.flat();
     const free = names.filter((n) => !fixed.includes(n));
@@ -54,10 +77,92 @@ export function useBalanced<T extends string>(
       const stay = column.filter((n) => fixed.includes(n) || best.where[free.indexOf(n)] === c);
       return [...stay, ...free.filter((n, k) => best.where[k] === c && !column.includes(n))];
     });
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the heights exist only after drawing; this runs before the paint
     setMoved({ start, columns: next });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `columns` is the answer, not a reason to measure again
   }, [start, fixed, gap, stamp]);
 
   return { box, columns };
+}
+
+/** Cards with something that can be taller (it has data-grow): their part of the free height, and the most they take (px). */
+const GROWS: Record<string, { part: number; most: number }> = {
+  soFar: { part: 1, most: 320 },
+  months: { part: 1, most: 320 },
+  top: { part: 1, most: 320 },
+  inOut: { part: 0.6, most: 200 },
+  income: { part: 0.5, most: 180 },
+  facts: { part: 0.4, most: 280 },
+};
+
+/**
+ * All columns end on the same line (desktop.css). Here the charts and tiles of the shorter columns
+ * grow into the free height, so it is not white space: `grow` = extra px for each card name. The
+ * lists never make the page longer: they get more `rows` only while there is room beside them.
+ */
+export function useFilled(
+  box: RefObject<HTMLDivElement | null>,
+  columns: readonly (readonly string[])[],
+  gap: number,
+  stamp: unknown,
+  stamp2: unknown,
+): { grow: Record<string, number>; rows: Partial<Record<ListName, number>> } {
+  const [extra, setExtra] = useState<{ grow: Record<string, number>; rows: Partial<Record<ListName, number>> }>({ grow: {}, rows: {} });
+  const [width, setWidth] = useState(0);
+
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const next: Record<string, number> = {};
+    const rows: Partial<Record<ListName, number>> = {};
+    if (columns.length > 1) {
+      const tall = ownHeights(el, gap);
+      const sums = columns.map((c) => c.reduce((t, n) => t + (tall.get(n) ?? 0), 0));
+      const longest = Math.max(...sums);
+      columns.forEach((names, c) => {
+        const lists = names
+          .filter((n): n is ListName => n in LEAST_ROWS)
+          .map((name) => ({ name, list: listOf(el.querySelector(`[data-card="${name}"]`)) }));
+        for (const { name } of lists) rows[name] = LEAST_ROWS[name];
+        // One row more in each list, again and again, while it fits.
+        for (let added = true; added; ) {
+          added = false;
+          for (const { name, list } of lists) {
+            if (!list || rows[name]! >= list.most || sums[c] + list.row > longest) continue;
+            rows[name]!++;
+            sums[c] += list.row;
+            added = true;
+          }
+        }
+      });
+      columns.forEach((names, c) => {
+        let free = longest - sums[c];
+        let open = names.filter((n) => GROWS[n] && el.querySelector(`[data-card="${n}"] [data-grow]`));
+        while (free >= 1 && open.length) {
+          const parts = open.reduce((t, n) => t + GROWS[n].part, 0);
+          // A card that would pass its most takes that; the others share the rest again.
+          const full = open.filter((n) => (free * GROWS[n].part) / parts >= GROWS[n].most);
+          for (const n of full.length ? full : open) {
+            next[n] = Math.floor(full.length ? GROWS[n].most : (free * GROWS[n].part) / parts);
+          }
+          if (!full.length) break;
+          free -= full.reduce((t, n) => t + GROWS[n].most, 0);
+          open = open.filter((n) => !full.includes(n));
+        }
+      });
+    }
+    const all = { grow: next, rows };
+    setExtra((old) => (JSON.stringify(old) === JSON.stringify(all) ? old : all));
+  }, [box, columns, gap, stamp, stamp2, width]);
+
+  // Another width: texts wrap in another way, so measure again.
+  const there = columns.length > 1 && !!stamp;
+  useEffect(() => {
+    const el = box.current;
+    if (!el || !there) return;
+    const watch = new ResizeObserver(([e]) => setWidth(Math.round(e.contentRect.width)));
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [box, there]);
+
+  return extra;
 }

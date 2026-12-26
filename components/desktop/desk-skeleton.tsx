@@ -2,8 +2,10 @@ import type { ReactNode } from "react";
 import { PageHeader, SpSkeleton } from "@/components/spine-ui";
 import { SettingsTop } from "@/components/nav/settings-top";
 import { SettingsSideSk } from "@/components/settings/settings-side-sk";
+import { useWelcome } from "./desk-data";
 import { HOME_COLUMN, HOME_GRID } from "./desk-parts";
-import { isHomePath, railHeight, RECENT_ROWS } from "./paths";
+import { isHomePath, railHeight } from "./paths";
+import { LEAST_ROWS } from "./use-balanced";
 
 // Loading blocks of the desktop view: gray boxes only, never data. They use the same header and the
 // same boxes (dk-… classes) as the real pages, so everything is already in its place.
@@ -66,27 +68,33 @@ export function HomeWaiting({ cards, recent }: { cards: ReactNode; recent: React
       <div className={HOME_COLUMN}>
         {cards}
         <div className="dk-home-2 grow flex-col gap-[18px]">
-          <Box h={461} />
-          <Box h={300} fill />
+          <Box h={345} />
+          <Box h={447} />
+          <Box h={292} fill />
         </div>
       </div>
       <div className={HOME_COLUMN}>
+        <Box h={455} />
+        {/* Two columns: these are here; three: in the last one. */}
+        <div className="dk-home-less flex-col gap-[18px]">
+          <Box h={333} />
+        </div>
+        <Box h={482} />
         {recent}
-        <Box h={423} />
-        <Box h={460} fill />
       </div>
       <div className="dk-home-3 flex-col gap-[18px]">
-        <Box h={318} />
-        <Box h={252} />
-        <Box h={300} fill />
+        <Box h={333} />
+        <Box h={421} />
+        <Box h={249} />
+        <Box h={273} fill />
       </div>
     </div>
   );
 }
 
 const TITLES: [RegExp, string, string?][] = [
-  [/^\/$/, "Company", "Norden Capital · your team's expenses"],
-  [/^\/dashboard/, "Company", "Norden Capital · your team's expenses"],
+  [/^\/$/, "Welcome back", "Norden Capital · your team's expenses"],
+  [/^\/dashboard/, "Welcome back", "Norden Capital · your team's expenses"],
   [/^\/transactions$/, "Expenses", "Company"],
   [/^\/recurring$/, "Repeat expenses", "A reminder on each date. Nothing is added by itself."],
   [/^\/balances$/, "Balances", "Company · accounts you top up"],
@@ -142,8 +150,8 @@ function shape(path: string): ReactNode {
   if (isHomePath(path)) {
     return (
       <>
-        <Period />
-        <HomeWaiting cards={<Front h={231} />} recent={<Table rows={RECENT_ROWS} className="h-[457px]" />} />
+        <span aria-hidden className="dk-dates size-[44px] rounded-full bg-(--sp-panel)" />
+        <HomeWaiting cards={<Front h={231} />} recent={<Table rows={LEAST_ROWS.recent} className="h-[321px]" />} />
       </>
     );
   }
@@ -260,6 +268,7 @@ function shape(path: string): ReactNode {
 }
 
 export function DeskSkeleton({ path, noTitle, inside }: { path: string; noTitle?: boolean; /** In the settings layout: only the panel is new. */ inside?: boolean }) {
+  const welcome = useWelcome();
   const p = path.replace(/\/+$/, "") || "/";
   const known = TITLES.find(([re]) => re.test(p) && (re.source !== "^\\/admin" || isAdmin(p)));
   const rail = railHeight(p);
@@ -283,7 +292,7 @@ export function DeskSkeleton({ path, noTitle, inside }: { path: string; noTitle?
       {isSettings(p) ? (
         <SettingsTop path={p} />
       ) : noTitle ? null : known ? (
-        <PageHeader title={known[1]} subtitle={known[2]} action={buttons(p)} />
+        <PageHeader title={isHomePath(p) ? welcome : known[1]} subtitle={known[2]} action={buttons(p)} />
       ) : (
         <div className="sp-page-header flex items-center gap-[12px]">
           <SpSkeleton className="size-[44px]" />

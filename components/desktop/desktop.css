@@ -152,7 +152,8 @@
 
   .dk-notch {
     display: block;
-    height: 12px;
+    /* 12, and 1 over the work area: no thin line between the two at any zoom. */
+    height: 13px;
     transform-origin: bottom;
   }
   /* A page that is not in the menu (Alerts): the notch goes down. */
@@ -180,6 +181,13 @@
   .dk-search input {
     font-size: 0.875rem;
   }
+  /* Home: the calendar button, in the place of the search. */
+  .dk-dates {
+    position: fixed;
+    top: 86px;
+    right: calc(8px + var(--dk-side-w) + 24px);
+    z-index: 9;
+  }
   /* The black tab at the bottom, with round inside corners. The buttons on it are glass. */
   .dk-actions {
     position: absolute;
@@ -195,16 +203,17 @@
   .dk-actions::after {
     content: "";
     position: absolute;
-    bottom: 8px;
-    width: 22px;
-    height: 22px;
+    /* 22, and 1 over the tab and 1 over the frame: no thin line between them at any zoom. */
+    bottom: 7px;
+    width: 23px;
+    height: 23px;
   }
   .dk-actions::before {
-    right: 100%;
+    right: calc(100% - 1px);
     background: radial-gradient(circle at 0 0, transparent 22px, var(--dk-frame) 22.5px);
   }
   .dk-actions::after {
-    left: 100%;
+    left: calc(100% - 1px);
     background: radial-gradient(circle at 100% 0, transparent 22px, var(--dk-frame) 22.5px);
   }
   .dk-glass {
@@ -250,7 +259,8 @@
         width 300ms var(--sp-ease),
         visibility 300ms;
     }
-    .dk-search {
+    .dk-search,
+    .dk-dates {
       transition: right 300ms var(--sp-ease);
     }
   }
@@ -290,6 +300,10 @@
   .dk-home-3 {
     display: none;
   }
+  /* What is in the last column when there are three. */
+  .dk-home-less {
+    display: flex;
+  }
   .dk-shell:not(:has(.dk-coming[data-open])) {
     .dk-home {
       grid-template-columns: minmax(330px, 2fr) minmax(0, 3fr);
@@ -299,10 +313,13 @@
     }
     @media (min-width: 87.5rem) {
       .dk-home {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
       }
       .dk-home-3 {
         display: flex;
+      }
+      .dk-home-less {
+        display: none;
       }
     }
   }
@@ -317,10 +334,13 @@
     }
     @media (min-width: 110rem) {
       .dk-home {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
       }
       .dk-home-3 {
         display: flex;
+      }
+      .dk-home-less {
+        display: none;
       }
     }
   }
@@ -348,7 +368,7 @@
       box-shadow: none;
       clip-path: none;
     }
-    .dk-shell:not(:has(.dk-coming[data-open])) .dk-main:is([data-path="/"], [data-path^="/dashboard"], [data-path$="/transactions"], [data-path^="/admin"], [data-path^="/settings"]) .sp-page-header {
+    .dk-shell:not(:has(.dk-coming[data-open])) .dk-main:is([data-path$="/transactions"], [data-path^="/admin"], [data-path^="/settings"]) .sp-page-header {
       padding-right: calc(50% + 197px);
     }
     /* Nothing is left in this box then: no second gap. */
@@ -365,7 +385,7 @@
       box-shadow: none;
       clip-path: none;
     }
-    .dk-shell .dk-main:is([data-path="/"], [data-path^="/dashboard"], [data-path$="/transactions"], [data-path^="/admin"], [data-path^="/settings"]) .sp-page-header {
+    .dk-shell .dk-main:is([data-path$="/transactions"], [data-path^="/admin"], [data-path^="/settings"]) .sp-page-header {
       padding-right: calc(50% + 197px);
     }
     /* Nothing is left in this box then: no second gap. */
@@ -409,6 +429,8 @@
   }
   .dk-main:is([data-path="/"], [data-path^="/dashboard"]) .sp-page-header {
     min-height: 3.5rem;
+    /* The calendar button. */
+    padding-right: 64px;
   }
   .dk-side-panel .sp-page-header {
     position: static;
@@ -1009,12 +1031,39 @@
   /* ---- the two money cards: the strip of the back card is a button, show it to a mouse ---- */
   .sp-swap-strip {
     cursor: pointer;
-    transition:
-      background-color 150ms,
-      box-shadow 150ms;
+    transition: box-shadow 150ms;
   }
-  .sp-swap-strip:hover {
-    background-color: rgb(255 255 255 / 0.22);
+  /* The button in the cut-out: one flat colour. The glass rims and the blur show as thin lines on a
+     screen with zoom, and the shadow of the hidden card's button ends in a line beside the card. */
+  .sp-card-fill .sp-glass-pill {
+    background: var(--sp-pill);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    /* Not box-shadow: it stops at the button's edge and leaves a light line there. */
+    box-shadow: none;
+    filter: drop-shadow(0 5px 6px rgb(0 0 0 / 0.2));
+  }
+  .dark .sp-card-fill .sp-glass-pill {
+    background: #2c2c2c;
+  }
+  .sp-card-fill .sp-glass-pill > [aria-hidden]:is(.mix-blend-screen, .mix-blend-overlay) {
+    display: none;
+  }
+  [data-back] .sp-card-fill .sp-glass-pill {
+    filter: none;
+  }
+  /* Nothing is behind the back card; its cover, a little darker, would show as a line. */
+  [data-back] .sp-cut-cover {
+    display: none;
+  }
+  /* The whole back card, down to the front card's round corners; the front card stays as it is. */
+  [data-back] .sp-card-fill,
+  [data-back] .sp-card-fill > div > span,
+  [data-back] .sp-card-fill > div > div > span {
+    transition: background-color 150ms;
+  }
+  :has(> .sp-swap-strip:hover) > [data-back] .sp-card-fill {
+    --sp-fill: color-mix(in srgb, var(--sp-card-front) 72%, #fff);
   }
   .sp-swap-strip:focus-visible {
     box-shadow:

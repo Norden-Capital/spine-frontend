@@ -30,10 +30,38 @@ export type BalanceCardProps = {
   className?: string;
 };
 
-// Inverse corner: paints the page color outside a 16px circle, so the card
+// Inverse corner (glass card): paints the page color outside a 16px circle, so the card
 // gets a round convex corner next to the cut-out.
 const INVERSE_CORNER =
   "pointer-events-none absolute size-[16px] bg-[radial-gradient(circle_at_0_0,transparent_15.5px,var(--sp-bg)_16px)]";
+
+/** The card's colour. The desktop hover of the back card changes it (desktop.css, .sp-card-fill). */
+const FILL = "bg-(--sp-fill)";
+
+/**
+ * The solid card with the cut-out, `children` = what sits in it. Three pieces of one colour that lie
+ * over each other (24 px, 1 px), and no page colour on top of the card: at a zoom like 110% or 125%
+ * pieces that only touch, or a cover over the card, show a thin line at their edges.
+ */
+function CutCard({ children }: { children: ReactNode }) {
+  return (
+    <div className="pointer-events-none absolute inset-0 flex flex-col">
+      <span aria-hidden className={cn(FILL, "relative -z-10 flex-1 rounded-t-(--sp-radius) rounded-br-[16px]")} />
+      <div className="flex">
+        <span aria-hidden className={cn(FILL, "relative -z-10 -mt-[24px] flex-1 rounded-br-[16px] rounded-bl-(--sp-radius)")} />
+        <div className="pointer-events-auto relative pt-[6px] pl-[6px]">
+          {/* Under the card's pieces: hides the back card of the stack in the cut-out and its two corners. */}
+          <span aria-hidden className="sp-cut-cover absolute -top-[17px] -right-px -bottom-px -left-[17px] -z-20 bg-(--sp-bg)" />
+          <span
+            aria-hidden
+            className="absolute -top-px -left-px -z-10 size-[17px] bg-[radial-gradient(circle_at_100%_100%,transparent_15.5px,var(--sp-fill)_16px)]"
+          />
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 /**
  * Front card of the stack. All sizes measured from the reference (pt):
@@ -46,7 +74,8 @@ export function BalanceCard({ tag, amountLabel, amount, detail, footer, action, 
     <section
       className={cn(
         "relative h-[180px] rounded-(--sp-radius) leading-[1.5] text-(--sp-card-front-text)",
-        glass ? "sp-glass-card" : "bg-(--sp-card-front)",
+        glass ? "sp-glass-card" : "sp-card-fill isolate",
+        !glass && !action && FILL,
         className
       )}
     >
@@ -79,7 +108,8 @@ export function BalanceCard({ tag, amountLabel, amount, detail, footer, action, 
         </div>
       ) : null}
 
-      {action ? (
+      {action && !glass ? <CutCard>{action}</CutCard> : null}
+      {action && glass ? (
         <div className="absolute right-0 bottom-0 rounded-tl-[16px] bg-(--sp-bg) pt-[6px] pl-[6px]">
           <span aria-hidden className={cn(INVERSE_CORNER, "right-0 bottom-full")} />
           <span aria-hidden className={cn(INVERSE_CORNER, "right-full bottom-0")} />

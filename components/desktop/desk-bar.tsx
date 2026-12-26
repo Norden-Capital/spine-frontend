@@ -196,11 +196,11 @@ function Notch({ className }: { className: string }) {
   return (
     <svg
       aria-hidden
-      viewBox="0 0 140 12"
+      viewBox="0 0 140 13"
       preserveAspectRatio="none"
       className={cn("dk-notch pointer-events-none", className)}
     >
-      <path d="M0 12 C 18 12 16 0 34 0 H 106 C 124 0 122 12 140 12 Z" fill="var(--dk-work)" />
+      <path d="M0 12 C 18 12 16 0 34 0 H 106 C 124 0 122 12 140 12 V 13 H 0 Z" fill="var(--dk-work)" />
     </svg>
   );
 }

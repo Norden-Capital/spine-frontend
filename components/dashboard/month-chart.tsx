@@ -6,6 +6,7 @@ import {
   changeWithPercent,
   compactMoney,
   monthName,
+  rangeName,
   sameDaysOfMonthBefore,
   shortMonth,
   type Dashboard,
@@ -14,14 +15,22 @@ import { formatMoney, signedMoney } from "@/lib/transactions-types";
 import { cn } from "@/lib/utils";
 import { NOTE, NothingToDraw, Plot } from "./chart-parts";
 
-const H = 170;
+const BASE = 170;
 
 /**
  * Spending by month: 12 bars, $ axis, dashed average. One month is always selected (first the last
  * one): its exact numbers are under the chart. Tap a bar, or use the arrow keys, for another month.
  * Quarter / year: the other months of the period are a lighter purple.
  */
-export function MonthChart({ data }: { data: Pick<Dashboard, "period" | "from" | "to" | "today" | "months" | "daily"> }) {
+export function MonthChart({
+  data,
+  grow,
+}: {
+  data: Pick<Dashboard, "period" | "from" | "to" | "today" | "months" | "daily">;
+  /** Desktop: this much taller (px), so the columns of Home end on the same line. */
+  grow?: number;
+}) {
+  const H = BASE + (grow ?? 0);
   const { months, today } = data;
   const last = months.length - 1;
   const [picked, setPicked] = useState(last);
@@ -79,7 +88,7 @@ export function MonthChart({ data }: { data: Pick<Dashboard, "period" | "from" |
   };
 
   return (
-    <div className="px-[14px] pt-[10px] pb-[14px]" data-testid="month-chart">
+    <div className="px-[14px] pt-[10px] pb-[14px]" data-testid="month-chart" data-grow={grow}>
       <Plot ticks={ticks} height={H}>
         {avg !== null ? (
           <span
@@ -191,5 +200,6 @@ export function MonthChart({ data }: { data: Pick<Dashboard, "period" | "from" |
 function periodWords(d: Pick<Dashboard, "period" | "from" | "to" | "today">): string {
   const y = d.from.slice(0, 4);
   if (d.period === "YEAR") return y;
+  if (d.period === "CUSTOM") return rangeName(d.from, d.to, d.today);
   return d.today >= d.from && d.today <= d.to ? "this quarter" : `Q${Math.floor((Number(d.from.slice(5, 7)) - 1) / 3) + 1} ${y}`;
 }

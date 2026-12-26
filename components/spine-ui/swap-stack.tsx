@@ -76,6 +76,7 @@ export function SwapStack({ cards, labels, front: frontProp, onFrontChange, defa
       {([0, 1] as const).map((i) => (
         <div
           key={i}
+          data-back={i !== front ? "" : undefined}
           aria-hidden={i !== front}
           inert={i !== front}
           className={cn(

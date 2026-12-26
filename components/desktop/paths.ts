@@ -19,7 +19,7 @@ export const isHomePath = (path: string) => path === "/" || under(path, "/dashbo
 /** How tall the page's tool pill is, for the loading page (0 = no pill). */
 export function railHeight(path: string): number {
   const p = path.replace(/\/+$/, "") || "/";
-  if (isHomePath(p) || p === "/transactions" || p === "/wallet/transactions") return 124;
+  if (p === "/transactions" || p === "/wallet/transactions") return 124;
   if (/^\/(wallet\/)?transactions\/(new|[^/]+\/edit)$/.test(p)) return 84;
   if (/^\/balances\/(?!new$)[^/]+$/.test(p)) return 124;
   return 0;

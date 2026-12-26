@@ -25,6 +25,8 @@ export type DeskData = {
 export type DeskSide = "coming" | "alerts" | null;
 
 type DeskValue = {
+  /** Of the person logged in; null = no name set. */
+  firstName: string | null;
   /** null until the first answer. */
   data: DeskData | null;
   loading: boolean;
@@ -45,6 +47,12 @@ export function useDesk(): DeskValue {
   return v;
 }
 
+/** The title of the desktop Home (and of its loading page). */
+export function useWelcome(): string {
+  const name = use(DeskContext)?.firstName?.trim();
+  return name ? `Welcome back, ${name}` : "Welcome back";
+}
+
 /** A page change loads it again only when the last answer is older than this. */
 const FRESH_MS = 30_000;
 /** Home and Dashboard bring their own data (`offer`): wait this long for it, then load all of it here. */
@@ -56,7 +64,15 @@ const WAIT_MS = 2_500;
  * failure stays inside the column. It loads again when the server sends new page data
  * (after a save) and when you change page.
  */
-export function DeskProvider({ sideOpen, children }: { sideOpen: boolean; children: ReactNode }) {
+export function DeskProvider({
+  sideOpen,
+  firstName,
+  children,
+}: {
+  sideOpen: boolean;
+  firstName: string | null;
+  children: ReactNode;
+}) {
   const [side, show] = useState<DeskSide>(sideOpen ? "coming" : null);
   const setSide = useCallback((next: DeskSide) => {
     // Only "Coming up" is still open after a reload.
@@ -141,8 +157,8 @@ export function DeskProvider({ sideOpen, children }: { sideOpen: boolean; childr
   }, [desktop, pathname, loadSoon]);
 
   const value = useMemo<DeskValue>(
-    () => ({ data, loading, today, reload: () => void reload(), offer, recharge: (b) => setSheet({ b, open: true }), side, setSide }),
-    [data, loading, today, reload, offer, side, setSide],
+    () => ({ firstName, data, loading, today, reload: () => void reload(), offer, recharge: (b) => setSheet({ b, open: true }), side, setSide }),
+    [firstName, data, loading, today, reload, offer, side, setSide],
   );
   return (
     <DeskContext value={value}>

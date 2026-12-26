@@ -4,6 +4,9 @@ import { formatMoney, type PersonRef, type Totals } from "./transactions-types";
 
 export type DashboardPeriod = "MONTH" | "QUARTER" | "YEAR";
 
+/** What the numbers are about: a calendar period, or the days somebody picked (desktop). */
+export type DashboardSpan = DashboardPeriod | "CUSTOM";
+
 export type DashboardMonth = { month: string; out: string; in: string };
 
 export type DashboardCategory = {
@@ -53,11 +56,11 @@ export type ComingItem = {
 
 /** Money = decimal text (USD), days = "YYYY-MM-DD". */
 export type Dashboard = {
-  period: DashboardPeriod;
+  period: DashboardSpan;
   from: string;
   to: string;
   today: string;
-  /** The period holds today (not finished): `previous` is then the same days before. */
+  /** The period holds today (not finished): `previous` is then the same days before. Never for CUSTOM (compared with as many days before). */
   current: boolean;
   /** How many expenses / incomes. */
   count: number;
@@ -71,7 +74,7 @@ export type Dashboard = {
   incomeCategories: DashboardIncomeCategory[];
   /** The 5 biggest single expenses. */
   biggest: BiggestExpense[];
-  /** One entry a day: `current` up to today, `previous` = the whole period before. Both empty for YEAR. */
+  /** One entry a day: `current` up to today, `previous` = the whole period before. Both empty for YEAR and long CUSTOM days. */
   daily: { current: DashboardDay[]; previous: DashboardDay[] };
   /** Spend per person, for everyone. null only from an older server. */
   members: DashboardMember[] | null;
@@ -149,6 +152,26 @@ export function dashboardHref(
 
 /* ---------- words ---------- */
 
+/** Picked days: "Nov 3–12", "Nov 3 – Dec 12", with the year when it is not this year. */
+export function rangeName(from: string, to: string, today: string): string {
+  const day = (d: string) => `${shortMonth(d)} ${Number(d.slice(8))}`;
+  const year = (d: string) => d.slice(0, 4);
+  if (year(from) !== year(to)) return `${day(from)}, ${year(from)} – ${day(to)}, ${year(to)}`;
+  const text = from === to ? day(from) : from.slice(0, 7) === to.slice(0, 7) ? `${day(from)}–${Number(to.slice(8))}` : `${day(from)} – ${day(to)}`;
+  return year(to) === year(today) ? text : `${text}, ${year(to)}`;
+}
+
+/**
+ * "See more" of the biggest expenses: a round amount (1, 2, 5, 10, 20, 50 …) at or under the smallest
+ * one we know, so the list has these and a few more. Undefined = no limit.
+ */
+export function bigFrom(biggest: { amount: string }[]): string | undefined {
+  const least = Math.min(...biggest.map((x) => Number(x.amount)));
+  if (!Number.isFinite(least) || least < 1) return undefined;
+  const ten = 10 ** Math.floor(Math.log10(least));
+  return String((least >= 5 * ten ? 5 : least >= 2 * ten ? 2 : 1) * ten);
+}
+
 /** "December 2026" · "Q4 2026 · Oct – Dec" · "2026" */
 export function periodLabel(period: DashboardPeriod, day: string): string {
   const y = day.slice(0, 4);
@@ -166,21 +189,24 @@ export function periodShortName(period: DashboardPeriod, day: string, today: str
   return y === today.slice(0, 4) ? name : `${name} ${y}`;
 }
 
-/** "this quarter" / "in Q3" / "in December" / "in 2026": after a verb ("Spent …", "No expenses …"). */
-export function periodPhrase(d: Pick<Dashboard, "period" | "from" | "today" | "current">): string {
+/** "this quarter" / "in Q3" / "in December" / "in 2026" / "Nov 3 – Dec 12": after a verb ("Spent …", "No expenses …"). */
+export function periodPhrase(d: Pick<Dashboard, "period" | "from" | "to" | "today" | "current">): string {
+  if (d.period === "CUSTOM") return rangeName(d.from, d.to, d.today);
   return d.period === "QUARTER" && d.current ? "this quarter" : `in ${periodShortName(d.period, d.from, d.today)}`;
 }
 
 /**
  * The same days of last month (1 to today's day; "Nov 1–25"), added up from the daily numbers.
- * null when the answer has no days (YEAR).
+ * null when the answer does not have all of these days (YEAR, picked days).
  */
 export function sameDaysOfMonthBefore(d: Pick<Dashboard, "daily" | "today">): { name: string; out: string } | null {
   const lastMonth = new Date(Date.UTC(Number(d.today.slice(0, 4)), monthIndex(d.today) - 1, 1)).toISOString().slice(0, 7);
   const days = [...d.daily.previous, ...d.daily.current].filter(
     (x) => x.date.slice(0, 7) === lastMonth && x.date.slice(8) <= d.today.slice(8)
   );
-  if (!days.length) return null;
+  // From the 1st, and up to the same day (or the end of a shorter month).
+  const length = new Date(Date.UTC(Number(lastMonth.slice(0, 4)), monthIndex(lastMonth) + 1, 0)).getUTCDate();
+  if (days.length < Math.min(length, Number(d.today.slice(8)))) return null;
   const n = days.length;
   return {
     name: `${shortMonth(lastMonth)} ${n === 1 ? "1" : `1–${n}`}`,
@@ -189,8 +215,9 @@ export function sameDaysOfMonthBefore(d: Pick<Dashboard, "daily" | "today">): { 
 }
 
 /** What we compare with: "Nov 1–25" (same days, period not finished) or "November" / "Q3" / "2025"; `short` = "Nov". */
-export function previousName(d: Pick<Dashboard, "period" | "current" | "previous">, short?: boolean): string {
+export function previousName(d: Pick<Dashboard, "period" | "current" | "previous" | "today">, short?: boolean): string {
   const { from, to } = d.previous;
+  if (d.period === "CUSTOM") return rangeName(from, to, d.today);
   if (!d.current) {
     if (d.period === "YEAR") return from.slice(0, 4);
     if (d.period === "QUARTER") return `Q${quarterOf(from)}`;

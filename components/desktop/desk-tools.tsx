@@ -12,13 +12,13 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { addDays } from "@/lib/filters";
 import { formatMoney } from "@/lib/transactions-types";
 import { useDesk } from "./desk-data";
-import { hasOwnSearch, isWalletPath } from "./paths";
+import { hasOwnSearch, isHomePath, isWalletPath } from "./paths";
 import { isDesktopNow } from "./use-desktop";
 
 /**
  * Desktop only: search at the top right of the work area. It opens the Expenses list (the wallet's
  * own list inside the wallet) with the text, over the last 12 months. The two lists show their own
- * box in this place. It stays when the page scrolls. "/" goes to the box from anywhere.
+ * box in this place; Home has its calendar button there. It stays when the page scrolls. "/" goes to the box from anywhere.
  */
 export function DeskSearch() {
   const router = useRouter();
@@ -44,7 +44,7 @@ export function DeskSearch() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  if (hasOwnSearch(path)) return null;
+  if (hasOwnSearch(path) || isHomePath(path)) return null;
   return (
     <form
       role="search"

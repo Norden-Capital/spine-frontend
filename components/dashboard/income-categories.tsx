@@ -5,7 +5,7 @@ import { expensesHref } from "./rows";
 import { EASY_LINK } from "./tiles";
 
 /** Where the money comes from: the same tiles as "Top categories", in yellow. */
-export function IncomeCategories({ d }: { d: Dashboard }) {
+export function IncomeCategories({ d, grow }: { d: Dashboard; /** Desktop: this much taller (px), so the columns of Home end on the same line. */ grow?: number }) {
   const items = d.incomeCategories.filter((c) => Number(c.in) > 0).map((c) => ({ ...c, now: c.in, before: c.previousIn }));
   if (items.length === 0)
     return (
@@ -28,6 +28,7 @@ export function IncomeCategories({ d }: { d: Dashboard }) {
         beforeTotal={d.previous.in}
         what="income"
         tone="in"
+        grow={grow}
         filter={{ type: "INCOME" }}
       />
     </SectionCard>

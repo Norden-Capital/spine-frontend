@@ -130,7 +130,7 @@ const MID = 104;
  * Up to 6 tiles sized by money, biggest first. Row heights and tile widths follow the amounts,
  * inside limits so the text always fits (very uneven amounts are not exactly to scale).
  */
-export function TileMosaic({ tiles, total, what, tone, testId }: { tiles: Tile[]; total: number; what: string; tone: TileTone; testId?: string }) {
+export function TileMosaic({ tiles, total, what, tone, grow, testId }: { tiles: Tile[]; total: number; what: string; tone: TileTone; /** Desktop: this much taller (px), so the columns of Home end on the same line. */ grow?: number; testId?: string }) {
   const shades = SHADES[tone];
   const bg = (i: number) => shades[i < 2 ? i : i < 4 ? 2 : 3];
   const share = (t: Tile) => `${shareText(shareOf(t.now, total))} of ${what}`;
@@ -139,11 +139,12 @@ export function TileMosaic({ tiles, total, what, tone, testId }: { tiles: Tile[]
     // The biggest on the left, the two others on top of each other.
     const [first, second, third] = tiles;
     const right = second.now + third.now;
-    const height = 196;
+    const height = 196 + (grow ?? 0);
     const low = Math.min(height - GAP - MID, Math.max(LOW, (third.now / right) * height));
     return (
       <ul
         data-testid={testId}
+        data-grow={grow}
         className="grid"
         style={{
           gap: GAP,
@@ -162,11 +163,15 @@ export function TileMosaic({ tiles, total, what, tone, testId }: { tiles: Tile[]
   const shown = tiles.reduce((t, x) => t + x.now, 0);
   const whole = tiles.length > 2 ? 380 : 170;
   const rows = Array.from({ length: Math.ceil(tiles.length / 2) }, (_, i) => tiles.slice(i * 2, i * 2 + 2));
+  const base = rows.map((row, r) =>
+    Math.min(210, Math.max(r === 0 ? 150 : LOW, (row.reduce((t, x) => t + x.now, 0) / shown) * whole)),
+  );
+  const tall = 1 + (grow ?? 0) / base.reduce((t, h) => t + h, 0);
   return (
-    <div data-testid={testId} className="flex flex-col" style={{ gap: GAP }}>
+    <div data-testid={testId} data-grow={grow} className="flex flex-col" style={{ gap: GAP }}>
       {rows.map((row, r) => {
         const sum = row.reduce((t, x) => t + x.now, 0);
-        const height = Math.min(210, Math.max(r === 0 ? 150 : LOW, (sum / shown) * whole));
+        const height = base[r] * tall;
         return (
           <ul key={row[0].id} className="flex" style={{ gap: GAP, height }}>
             {row.map((t, i) => (

@@ -1,16 +1,29 @@
 import { ListItem, SectionCard } from "@/components/spine-ui";
 import { TxLogo } from "@/components/expenses/tx-logo";
+import { SeeMore } from "./see-more";
 import type { Dashboard } from "@/lib/dashboard-types";
 import { formatDay, type DateFormat } from "@/lib/prefs";
 import { signedMoney } from "@/lib/transactions-types";
 
 /** Up to 5 single expenses; each opens its own page. */
-export function BiggestExpenses({ items, dateFormat }: { items: Dashboard["biggest"]; dateFormat: DateFormat }) {
+export function BiggestExpenses({
+  items,
+  dateFormat,
+  rows,
+  more,
+}: {
+  items: Dashboard["biggest"];
+  dateFormat: DateFormat;
+  /** Desktop: only this many, then "See more". */
+  rows?: number;
+  /** Where "See more" goes. */
+  more?: string;
+}) {
   if (items.length === 0) return null;
   return (
     <SectionCard title="Biggest expenses">
-      <div data-testid="dashboard-biggest">
-        {items.map((x) => (
+      <div data-testid="dashboard-biggest" data-rows={rows && Math.min(rows, items.length)} data-most={rows && items.length}>
+        {items.slice(0, rows).map((x) => (
           <ListItem
             key={x.id}
             href={`/transactions/${encodeURIComponent(x.id)}`}
@@ -21,6 +34,7 @@ export function BiggestExpenses({ items, dateFormat }: { items: Dashboard["bigge
           />
         ))}
       </div>
+      {more ? <SeeMore href={more} label="See more big expenses" /> : null}
     </SectionCard>
   );
 }

@@ -59,7 +59,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         {/* One page tree for both layouts. Under 1024 px: the phone column. From 1024 px: the
             desktop frame (components/desktop, all its rules in desktop.css; "dk-…" classes do
             nothing on a phone). */}
-        <DeskProvider sideOpen={(await cookies()).get(SIDE_COOKIE)?.value === "1"}>
+        <DeskProvider sideOpen={(await cookies()).get(SIDE_COOKIE)?.value === "1"} firstName={user.firstName}>
           <div className="dk-shell mx-auto flex min-h-svh w-full max-w-2xl flex-col px-(--sp-gutter) pt-3">
             <DeskBar owner={owner} unread={unread} />
             <div className="contents lg:hidden">

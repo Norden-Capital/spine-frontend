@@ -15,6 +15,7 @@ export function CategoryTiles({
   what,
   tone,
   filter,
+  grow,
 }: {
   d: Dashboard;
   /** Biggest first, none empty, at least one. */
@@ -27,6 +28,8 @@ export function CategoryTiles({
   tone: TileTone;
   /** More filters for the list a tile opens. */
   filter?: Filters;
+  /** Desktop: this much taller (px), so the columns of Home end on the same line. */
+  grow?: number;
 }) {
   const compare = Number(beforeTotal) > 0;
   const versus = previousName(d);
@@ -48,7 +51,7 @@ export function CategoryTiles({
       <p className="mb-[12px] text-[0.8125rem] leading-snug wrap-anywhere text-(--sp-text)">
         {movedText(all, Number(beforeTotal), versus)}
       </p>
-      <TileMosaic tiles={tiles} total={Number(total)} what={what} tone={tone} testId={`dashboard-${what}-categories`} />
+      <TileMosaic tiles={tiles} total={Number(total)} what={what} tone={tone} grow={grow} testId={`dashboard-${what}-categories`} />
       {note ? <p className={cn("mt-[10px] text-(--sp-text-muted)", TILE_SMALL)}>{note}</p> : null}
     </div>
   );
