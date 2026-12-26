@@ -898,6 +898,37 @@
   .dk-rep-table:has([data-page-empty]) > :has([data-page-empty]) {
     flex: 1 0 auto;
   }
+  /* Categories: the subcategories open and close (catalog-dnd.tsx, FOLD_MS). */
+  .dk-sub-open,
+  .dk-sub-closed {
+    display: grid;
+    overflow: hidden;
+    animation: dk-sub 240ms cubic-bezier(0.3, 0.7, 0.2, 1) both;
+  }
+  .dk-sub-closed {
+    animation-direction: reverse;
+    animation-timing-function: cubic-bezier(0.8, 0, 0.7, 0.3);
+    pointer-events: none;
+  }
+  :is(.dk-sub-open, .dk-sub-closed) > * {
+    min-height: 0;
+  }
+  @keyframes dk-sub {
+    from {
+      grid-template-rows: 0fr;
+      opacity: 0;
+    }
+    to {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dk-sub-open,
+    .dk-sub-closed {
+      animation: none;
+    }
+  }
   /* The search of the page itself, and the one add button after the search. */
   .dk-search-page,
   .dk-cat-add {
@@ -1192,6 +1223,11 @@
     display: none;
   }
 
+  /* Home: its two cards are taller than on a phone (balance-card.tsx). */
+  .dk-home-cards {
+    --sp-card-more: 44px;
+  }
+
   /* ---- forms ---- */
   /* Add / edit an expense: three equal columns that end on one line. With less room (a panel is open, a small
      window) the quick picks go under the two others. The wallet has no quick picks: two columns. */
@@ -1246,7 +1282,8 @@
     flex-direction: column;
     aspect-ratio: 1.586;
     width: 100%;
-    max-height: 250px;
+    min-height: 187px;
+    max-height: clamp(187px, calc((100svh - 222px) * 0.37), 250px);
   }
   .dk-form-card > :last-child {
     margin-top: auto;
@@ -1254,10 +1291,25 @@
   .dk-form-end > section {
     flex-shrink: 0;
   }
-  /* With the height for it, the categories are three in a row and fill their card. */
-  @media (min-height: 860px) {
-    .dk-form-cat [role="radiogroup"] {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+  .dk-form-cat [role="radiogroup"] {
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  }
+  /* A low window (a small laptop): less space around things, and the page ends a little lower. */
+  @media (max-height: 800px) {
+    .dk-form.dk-form {
+      --dk-form-less: -38px;
+      gap: 14px;
+    }
+    .dk-form-main.dk-form-main,
+    .dk-form-pair.dk-form-pair {
+      row-gap: 10px;
+    }
+    .dk-form-main.dk-form-main,
+    .dk-form-quick {
+      padding-block: 14px 12px;
+    }
+    .dk-form-end.dk-form-end {
+      gap: 10px;
     }
   }
   .dk-form-pair :is(input, button) {
@@ -1300,12 +1352,21 @@
     gap: 14px;
     min-width: 0;
   }
-  @container (min-width: 960px) {
-    /* Down to the line where the other pages end (their action bar is under it). */
+  @container (min-width: 840px) {
+    /* Down to the line where the other pages end (their action bar is under it); on a low window, down to the
+       window's end. Never taller: the cards share the height, and one with too much in it scrolls by itself. */
     .dk-form.dk-form {
       grid-template-columns: minmax(0, 1fr) 36%;
       grid-template-rows: minmax(0, 1fr);
-      height: max(560px, calc(100svh - 222px));
+      height: max(420px, calc(100svh - 222px - var(--dk-form-less, 0px)));
+    }
+    @container (min-width: 960px) {
+      .dk-form.dk-form.dk-form:not([data-two]) {
+        grid-template-columns: minmax(0, 1fr) min(27%, 350px) 34%;
+      }
+    }
+    form:has(> [role="alert"]) > .dk-form {
+      --dk-form-less: 62px;
     }
     .dk-form.dk-form > * {
       min-height: 0;
@@ -1316,11 +1377,12 @@
       overflow-y: auto;
       clip-path: inset(0 round 24px);
     }
-    .dk-form-cat {
+    /* Many categories: this card scrolls, the buttons stay on the screen. */
+    .dk-form .dk-form-cat {
       flex: 1 1 0;
       min-height: 0;
     }
-    .dk-form-cat > :first-child {
+    .dk-form .dk-form-cat > :first-child {
       display: flex;
       flex: 1 1 0;
       flex-direction: column;
@@ -1330,7 +1392,7 @@
       flex: 1 0 auto;
       align-content: space-evenly;
     }
-    /* The quick picks: two in a row, the rows share the height. */
+    /* The quick picks: as many in a row as fit, each row full to its end, the rows share the height. */
     .dk-form-quick {
       display: flex;
       flex-direction: column;
@@ -1339,30 +1401,20 @@
       flex: 1 0 auto;
     }
     .dk-form-quick [role="group"] {
-      display: grid;
       flex: 1 0 auto;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-auto-rows: minmax(30px, 1fr);
+      align-content: stretch;
       gap: 5px 6px;
     }
     .dk-form-quick [role="group"] > button {
-      justify-content: flex-start;
-      align-self: center;
-      width: 100%;
-      height: 100%;
-      max-height: 52px;
-      overflow: hidden;
-      padding-right: 8px;
-      gap: 7px;
+      height: auto;
+      min-height: 28px;
+      max-height: 44px;
+      padding: 0 12px 0 4px;
+      gap: 6px;
     }
     .dk-form-quick [role="group"] > button > span {
-      width: auto;
-      height: calc(100% - 6px);
-      max-height: 30px;
-      aspect-ratio: 1;
-    }
-    .dk-form-quick [role="group"] > button:last-child:nth-child(odd) {
-      grid-column: 1 / -1;
+      width: 26px;
+      height: 26px;
     }
     /* Up to 5 proofs, two in a row; the description gives them the room. */
     .dk-proof ul {
@@ -1370,7 +1422,7 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .dk-form.dk-form:not([data-two]) {
-      grid-template-columns: minmax(0, 1fr) clamp(276px, 23%, 300px) 26.5%;
+      grid-template-columns: minmax(0, 1fr) 26% 31%;
     }
     .dk-form:not([data-two]) > .dk-form-quick {
       grid-area: 1 / 2;

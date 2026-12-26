@@ -152,7 +152,7 @@ function shape(path: string): ReactNode {
     return (
       <>
         <span aria-hidden className="dk-dates size-[44px] rounded-full bg-(--sp-panel)" />
-        <HomeWaiting cards={<Front h={231} />} recent={<Table rows={LEAST_ROWS.recent} className="h-[321px]" />} />
+        <HomeWaiting cards={<Front h={275} />} recent={<Table rows={LEAST_ROWS.recent} className="h-[321px]" />} />
       </>
     );
   }
@@ -225,7 +225,7 @@ function shape(path: string): ReactNode {
                 <div className="h-[152px] rounded-[26px] bg-(--dk-in) opacity-60" />
               </div>
             ) : (
-              <Front h={110} />
+              <Front h={187} />
             )}
             <Fill />
           </>

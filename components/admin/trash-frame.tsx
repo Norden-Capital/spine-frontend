@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { IconExpenses, IconRepeat } from "@/components/spine-ui";
+import { IconDelete, IconExpenses, IconRepeat, TxHero } from "@/components/spine-ui";
 import { BalancesIcon } from "@/components/balances/balance-parts";
 import { TrashTabs } from "@/components/nav/trash-tabs";
 import { getBalanceTrash } from "@/lib/balances-server";
@@ -30,13 +30,15 @@ export async function TrashFrame({ value, children }: { value: Kind; children: R
             {children}
           </div>
           <div className="dk-rep-side hidden flex-col gap-[14px] lg:flex">
-            <section className="rounded-[26px] bg-(--sp-card-front) px-[18px] py-[16px] text-white">
-              <p className="text-[0.75rem] leading-snug text-white/80">In the trash</p>
-              <p className="mt-[2px] text-[1.875rem] leading-tight font-semibold tabular-nums">
-                {total} <span className="text-[0.8125rem] font-normal text-white/80">{total === 1 ? "item" : "items"}</span>
-              </p>
-              <p className="mt-[8px] text-[0.75rem] leading-snug text-white/80">Only you can see the trash and restore from it.</p>
-            </section>
+            {/* The same card as an opened expense. */}
+            <TxHero
+              className="shrink-0"
+              icon={<IconDelete />}
+              tag="Admin"
+              title="In the trash"
+              meta="Only you can see and restore them."
+              amount={`${total} ${total === 1 ? "item" : "items"}`}
+            />
             <nav aria-label="Trash" className="dk-rep-fill flex flex-col gap-[6px] rounded-[24px] bg-(--sp-panel) p-[10px]">
               {all.map((x) => (
                 <Link

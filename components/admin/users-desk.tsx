@@ -108,17 +108,16 @@ export function UsersDesk({
             </dl>
           </section>
           <section className="flex flex-col rounded-[26px] bg-(--dk-in) p-[16px] text-(--dk-ink)">
-            <h2 className="text-[0.9375rem] leading-snug font-medium">Invite someone</h2>
-            <p className="mt-[2px] mb-[12px] text-[0.75rem] leading-snug text-(--dk-ink-2)">
-              They get an email to set a password and join as a Member.
-            </p>
+            <h2 className="truncate text-[0.9375rem] leading-snug font-medium">Invite someone</h2>
+            {/* One short line: it must not wrap when a sheet makes the page narrower. */}
+            <p className="mt-[2px] mb-[12px] truncate text-[0.6875rem] leading-snug text-(--dk-ink-2)">They join by email.</p>
             <SpButton icon={<IconUserAdd />} className="mt-auto w-full" onClick={onInvite}>
               Invite
             </SpButton>
           </section>
           </div>
           <section className="dk-rep-fill rounded-[24px] bg-(--sp-panel) p-[14px]">
-            <h2 className="mb-[8px] text-[0.9375rem] leading-snug font-medium text-(--sp-text)">Last logins</h2>
+            <h2 className="mb-[18px] text-[0.9375rem] leading-snug font-medium text-(--sp-text)">Last logins</h2>
             {last.length === 0 ? <p className={NOTE}>Nobody logged in yet.</p> : null}
             <ul className="flex flex-col gap-[10px]">
               {last.map((u) => (

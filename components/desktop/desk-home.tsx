@@ -510,7 +510,7 @@ function Cards({
   const totals = d?.totals ?? (period === "MONTH" && current ? month : undefined);
   return (
     <SwapStack
-      className={cn("transition-opacity motion-reduce:transition-none", dim && d && "opacity-50")}
+      className={cn("dk-home-cards transition-opacity motion-reduce:transition-none", dim && d && "opacity-50")}
       labels={["Company", "Personal wallet"]}
       cards={[
         <BalanceCard

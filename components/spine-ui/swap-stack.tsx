@@ -58,7 +58,7 @@ export function SwapStack({ cards, labels, front: frontProp, onFrontChange, defa
   return (
     <div
       className={cn("relative touch-pan-x select-none", className)}
-      style={{ height: PEEK + CARD }}
+      style={{ height: `calc(${PEEK + CARD}px + var(--sp-card-more, 0px))` }}
       onPointerDown={(e) => {
         start.current = { y: e.clientY, id: e.pointerId };
       }}

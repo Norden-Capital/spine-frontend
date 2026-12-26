@@ -65,7 +65,7 @@ function CutCard({ children }: { children: ReactNode }) {
 
 /**
  * Front card of the stack. All sizes measured from the reference (pt):
- * 180 tall, full width (339 at 375), radius 22, text at fixed positions.
+ * 180 tall (--sp-card-more makes it taller: the desktop home), full width (339 at 375), radius 22, text at fixed positions.
  * The bottom-right corner is cut out around `action` (6pt gap, radius 16),
  * like the reference "Add Card" notch. Needs a plain --sp-bg behind it.
  */
@@ -73,7 +73,7 @@ export function BalanceCard({ tag, amountLabel, amount, detail, footer, action, 
   return (
     <section
       className={cn(
-        "relative h-[180px] rounded-(--sp-radius) leading-[1.5] text-(--sp-card-front-text)",
+        "relative h-[calc(180px+var(--sp-card-more,0px))] rounded-(--sp-radius) leading-[1.5] text-(--sp-card-front-text)",
         glass ? "sp-glass-card" : "sp-card-fill isolate",
         !glass && !action && FILL,
         className
@@ -83,9 +83,9 @@ export function BalanceCard({ tag, amountLabel, amount, detail, footer, action, 
       <SpineLogo className="absolute top-[17px] left-[16px]" />
       {tag ? <span className="absolute top-[21px] right-[18px] -my-[0.25em] text-[13px]">{tag}</span> : null}
 
-      <p className="absolute top-[60px] left-[17px] -my-[0.25em] text-[12px] text-(--sp-card-front-muted)">{amountLabel}</p>
+      <p className="absolute top-[calc(60px+var(--sp-card-more,0px)*0.45)] left-[17px] -my-[0.25em] text-[12px] text-(--sp-card-front-muted)">{amountLabel}</p>
       {/* Amount and detail share one row: the amount gets smaller to fit, never under the detail. */}
-      <div className="absolute top-[68px] right-[18px] left-[16px] flex h-[52px] items-center gap-[12px]">
+      <div className="absolute top-[calc(68px+var(--sp-card-more,0px)*0.5)] right-[18px] left-[16px] flex h-[52px] items-center gap-[12px]">
         <FitText max={34} min={20} className="min-w-0 flex-1 font-semibold tabular-nums">
           {amount}
         </FitText>
@@ -100,7 +100,7 @@ export function BalanceCard({ tag, amountLabel, amount, detail, footer, action, 
       </div>
 
       {footer ? (
-        <div className={cn("absolute top-[132px] left-[17px]", action ? "right-[150px]" : "right-[18px]")}>
+        <div className={cn("absolute top-[calc(132px+var(--sp-card-more,0px))] left-[17px]", action ? "right-[150px]" : "right-[18px]")}>
           <p className="-my-[0.25em] text-[12px] text-(--sp-card-front-muted)">{footer.label}</p>
           <p className="mt-[calc(5px-0.25em)] -mb-[0.25em] truncate text-[14.5px] font-medium">
             {footer.direction ? <SpMoney direction={footer.direction} on="card">{footer.value}</SpMoney> : footer.value}

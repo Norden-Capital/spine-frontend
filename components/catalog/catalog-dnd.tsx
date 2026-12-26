@@ -5,7 +5,7 @@
 // right (under a main category) to make it a subcategory, to the left to
 // make it a main category again. One level only.
 
-import { useCallback, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode, type Ref } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -48,6 +48,9 @@ const STEP = 28;
  * the new level.
  */
 const INDENT = 44;
+
+/** How long a category opens or closes (desktop.css, .dk-sub-open / .dk-sub-closed). */
+const FOLD_MS = 240;
 
 /** 6-dot grip in the kit's two-tone style (the kit has no grip icon). */
 export function IconGrip({ className }: { className?: string }) {
@@ -291,12 +294,30 @@ export function SortableCategoryList({
   const desktop = useDesktop();
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const folded = (f: Flat) => f.parentId !== null && !open.has(f.parentId);
-  const toggle = (id: string) =>
+  // The one that opens or closes now. A closing one keeps its rows until the movement ends.
+  const [anim, setAnim] = useState<{ id: string; to: "open" | "closed" } | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const isOpen = (id: string) => open.has(id) && !(anim?.id === id && anim.to === "closed");
+  const hasFolds = flat.some((f) => f.kids > 0);
+  const toggle = (id: string) => {
+    window.clearTimeout(timer.current);
+    const to = isOpen(id) ? "closed" : "open";
+    const before = anim; // still closing: finish it now
     setOpen((now) => {
       const next = new Set(now);
-      if (!next.delete(id)) next.add(id);
-      return next;
+      if (before?.to === "closed") next.delete(before.id);
+      return next.add(id);
     });
+    setAnim({ id, to });
+    timer.current = window.setTimeout(
+      () => {
+        setAnim(null);
+        if (to === "closed") setOpen((now) => new Set([...now].filter((x) => x !== id)));
+      },
+      reduced ? 0 : FOLD_MS
+    );
+  };
   // While a main category moves, its subcategories go with it (hidden).
   const items = flat.filter((f) => !(dragged?.depth === 0 && f.parentId === activeId) && !(desktop && folded(f)));
   const proj = activeId && overId ? project(items, activeId, overId, steps) : null;
@@ -371,7 +392,7 @@ export function SortableCategoryList({
     const move = toMove(all, p, id);
     if (!move) return;
     // Dropped into a folded one: open it, so you see where it went.
-    if (move.parentId && !open.has(move.parentId)) toggle(move.parentId);
+    if (move.parentId && !isOpen(move.parentId)) toggle(move.parentId);
     onMove(id, move.parentId, move.position, name);
   }
 
@@ -395,31 +416,15 @@ export function SortableCategoryList({
               key={f.item.id}
               flat={f}
               icon={icon(f.item)}
-              actions={
-                f.kids > 0 ? (
-                  <span className="flex shrink-0 items-center">
-                    <button
-                      type="button"
-                      aria-expanded={open.has(f.item.id)}
-                      aria-label={`Subcategories of ${f.item.name}`}
-                      data-fold={f.item.id}
-                      onClick={() => toggle(f.item.id)}
-                      className="hidden size-[44px] items-center justify-center rounded-full text-(--sp-text-muted) outline-none hover:bg-(--sp-soft) focus-visible:ring-3 focus-visible:ring-(--sp-ring) lg:flex"
-                    >
-                      <IconChevronDown
-                        aria-hidden
-                        className={cn(
-                          "size-[26px] text-(--sp-text) transition-transform duration-200 motion-reduce:transition-none",
-                          open.has(f.item.id) && "rotate-180"
-                        )}
-                      />
-                    </button>
-                    {actions(f.item)}
-                  </span>
+              actions={actions(f.item)}
+              fold={
+                !hasFolds ? null : f.kids > 0 ? (
+                  <FoldButton name={f.item.name} id={f.item.id} open={isOpen(f.item.id)} onClick={() => toggle(f.item.id)} />
                 ) : (
-                  actions(f.item)
+                  <FoldSpace />
                 )
               }
+              moving={f.parentId !== null && f.parentId === anim?.id ? anim.to : undefined}
               // Before the browser knows its width (first paint): folded by CSS.
               hideOnDesktop={folded(f)}
               busy={busy}
@@ -427,7 +432,7 @@ export function SortableCategoryList({
               target={Boolean(proj && !proj.blocked && proj.depth === 1 && proj.parentId === f.item.id)}
               ghost={
                 f.item.id === activeId ? (
-                  <Ghost depth={proj?.depth ?? f.depth} blocked={Boolean(proj?.blocked)} text={hint} />
+                  <Ghost fold={hasFolds} depth={proj?.depth ?? f.depth} blocked={Boolean(proj?.blocked)} text={hint} />
                 ) : null
               }
             />
@@ -454,6 +459,7 @@ export function SortableCategoryList({
                 <RowView
                   item={dragged.item}
                   child={false}
+                  fold={hasFolds ? <FoldSpace /> : null}
                   icon={icon(dragged.item)}
                   subtitle={hint || kidsText(dragged.kids)}
                   grip={<GripLook />}
@@ -485,9 +491,15 @@ function SortableRow({
   target,
   ghost,
   hideOnDesktop,
+  fold,
+  moving,
 }: {
   flat: Flat;
   hideOnDesktop: boolean;
+  /** Before the grip: the arrow, or its empty place. */
+  fold: ReactNode;
+  /** A subcategory while its main category opens or closes. */
+  moving?: "open" | "closed";
   icon: ReactNode;
   actions: ReactNode;
   busy: boolean;
@@ -506,7 +518,12 @@ function SortableRow({
     <li
       ref={setNodeRef}
       data-category-row={flat.item.id}
-      className={cn("relative", hideOnDesktop && "lg:hidden")}
+      className={cn(
+        "relative",
+        hideOnDesktop && "lg:hidden",
+        moving === "open" && "dk-sub-open",
+        moving === "closed" && "dk-sub-closed"
+      )}
       style={{ transform: CSS.Translate.toString(transform), transition: transition ?? undefined }}
     >
       {/* The row stays in the DOM while dragged so the grip keeps keyboard focus. */}
@@ -514,6 +531,7 @@ function SortableRow({
         <RowView
           item={flat.item}
           child={flat.depth === 1}
+          fold={fold}
           icon={icon}
           subtitle={kidsText(flat.kids)}
           trailing={actions}
@@ -546,7 +564,7 @@ function SortableRow({
 }
 
 /** The empty place where the dragged row will land, with the hint. */
-function Ghost({ depth, blocked, text }: { depth: 0 | 1; blocked: boolean; text: string }) {
+function Ghost({ fold, depth, blocked, text }: { fold: boolean; depth: 0 | 1; blocked: boolean; text: string }) {
   return (
     <div
       aria-hidden
@@ -554,6 +572,7 @@ function Ghost({ depth, blocked, text }: { depth: 0 | 1; blocked: boolean; text:
         "absolute inset-y-[2px] right-[2px] flex items-center rounded-2xl border-2 border-dashed px-[14px] text-[0.75rem] leading-snug font-medium",
         // 2 + INDENT: the same place as a subcategory row.
         depth === 1 ? "left-[46px]" : "left-[2px]",
+        fold && (depth === 1 ? "lg:left-[74px]" : "lg:left-[30px]"),
         blocked
           ? "border-(--sp-danger) bg-[color-mix(in_oklab,var(--sp-danger)_10%,var(--sp-panel))] text-(--sp-danger)"
           : "border-(--sp-ring) bg-(--sp-soft) text-(--sp-text-muted)",
@@ -563,6 +582,33 @@ function Ghost({ depth, blocked, text }: { depth: 0 | 1; blocked: boolean; text:
       <span className="truncate">{text}</span>
     </div>
   );
+}
+
+/** Desktop: opens / closes the subcategories. A phone always shows them. */
+function FoldButton({ id, name, open, onClick }: { id: string; name: string; open: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      aria-label={`Subcategories of ${name}`}
+      data-fold={id}
+      onClick={onClick}
+      className="hidden size-[28px] shrink-0 items-center justify-center rounded-full text-(--sp-text) outline-none hover:bg-(--sp-soft-hover) focus-visible:ring-3 focus-visible:ring-(--sp-ring) lg:flex"
+    >
+      <IconChevronDown
+        aria-hidden
+        className={cn(
+          "size-[16px] transition-transform duration-[240ms] motion-reduce:transition-none",
+          !open && "-rotate-90"
+        )}
+      />
+    </button>
+  );
+}
+
+/** The same place, empty, so all the grips stay under each other. */
+function FoldSpace() {
+  return <span aria-hidden className="hidden w-[28px] shrink-0 lg:block" />;
 }
 
 /** Grip look for the lifted copy (not a button). */
@@ -581,6 +627,7 @@ function RowView({
   subtitle,
   trailing,
   grip,
+  fold,
   className,
 }: {
   item: Category;
@@ -589,6 +636,7 @@ function RowView({
   subtitle?: string;
   trailing?: ReactNode;
   grip: ReactNode;
+  fold?: ReactNode;
   className?: string;
 }) {
   return (
@@ -597,6 +645,7 @@ function RowView({
       className={cn(child ? "pl-[46px]" : "pl-[2px]", className)}
       leading={
         <span className="flex shrink-0 items-center">
+          {fold}
           {grip}
           <RowIcon>{icon}</RowIcon>
         </span>
