@@ -1,4 +1,4 @@
-// Server component, desktop only: you, at the right of every settings page.
+// Server component, desktop only: you, at the left of every settings page.
 import { LogoutButton } from "@/components/auth/logout-button";
 import { IconCalendar, IconClock, IconFaceId, IconLogin, IconTile, type IconTileTone } from "@/components/spine-ui";
 import { formatDate } from "@/lib/prefs";

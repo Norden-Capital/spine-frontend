@@ -53,6 +53,7 @@ export function CategoryGrid({
               type="button"
               role="radio"
               aria-checked={active}
+              title={o.name}
               onClick={() => onValueChange?.(o.id)}
               className="group flex min-w-0 flex-col items-center gap-[8px] rounded-2xl py-[2px] leading-[1.5] outline-none focus-visible:ring-3 focus-visible:ring-(--sp-ring)"
             >

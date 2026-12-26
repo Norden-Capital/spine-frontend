@@ -886,8 +886,8 @@
   .dk-sk-cut.dk-sk-cut {
     overflow: hidden;
   }
-  /* From one Admin page to the next, only the cards change: no fade of the whole page. */
-  .dk-main[data-path^="/admin"][data-sp-enter] {
+  /* From one Admin or Settings page to the next, only the cards change: no fade of the whole page. */
+  .dk-main:is([data-path^="/admin"], [data-path^="/settings"])[data-sp-enter] {
     animation: none;
   }
   /* An empty list: its message is in the middle of the card. */
@@ -950,6 +950,13 @@
   @container (min-width: 700px) {
     .dk-rep-wide .dk-rep-grid {
       grid-template-columns: minmax(0, 1fr) clamp(350px, 38cqw, 520px);
+    }
+    /* Settings: the narrow column (you) is at the left. */
+    .dk-rep-left .dk-rep-grid {
+      grid-template-columns: clamp(270px, 32cqw, 340px) minmax(0, 1fr);
+    }
+    .dk-rep-left .dk-rep-side {
+      order: -1;
     }
   }
   .dk-user-head.dk-user-head {
@@ -1294,6 +1301,13 @@
   .dk-form-cat [role="radiogroup"] {
     grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
   }
+  /* A long name stays on one row (the full name shows on hover). */
+  .dk-form-cat [role="radio"] > span:last-child {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   /* A low window (a small laptop): less space around things, and the page ends a little lower. */
   @media (max-height: 800px) {
     .dk-form.dk-form {
@@ -1388,9 +1402,10 @@
       flex-direction: column;
       min-height: 0;
     }
+    /* Few or many: they always start at the top. */
     .dk-form-cat [role="radiogroup"] {
-      flex: 1 0 auto;
-      align-content: space-evenly;
+      flex: none;
+      align-content: start;
     }
     /* The quick picks: as many in a row as fit, each row full to its end, the rows share the height. */
     .dk-form-quick {

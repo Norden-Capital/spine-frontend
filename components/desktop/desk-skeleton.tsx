@@ -45,9 +45,9 @@ const Table = ({ rows, className = "" }: { rows: number; className?: string }) =
 );
 
 /** Repeat, Balances, Admin: the wide panel and the narrow column. */
-function Two({ children, side, wide }: { children: ReactNode; side: ReactNode; wide?: boolean }) {
+function Two({ children, side, wide, left }: { children: ReactNode; side: ReactNode; wide?: boolean; left?: boolean }) {
   return (
-    <div className={`dk-rep-box ${wide ? "dk-rep-wide" : ""}`}>
+    <div className={`dk-rep-box ${wide ? "dk-rep-wide" : ""} ${left ? "dk-rep-left" : ""}`}>
       <div className="dk-rep-grid">
         <div className="dk-table dk-rep-table dk-sk-cut">{children}</div>
         <div className="dk-rep-side flex flex-col gap-[14px]">{side}</div>
@@ -287,7 +287,7 @@ function shape(path: string): ReactNode {
   }
   if (isSettings(path)) {
     return (
-      <Two side={<SettingsSideSk />}>
+      <Two left side={<SettingsSideSk />}>
         <SettingsRows path={path} />
       </Two>
     );
