@@ -1160,13 +1160,14 @@
     padding: 0;
     overflow: hidden;
     border-radius: 0 26px 26px 0;
-    border-left: 1px solid var(--sp-divider);
   }
   .sp-sheet-viewport[data-side-sheet] .sp-sheet.sp-sheet {
     height: auto;
     max-width: none;
     max-height: none;
     border-radius: 0;
+    /* On the panel, not on the box around it: the line slides away with the panel. */
+    border-left: 1px solid var(--sp-divider);
     transform: none;
   }
   .sp-sheet-viewport[data-side-sheet] .sp-sheet.sp-sheet:is([data-starting-style], [data-ending-style]) {

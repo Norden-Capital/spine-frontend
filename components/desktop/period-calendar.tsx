@@ -91,7 +91,7 @@ export function PeriodCalendar({
             className={cn(
               "w-[348px] origin-(--transform-origin) rounded-[24px] bg-(--sp-sheet) p-[14px] text-(--sp-text) outline-none",
               "shadow-[0_12px_32px_-12px_rgb(0_0_0/0.35)] ring-1 ring-[color-mix(in_oklab,var(--sp-text)_8%,transparent)]",
-              "transition-[opacity,transform] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none",
+              "transition-[opacity,scale] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none",
             )}
           >
             <div role="group" aria-label="Period" className="mb-[8px] flex gap-[4px] rounded-full bg-(--sp-soft) p-[4px]">
