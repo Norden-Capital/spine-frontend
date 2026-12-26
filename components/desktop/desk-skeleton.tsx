@@ -159,7 +159,7 @@ function shape(path: string): ReactNode {
     return (
       <>
         <div className="dk-no-chips-sk">
-          <Period />
+          {path === "/transactions" ? null : <Period />}
           <div className="sp-search-bar flex gap-[8px]">
             <SpSkeleton className="h-[44px] flex-1" />
             <SpSkeleton className="size-[44px]" />

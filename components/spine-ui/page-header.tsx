@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 export type PageHeaderProps = {
   title: string;
   /** Small gray line under the title. */
-  subtitle?: string;
+  subtitle?: ReactNode;
   /** Round back button left of the title. */
   back?: { href: string; label: string };
   /** Right side, e.g. an IconButton (close, more). */

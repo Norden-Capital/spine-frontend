@@ -33,6 +33,7 @@ import { SoFarChart } from "@/components/dashboard/so-far-chart";
 import { INK, INK_2, TILE_BG, TILE_SMALL, TileAmount, TileMosaic, TileSpot } from "@/components/dashboard/tiles";
 import { TopCategories } from "@/components/dashboard/top-categories";
 import { BalancesIcon } from "@/components/balances/balance-parts";
+import { monthOfRange } from "@/components/filters/period";
 import type { ListPage } from "@/components/transactions/tx-list";
 import type { BalanceList } from "@/lib/balances-types";
 import {
@@ -59,18 +60,12 @@ import { HOME_COLUMN, HOME_GRID } from "./desk-parts";
 import { HomeWaiting } from "./desk-skeleton";
 import { TableHead } from "./desk-table";
 import { RECENT_ROWS } from "./paths";
-import { PeriodCalendar, type DayRange } from "./period-calendar";
+import { PERIODS, PeriodCalendar, type DayRange } from "./period-calendar";
 import { SafeBlock } from "./safe-block";
 import { LEAST_ROWS, useBalanced, useFilled } from "./use-balanced";
 import { useHomeColumns } from "./use-desktop";
 import { useLoaded } from "./use-loaded";
 
-/** The first choices in the calendar: the period that runs now. */
-const PERIODS = [
-  { value: "MONTH", label: "1 month", name: "This month" },
-  { value: "QUARTER", label: "3 months", name: "This quarter" },
-  { value: "YEAR", label: "1 year", name: "This year" },
-] as const;
 /** Old numbers while a new period loads: dimmed, so they never look like the new ones. */
 const DIM = "pointer-events-none opacity-50";
 
@@ -129,12 +124,6 @@ function daysOf(s: Shown): DayRange {
   return { from: periodStart(s.period, s.date), to: addDays(movePeriod(s.period, s.date, 1), -1) };
 }
 
-/** Exactly one month (this one up to today) is that month, so it is compared like a month. */
-function monthOfRange({ from, to }: DayRange, today: string): string | null {
-  const last = addDays(movePeriod("MONTH", from, 1), -1);
-  return from.endsWith("-01") && to === (last > today ? today : last) ? from : null;
-}
-
 /**
  * Desktop only: Home and Dashboard in one page, shown at "/" and at "/dashboard".
  * The server gives what that address has for the phone; the rest loads here, each part once:
@@ -177,6 +166,7 @@ export function DeskHome({
   };
   const goPeriod = (period: DashboardPeriod, date = today) => go(dashboardHref(period, date, today, page));
   const goRange = (range: DayRange) => {
+    // Exactly one month is compared like a month.
     const month = monthOfRange(range, today);
     if (month) goPeriod("MONTH", month);
     else go(`${page}?${new URLSearchParams(range)}`);

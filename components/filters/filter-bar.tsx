@@ -32,6 +32,7 @@ export function FilterBar({
   totals,
   currency,
   autoFocusSearch,
+  deskDates,
 }: {
   /** Current filters; `month` is filled in when there is no range. */
   filters: Filters;
@@ -49,6 +50,8 @@ export function FilterBar({
   /** Wallet only: the currency of the totals (my default). None = "$" (the company). */
   currency?: Currency;
   autoFocusSearch?: boolean;
+  /** Desktop: the dates are in the calendar button of the header (ListDates), so no month switch here. */
+  deskDates?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -194,6 +197,7 @@ export function FilterBar({
           { value: "INCOME", label: "Money in", text: "In" },
         ]}
       />
+      <div className={deskDates ? "lg:hidden" : "contents"}>
       <PeriodBar
         label={range ? (presetLabel ?? rangeLabel(filters.from, filters.to)) : longMonth(month)}
         summary={summary}
@@ -204,6 +208,7 @@ export function FilterBar({
         canNext={addMonths(month, 1) <= current}
         onLabelClick={() => openSheet(true)}
       />
+      </div>
 
       <SearchBar
         ref={searchRef}

@@ -90,11 +90,11 @@ export function DeskSearch() {
 
 /** A glass button (desktop.css). */
 const GLASS =
-  "dk-glass flex size-[46px] items-center justify-center rounded-full text-white outline-none focus-visible:ring-3 focus-visible:ring-white/60 active:scale-95 [&_svg]:size-[19px]";
+  "dk-glass flex size-[38px] items-center justify-center rounded-full text-white outline-none focus-visible:ring-3 focus-visible:ring-white/60 active:scale-95 [&_svg]:size-[16px]";
 
 function ActionLink({ href, label, icon }: { href: string; label: string; icon: ReactNode }) {
   return (
-    <Tip label={label} side="top" sideOffset={18}>
+    <Tip label={label} side="top" sideOffset={14}>
       <Link href={href} aria-label={label} className={GLASS}>
         {icon}
       </Link>
@@ -110,7 +110,7 @@ export function DeskActions() {
   const base = wallet ? "/wallet/transactions/new" : "/transactions/new";
   return (
     <div className="dk-chrome dk-actions hidden lg:block">
-      <nav aria-label={wallet ? "Wallet actions" : "Quick actions"} className="flex items-center gap-[10px]">
+      <nav aria-label={wallet ? "Wallet actions" : "Quick actions"} className="flex items-center gap-[8px]">
         <ActionLink
           href={base}
           label={wallet ? "Add to my wallet" : "Add expense"}
@@ -161,7 +161,7 @@ function RechargeAction() {
           <ActionMenuItem onClick={() => router.push("/balances")}>All balances</ActionMenuItem>
         ) : null}
       </ActionMenu>
-      <TooltipContent side="top" sideOffset={18}>
+      <TooltipContent side="top" sideOffset={14}>
         {label}
       </TooltipContent>
     </Tooltip>

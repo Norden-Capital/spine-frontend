@@ -10,6 +10,7 @@ import {
   IconReceipt,
   IconWarning,
   PageHeader,
+  SpMoney,
 } from "@/components/spine-ui";
 import { backendGet, requireUser } from "@/lib/auth";
 import { displayName, type AdminUser, type CurrentUser } from "@/lib/auth-types";
@@ -19,9 +20,11 @@ import { filtersToQuery, hasFilters, parseFilters } from "@/lib/filters";
 import { todayIn } from "@/lib/prefs";
 import { getDateSettings } from "@/lib/prefs-server";
 import { getList } from "@/lib/list-server";
-import { monthLabel, monthOf } from "@/lib/transactions-types";
+import { monthLabel, monthOf, signedMoney } from "@/lib/transactions-types";
 import { FilterBar, type PersonOption } from "@/components/filters/filter-bar";
-import { TxList } from "@/components/transactions/tx-list";
+import { periodName } from "@/components/filters/period";
+import { ListDates } from "@/components/desktop/list-dates";
+import { TxList, type ListPage } from "@/components/transactions/tx-list";
 import { TransactionDetail } from "@/components/transactions/transaction-detail";
 import { SidePanel, TransactionPanelSk } from "@/components/desktop/side-panel";
 import { cn } from "@/lib/utils";
@@ -71,17 +74,29 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
       <div className={cn("dk-fit-col flex min-w-0 flex-col gap-4", open && "max-lg:hidden")}>
         <PageHeader
           title="Expenses"
-          subtitle="Company"
+          subtitle={
+            <>
+              <span className="lg:hidden">Company</span>
+              {/* Desktop: what the list shows now (on a phone the month switch says it). */}
+              <span className="hidden lg:inline" data-testid="list-shown">
+                <span className="font-medium text-(--sp-text)">{periodName(filters, today)}</span>
+                {list ? <ListSums list={list} /> : null}
+              </span>
+            </>
+          }
           action={
-            // Repeat expenses (/recurring) then "+" (right-most): round 44 links, 8 apart.
+            // Phone: repeat expenses (/recurring), desktop: the calendar (repeats are in the menu); then "+" (right-most).
             <div className="flex items-center gap-[8px]">
-              <HeaderAddLink
-                href="/recurring"
-                label="Repeat expenses"
-                testId="repeat-expenses-link"
-                icon={<IconCalendarRepeat aria-hidden />}
-                plain
-              />
+              <div className="contents lg:hidden">
+                <HeaderAddLink
+                  href="/recurring"
+                  label="Repeat expenses"
+                  testId="repeat-expenses-link"
+                  icon={<IconCalendarRepeat aria-hidden />}
+                  plain
+                />
+              </div>
+              <ListDates filters={filters} today={today} />
               <HeaderAddLink href="/transactions/new" label="Add expense" />
             </div>
           }
@@ -96,6 +111,7 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
           placeholder="Search transactions"
           totalItems={list?.totalItems}
           totals={list?.totals ?? undefined}
+          deskDates
           autoFocusSearch={params.search === "1"}
         />
 
@@ -148,6 +164,19 @@ async function peopleFor(user: CurrentUser): Promise<PersonOption[]> {
   } catch {
     return [me];
   }
+}
+
+/** " · +$500.00 in · −$120.00 out · 12 transactions" (a side with no money is left out). */
+function ListSums({ list }: { list: ListPage }) {
+  const { in: moneyIn, out } = list.totals ?? {};
+  const n = list.totalItems;
+  return (
+    <span className="tabular-nums">
+      {Number(moneyIn) ? <> · <SpMoney direction="in">{signedMoney(moneyIn!, "in")} in</SpMoney></> : null}
+      {Number(out) ? <> · <SpMoney direction="out">{signedMoney(out!, "out")} out</SpMoney></> : null}
+      {n === undefined ? "" : ` · ${n.toLocaleString("en-US")} ${n === 1 ? "transaction" : "transactions"}`}
+    </span>
+  );
 }
 
 /** No transactions this month (no filters): fills the page down to the dock. */

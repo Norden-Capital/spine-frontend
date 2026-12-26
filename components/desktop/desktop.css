@@ -139,7 +139,7 @@
   /* The work area scrolls, not the window. */
   .dk-body > main.dk-main {
     min-width: 0;
-    padding: 22px 20px 104px 106px;
+    padding: 22px 20px 90px 106px;
     overflow-x: hidden;
     overflow-y: auto;
     /* The 4 px of the scroll bar are always free: 20 + 4 = 24 px at the right. */
@@ -195,9 +195,9 @@
     left: 50%;
     z-index: 10;
     transform: translateX(-50%);
-    border-radius: 26px 26px 0 0;
+    border-radius: 22px 22px 0 0;
     background: var(--dk-frame);
-    padding: 12px 14px 16px;
+    padding: 9px 11px 13px;
   }
   .dk-actions::before,
   .dk-actions::after {
@@ -368,7 +368,7 @@
       box-shadow: none;
       clip-path: none;
     }
-    .dk-shell:not(:has(.dk-coming[data-open])) .dk-main:is([data-path$="/transactions"], [data-path^="/admin"], [data-path^="/settings"]) .sp-page-header {
+    .dk-shell:not(:has(.dk-coming[data-open])) .dk-main:is([data-path="/wallet/transactions"], [data-path^="/admin"], [data-path^="/settings"]) .sp-page-header {
       padding-right: calc(50% + 197px);
     }
     /* Nothing is left in this box then: no second gap. */
@@ -385,7 +385,7 @@
       box-shadow: none;
       clip-path: none;
     }
-    .dk-shell .dk-main:is([data-path$="/transactions"], [data-path^="/admin"], [data-path^="/settings"]) .sp-page-header {
+    .dk-shell .dk-main:is([data-path="/wallet/transactions"], [data-path^="/admin"], [data-path^="/settings"]) .sp-page-header {
       padding-right: calc(50% + 197px);
     }
     /* Nothing is left in this box then: no second gap. */
@@ -490,7 +490,7 @@
     padding-right: calc(var(--dk-search-w) + 72px);
   }
   /* By address, not :has(): the page you came from stays in <main>, hidden.
-     The page's round buttons (repeat, add) are the last ones, at the right edge. --dk-acts = their width. */
+     The page's round buttons (calendar, add) are the last ones, at the right edge. --dk-acts = their width. */
   .dk-main:is([data-path="/transactions"], [data-path="/wallet/transactions"]) {
     --dk-acts: 104px;
   }
@@ -508,6 +508,25 @@
   }
   .dk-main .sp-page-header:has(~ div .sp-search-bar) {
     padding-right: calc(var(--dk-search-w) + 72px + var(--dk-acts));
+  }
+  /* Expenses: green = in, red = out, the phone's colours (tokens.css). */
+  .dk-main[data-path="/transactions"] {
+    --sp-money-in: #356d4c;
+    --sp-money-out: #934f47;
+  }
+  .dark .dk-main[data-path="/transactions"] {
+    --sp-money-in: #50a774;
+    --sp-money-out: #c28881;
+  }
+  /* Expenses has no month switch: this box holds only the filter chips, or nothing (then no second gap). */
+  .dk-main[data-path="/transactions"] {
+    --dk-search-w: 200px;
+  }
+  .dk-shell .dk-main[data-path="/transactions"] .dk-fit-col > div:has(> .sp-search-bar:last-child, > .dk-no-chips) {
+    margin-bottom: -16px;
+  }
+  .dk-shell .dk-main[data-path="/transactions"] .dk-split:has(> .dk-side-panel) > .dk-fit-col > div:has(> .sp-search-bar:last-child, > .dk-no-chips) {
+    margin-bottom: 0;
   }
   @media (min-width: 80rem) {
     .dk-main:is([data-path="/transactions"], [data-path="/wallet/transactions"]) {
@@ -610,12 +629,12 @@
 
   /* ---- the lists: the table goes down to the actions, never behind them, and scrolls inside ---- */
   .dk-body > main.dk-main:is([data-path="/transactions"], [data-path="/wallet/transactions"], [data-path="/recurring"], [data-path="/balances"], [data-path="/admin/users"], [data-path="/admin/categories"], [data-path^="/admin/trash"], [data-path^="/settings"]) {
-    /* The actions are 74 px high, 8 of them on the frame: 10 px stay free above them. */
-    padding-bottom: 76px;
+    /* The actions are 60 px high, 8 of them on the frame: 10 px stay free above them. */
+    padding-bottom: 62px;
   }
   .dk-fit {
     /* The window without the top bar (64), the frame (8) and the space above and below. */
-    height: calc(100svh - 72px - 22px - 76px);
+    height: calc(100svh - 72px - 22px - 62px);
     min-height: 340px;
   }
   .dk-fit > .dk-fit-col {
@@ -647,7 +666,7 @@
   }
   /* Admin: the same height as the lists. One user's page is a normal page. */
   .dk-main:is([data-path="/admin/users"], [data-path="/admin/categories"], [data-path^="/admin/trash"], [data-path^="/settings"]) .dk-adm {
-    height: calc(100svh - 72px - 22px - 76px);
+    height: calc(100svh - 72px - 22px - 62px);
     min-height: 340px;
   }
   .dk-adm > .sp-page-header,
@@ -1073,7 +1092,7 @@
 
   /* Empty and error states: the middle of the work area, not of a phone screen. */
   .dk-main .sp-full-state {
-    min-height: calc(100svh - 64px - 8px - 22px - 104px) !important;
+    min-height: calc(100svh - 64px - 8px - 22px - 90px) !important;
   }
 
   /* Actions (add, edit, recharge, filters…): a section at the right, where "Coming up" is. */

@@ -9,12 +9,19 @@ import { cn } from "@/lib/utils";
 
 export type DayRange = { from: string; to: string };
 
+/** The first choices in the calendar: the period that runs now. */
+export const PERIODS = [
+  { value: "MONTH", label: "1 month", name: "This month" },
+  { value: "QUARTER", label: "3 months", name: "This quarter" },
+  { value: "YEAR", label: "1 year", name: "This year" },
+] as const;
+
 const QUICK =
   "h-[36px] flex-1 rounded-full bg-(--sp-soft) px-[12px] text-[0.75rem] font-medium text-(--sp-text) outline-none transition-colors hover:bg-(--dk-hover-card) focus-visible:ring-3 focus-visible:ring-(--sp-ring)";
 const END = "min-w-0 flex-1 rounded-[14px] bg-(--sp-soft) px-[12px] py-[8px]";
 
 /**
- * Desktop only: the round calendar button at the top right of Home. It opens a from–to calendar:
+ * Desktop only: the round calendar button at the top right of Home and Expenses. It opens a from–to calendar:
  * the first click is the first day, the second click the last day, and the page shows these days.
  */
 export function PeriodCalendar({
@@ -27,6 +34,7 @@ export function PeriodCalendar({
   onPick,
   quick,
   format,
+  className = "dk-dates",
 }: {
   today: string;
   /** The days shown now, when they are not this month. */
@@ -40,6 +48,8 @@ export function PeriodCalendar({
   onPick: (range: DayRange) => void;
   quick: { label: string; range: DayRange }[];
   format: (day: string) => string;
+  /** Its place; the usual one is fixed at the top right (Home). */
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [pick, setPick] = useState<Partial<DayRange>>({});
@@ -61,10 +71,11 @@ export function PeriodCalendar({
               aria-busy={busy || undefined}
               data-testid="desk-dates"
               className={cn(
-                "dk-dates flex size-[44px] items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-(--sp-ring) active:scale-95 motion-reduce:active:scale-100 [&_svg]:size-[18px]",
+                "flex size-[44px] items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-(--sp-ring) active:scale-95 motion-reduce:active:scale-100 [&_svg]:size-[18px]",
                 shown || open
                   ? "bg-(--sp-chip-active) text-(--sp-chip-active-text)"
                   : "bg-(--sp-panel) text-(--sp-text) hover:bg-(--dk-hover)",
+                className,
               )}
             >
               <IconCalendar aria-hidden />

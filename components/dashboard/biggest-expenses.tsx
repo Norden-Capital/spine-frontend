@@ -22,7 +22,8 @@ export function BiggestExpenses({
   if (items.length === 0) return null;
   return (
     <SectionCard title="Biggest expenses">
-      <div data-testid="dashboard-biggest" data-rows={rows && Math.min(rows, items.length)} data-most={rows && items.length}>
+      {/* Desktop: the same space beside a row as in "Recent", so the hover colour does not touch the card. */}
+      <div className="lg:px-[8px]" data-testid="dashboard-biggest" data-rows={rows && Math.min(rows, items.length)} data-most={rows && items.length}>
         {items.slice(0, rows).map((x) => (
           <ListItem
             key={x.id}
@@ -31,6 +32,7 @@ export function BiggestExpenses({
             title={x.title || x.categoryName}
             meta={`${x.parentName ? `${x.parentName} › ` : ""}${x.categoryName} • ${formatDay(x.date, { dateFormat })}`}
             amount={signedMoney(x.amount, "out")}
+            className="lg:px-[10px]"
           />
         ))}
       </div>
