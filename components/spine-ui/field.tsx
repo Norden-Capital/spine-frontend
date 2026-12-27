@@ -7,7 +7,7 @@ export type SpFieldProps = {
   /** id of the input, for the <label>. */
   htmlFor?: string;
   /** Small gray help text under the input. */
-  hint?: string;
+  hint?: ReactNode;
   /** Red text under the input (also mark the input aria-invalid). */
   error?: string;
   /** Shows "(optional)" after the label. */

@@ -17,7 +17,10 @@ export default async function NewBalancePage() {
   const [categories, dates] = await Promise.all([getActiveCategories(), getDateSettings()]);
   return (
     <div className="flex flex-col gap-[16px]">
-      <PageHeader back={{ href: "/balances", label: "Back to Balances" }} title="New balance" subtitle="Company" />
+      <PageHeader
+        back={{ href: "/balances", label: "Back to Balances" }}
+        deskBack={{ href: "/balances", label: "Back to Balances" }}
+        title="New balance" subtitle="Company" />
       <BalanceForm balance={null} categories={categories ?? []} today={todayIn(dates.zone)} />
     </div>
   );

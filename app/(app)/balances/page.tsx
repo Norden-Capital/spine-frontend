@@ -8,6 +8,7 @@ import { byUrgency, inWords } from "@/lib/balances-types";
 import { daysBetween } from "@/lib/repeat-schedule";
 import { formatMoney } from "@/lib/transactions-types";
 import { BalanceRow, BalancesIcon } from "@/components/balances/balance-parts";
+import { ViewSwitch } from "@/components/desktop/view-switch";
 import { BalancesDesk } from "@/components/balances/balances-desk";
 import { HeaderAddLink } from "@/components/nav/header-add-link";
 import { PageEmpty } from "@/components/nav/page-empty";
@@ -30,7 +31,12 @@ export default async function BalancesPage() {
       back={{ href: "/", label: "Back to Company" }}
       title="Balances"
       subtitle="Company · accounts you top up"
-      action={<HeaderAddLink href="/balances/new" label="Add a balance" />}
+      action={
+        <div className="flex gap-[8px]">
+          <ViewSwitch list="balances" />
+          <HeaderAddLink href="/balances/new" label="Add a balance" />
+        </div>
+      }
     />
   );
 

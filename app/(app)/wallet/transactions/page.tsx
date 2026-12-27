@@ -1,14 +1,20 @@
 import type { Metadata } from "next";
-import { IconNoResults, IconReceipt, PageHeader } from "@/components/spine-ui";
+import { Suspense } from "react";
+import { IconNoResults, IconReceipt, PageHeader, SpMoney } from "@/components/spine-ui";
 import { filtersToQuery, hasFilters, parseFilters } from "@/lib/filters";
 import { todayIn } from "@/lib/prefs";
 import { getDateSettings, getPreferences } from "@/lib/prefs-server";
 import { getList } from "@/lib/list-server";
 import { monthLabel, monthOf } from "@/lib/transactions-types";
 import { getWalletCategories } from "@/lib/wallet-server";
-import { walletCurrencyOf } from "@/lib/wallet-types";
+import { walletCurrencyOf, walletSigned, type WalletCurrency } from "@/lib/wallet-types";
+import { ListDates } from "@/components/desktop/list-dates";
+import { OpenBeside } from "@/components/desktop/open-beside";
+import { TransactionPanelSk } from "@/components/desktop/side-panel";
+import { periodName } from "@/components/filters/period";
+import { WalletTxDetail } from "@/components/wallet/wallet-tx-detail";
 import { FilterBar } from "@/components/filters/filter-bar";
-import { TxList } from "@/components/transactions/tx-list";
+import { TxList, type ListPage } from "@/components/transactions/tx-list";
 import { PageEmpty } from "@/components/nav/page-empty";
 import { HeaderAddLink } from "@/components/nav/header-add-link";
 import { WalletLoadError } from "@/components/wallet/wallet-page-head";
@@ -30,14 +36,46 @@ export default async function WalletTransactionsPage({ searchParams }: PageProps
   if (!range) filters.month = filters.month && filters.month <= current ? filters.month : current;
   const query = filtersToQuery(filters);
   const [list, categories] = await Promise.all([getList("/wallet/transactions", query), getWalletCategories()]);
+  const currency = walletCurrencyOf(list?.currency ?? prefs.walletCurrency);
+
+  // ?open=<id>: that transaction beside the list (desktop). On a phone the address shows it alone.
+  const open = typeof params.open === "string" && params.open ? params.open : null;
+  const listQuery = filtersToQuery({ ...filters, month: filters.month === current ? undefined : filters.month });
+  const closeHref = `/wallet/transactions${listQuery ? `?${listQuery}` : ""}`;
 
   return (
-    <div className="dk-fit dk-fit-col flex flex-col gap-4">
+    <OpenBeside
+      open={open}
+      closeHref={closeHref}
+      label="Transaction"
+      skeleton={<TransactionPanelSk />}
+      item={
+        open ? (
+          <Suspense key={open} fallback={<TransactionPanelSk />}>
+            <WalletTxDetail id={open} beside />
+          </Suspense>
+        ) : null
+      }
+    >
       <PageHeader
         title="Wallet transactions"
-        subtitle="Personal · only you"
+        subtitle={
+          <>
+            <span className="lg:hidden">Personal · only you</span>
+            {/* Desktop: what the list shows now (on a phone the month switch says it). */}
+            <span className="hidden lg:inline" data-testid="list-shown">
+              <span className="font-medium text-(--sp-text)">{periodName(filters, today)}</span>
+              {list ? <ListSums list={list} currency={currency} /> : null}
+            </span>
+          </>
+        }
         back={{ href: "/wallet", label: "Wallet" }}
-        action={<HeaderAddLink href="/wallet/transactions/new" label="Add to wallet" />}
+        action={
+          <div className="flex items-center gap-[8px]">
+            <ListDates filters={filters} today={today} />
+            <HeaderAddLink href="/wallet/transactions/new" label="Add to wallet" />
+          </div>
+        }
       />
 
       <FilterBar
@@ -49,7 +87,8 @@ export default async function WalletTransactionsPage({ searchParams }: PageProps
         placeholder="Description, website"
         totalItems={list?.totalItems}
         totals={list?.totals ?? undefined}
-        currency={walletCurrencyOf(list?.currency ?? prefs.walletCurrency)}
+        currency={currency}
+        deskDates
       />
 
       {list ? (
@@ -70,6 +109,19 @@ export default async function WalletTransactionsPage({ searchParams }: PageProps
       ) : (
         <WalletLoadError what="Your transactions" />
       )}
-    </div>
+    </OpenBeside>
+  );
+}
+
+/** " · +500.00 MAD in · −120.00 MAD out · 12 transactions" (a side with no money is left out). */
+function ListSums({ list, currency }: { list: ListPage; currency: WalletCurrency }) {
+  const { in: moneyIn, out } = list.totals ?? {};
+  const n = list.totalItems;
+  return (
+    <span className="tabular-nums">
+      {Number(moneyIn) ? <> · <SpMoney direction="in">{walletSigned(moneyIn!, "in", currency)} in</SpMoney></> : null}
+      {Number(out) ? <> · <SpMoney direction="out">{walletSigned(out!, "out", currency)} out</SpMoney></> : null}
+      {n === undefined ? "" : ` · ${n.toLocaleString("en-US")} ${n === 1 ? "transaction" : "transactions"}`}
+    </span>
   );
 }

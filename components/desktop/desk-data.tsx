@@ -9,7 +9,7 @@ import type { Balance, BalanceList } from "@/lib/balances-types";
 import type { ComingItem, Dashboard } from "@/lib/dashboard-types";
 import { todayIn } from "@/lib/prefs";
 import type { Occurrence } from "@/lib/recurring-types";
-import { isHomePath, SIDE_COOKIE } from "./paths";
+import { CARDS_COOKIE, isHomePath, SIDE_COOKIE, type CardsList } from "./paths";
 import { endBehind, openPanel, putBehind } from "./panels";
 import { useDesktop } from "./use-desktop";
 
@@ -40,6 +40,9 @@ type DeskValue = {
   /** What the right column shows; null = closed. */
   side: DeskSide;
   setSide: (side: DeskSide) => void;
+  /** This list shows cards, not rows. */
+  hasCards: (list: CardsList) => boolean;
+  switchCards: (list: CardsList) => void;
 };
 const DeskContext = createContext<DeskValue | null>(null);
 
@@ -68,10 +71,13 @@ const WAIT_MS = 2_500;
  */
 export function DeskProvider({
   sideOpen,
+  cards: savedCards,
   firstName,
   children,
 }: {
   sideOpen: boolean;
+  /** The cookie: "balances.dates". */
+  cards: string;
   firstName: string | null;
   children: ReactNode;
 }) {
@@ -85,6 +91,16 @@ export function DeskProvider({
     document.cookie = `${SIDE_COOKIE}=${next === "coming" ? 1 : 0}; path=/; max-age=31536000; samesite=lax`;
     show(next);
   }, []);
+  const [cards, setCards] = useState(() => savedCards.split("."));
+  const hasCards = useCallback((list: CardsList) => cards.includes(list), [cards]);
+  const switchCards = useCallback(
+    (list: CardsList) => {
+      const next = cards.includes(list) ? cards.filter((x) => x !== list) : [...cards.filter(Boolean), list];
+      document.cookie = `${CARDS_COOKIE}=${next.join(".")}; path=/; max-age=31536000; samesite=lax`;
+      setCards(next);
+    },
+    [cards],
+  );
   const desktop = useDesktop();
   // One panel at a time, with the sheets (panels.ts).
   useLayoutEffect(() => {
@@ -173,8 +189,8 @@ export function DeskProvider({
   }, [desktop, pathname, loadSoon]);
 
   const value = useMemo<DeskValue>(
-    () => ({ firstName, data, loading, today, reload: () => void reload(), offer, recharge: (b) => setSheet({ b, open: true }), side, setSide }),
-    [firstName, data, loading, today, reload, offer, side, setSide],
+    () => ({ firstName, data, loading, today, reload: () => void reload(), offer, recharge: (b) => setSheet({ b, open: true }), side, setSide, hasCards, switchCards }),
+    [firstName, data, loading, today, reload, offer, side, setSide, hasCards, switchCards],
   );
   return (
     <DeskContext value={value}>

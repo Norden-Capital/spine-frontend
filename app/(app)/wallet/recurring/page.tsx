@@ -13,7 +13,7 @@ export const instant = false;
 export default async function RecurringPage() {
   const [items, categories, dates] = await Promise.all([getRecurring(), getWalletCategories(), getDateSettings()]);
   return (
-    <div className="flex flex-col gap-4">
+    <div className="dk-fit dk-fit-col flex flex-col gap-4">
       <WalletPageHead title="Recurring" subtitle="Added for you on each date. You get an alert the day before." />
       {items.ok ? (
         <RecurringManager items={items.data} categories={categories.ok ? categories.data : []} today={todayIn(dates.zone)} />

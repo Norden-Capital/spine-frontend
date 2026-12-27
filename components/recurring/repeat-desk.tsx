@@ -1,29 +1,38 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { DueBadge, IconBack, IconChevronRight, SpBadge } from "@/components/spine-ui";
-import { Tip } from "@/components/ui/tip";
+import { DueBadge, IconCalendarRepeat, SpBadge, SpMoney, TxHero } from "@/components/spine-ui";
 import { useDates } from "@/components/prefs/prefs-provider";
-import { TONE } from "@/components/desktop/desk-parts";
 import type { Notice } from "@/components/admin/notice";
 import { dueState, repeatLabel, shortDay, type RepeatUnit } from "@/lib/repeat-schedule";
-import { repeatDatesIn } from "@/lib/repeat-dates";
-import { duePath, type CompanyRecurring, type Occurrence } from "@/lib/recurring-types";
-import { longMonth } from "@/components/filters/period";
-import { addMonths, formatMoney, monthOf, signedMoney, txDirection } from "@/lib/transactions-types";
+import { duePath, type Occurrence } from "@/lib/recurring-types";
+import { signedMoney, txDirection } from "@/lib/transactions-types";
 import { cn } from "@/lib/utils";
+import { PayCalendar, type PayItem } from "./pay-calendar";
 import type { RepeatView } from "./repeat-sheet";
 import { SkipOccurrence } from "./skip-occurrence";
 
 /** How many times a unit fits in a year. */
 const A_YEAR: Record<RepeatUnit, number> = { DAY: 365, WEEK: 52, MONTH: 12, YEAR: 1 };
-const yearly = (r: CompanyRecurring) => (Number(r.amount) * A_YEAR[r.unit]) / r.every;
+
+/** A company repeat expense or a wallet recurring item. */
+export type DeskRepeat = {
+  id: string;
+  category: string;
+  view: RepeatView;
+  /** The amount in the currency of `total` (the wallet has two). */
+  value: number;
+  repeat: PayItem["repeat"];
+  /** The oldest reminder that waits (company). */
+  due?: Occurrence;
+  /** Dates that already have a reminder (company). */
+  waiting?: string[];
+};
+const yearly = (r: DeskRepeat) => (r.value * A_YEAR[r.view.unit]) / r.view.every;
 
 type Row = {
-  r: CompanyRecurring;
+  r: DeskRepeat;
   v: RepeatView;
-  /** The oldest reminder that waits. */
   due: Occurrence | undefined;
   group: "now" | "later" | "paused" | "finished";
 };
@@ -35,28 +44,30 @@ const GROUPS: { key: Row["group"]; title: string }[] = [
 ];
 
 /**
- * Desktop only: company repeat expenses. Left: all of them, the ones that
- * wait first, with Add and Skip in the row. Right: what they cost and on which days. A click opens the same sheet as on the phone.
+ * Desktop only: company repeat expenses, or the wallet's own (they are added by themselves, so nothing waits). Left: all of them,
+ * the ones that wait first, with Add and Skip in the row. Right: what they cost and on which days. A click opens the same sheet as on the phone.
  */
 export function RepeatDesk({
   items,
-  due,
-  view,
+  tag,
+  total,
   today,
   onOpen,
   onNotice,
 }: {
-  items: CompanyRecurring[];
-  due: Occurrence[];
-  view: (r: CompanyRecurring) => RepeatView;
+  items: DeskRepeat[];
+  /** On the card: "Company". */
+  tag: string;
+  /** Writes a sum of `value`s: "$120.00". */
+  total: (n: number) => string;
   today: string;
   onOpen: (id: string) => void;
   onNotice: (n: Notice) => void;
 }) {
   const rows: Row[] = items
     .map((r) => {
-      const v = view(r);
-      const waiting = due.find((o) => o.recurringId === r.id);
+      const v = r.view;
+      const waiting = r.due;
       const paused = v.paused || Boolean(v.pausedUntil && v.pausedUntil > today);
       const group: Row["group"] = waiting ? "now" : paused ? "paused" : v.nextDate === null ? "finished" : "later";
       return { r, v, due: waiting, group };
@@ -67,12 +78,19 @@ export function RepeatDesk({
     <div className="dk-rep-box hidden lg:block" data-testid="repeat-desk">
       <div className="dk-rep-grid">
         <div className="dk-table dk-rep-table" data-testid="repeat-desk-list">
+          <div aria-hidden className="dk-rep-row dk-user-head">
+            <span />
+            <span>Name</span>
+            <span>Next date</span>
+            <span className="text-right">Amount</span>
+            <span />
+          </div>
           {GROUPS.map((g) => {
             const list = rows.filter((x) => x.group === g.key);
             return list.length ? (
               <section key={g.key} aria-label={g.title}>
-                <h2 className="flex items-center gap-[8px] px-[10px] pt-[18px] pb-[6px] text-[0.9375rem] leading-snug font-medium text-(--sp-text)">
-                  {g.title}
+                <h2 className="flex items-center gap-[8px] px-[10px] pt-[12px] pb-[6px] text-[0.9375rem] leading-snug font-medium text-(--sp-text)">
+                  {g.key === "later" && !rows.some((x) => x.group === "now") ? "Coming" : g.title}
                   <span className="text-[0.75rem] font-normal text-(--sp-text-muted)">{list.length}</span>
                 </h2>
                 <ul>
@@ -86,8 +104,21 @@ export function RepeatDesk({
         </div>
 
         <div className="dk-rep-side flex flex-col gap-[14px]">
-          <Cost rows={rows} />
-          <PayCalendar items={items} due={due} today={today} onOpen={onOpen} />
+          <Cost rows={rows} tag={tag} total={total} />
+          <PayCalendar
+            items={rows.map(({ r, v }) => ({
+              id: r.id,
+              name: v.name,
+              type: v.type,
+              value: r.value,
+              amount: signedMoney(v.amount, txDirection(v.type), v.currency),
+              repeat: r.repeat,
+              waiting: r.waiting,
+            }))}
+            today={today}
+            total={total}
+            onOpen={onOpen}
+          />
         </div>
       </div>
     </div>
@@ -95,32 +126,23 @@ export function RepeatDesk({
 }
 
 /** The purple card: a month, a year, how many. */
-function Cost({ rows }: { rows: Row[] }) {
+function Cost({ rows, tag, total }: { rows: Row[]; tag: string; total: (n: number) => string }) {
   const active = rows.filter((x) => !x.v.paused && !x.v.pausedUntil && x.v.nextDate !== null);
   const sum = (type: "EXPENSE" | "INCOME") =>
-    active.filter((x) => x.r.type === type).reduce((total, x) => total + yearly(x.r), 0);
+    active.filter((x) => x.v.type === type).reduce((n, x) => n + yearly(x.r), 0);
   const out = sum("EXPENSE");
   const income = sum("INCOME");
-  const facts: [string, string][] = [
-    ["A year", formatMoney(out)],
-    ["Active", String(active.length)],
-    ...(income ? ([["Money in, a month", formatMoney(income / 12)]] as [string, string][]) : []),
-  ];
+  /** "$14,820", "14,820 MAD": no cents. */
+  const whole = (n: number) => total(Math.round(n)).replace(".00", "");
   return (
-    <section aria-label="What repeats cost" className="rounded-[26px] bg-(--sp-card-front) px-[18px] py-[16px] text-white">
-      <p className="text-[0.75rem] leading-snug text-white/80">Your repeats cost about</p>
-      <p className="mt-[2px] text-[1.875rem] leading-tight font-semibold tabular-nums">
-        {formatMoney(out / 12)} <span className="text-[0.8125rem] font-normal text-white/80">a month</span>
-      </p>
-      <dl className="mt-[12px] flex gap-[22px] border-t border-white/25 pt-[10px]">
-        {facts.map(([name, value]) => (
-          <div key={name}>
-            <dt className="text-[0.6875rem] leading-snug text-white/80">{name}</dt>
-            <dd className="text-[0.9375rem] leading-snug font-semibold tabular-nums">{value}</dd>
-          </div>
-        ))}
-      </dl>
-    </section>
+    <TxHero
+      icon={<IconCalendarRepeat aria-hidden />}
+      tag={tag}
+      title="Your repeats cost about"
+      meta={[`${whole(out)} a year`, income ? `${whole(income)} in` : null, `${active.length} active`].filter(Boolean).join(" · ")}
+      amount={total(out / 12)}
+      kind="a month"
+    />
   );
 }
 
@@ -168,7 +190,7 @@ function RepeatLine({
           {v.name}
         </button>
         <span className="block truncate text-[0.75rem] leading-snug">
-          {repeatLabel(v.unit, v.every)} · {r.category.name}
+          {repeatLabel(v.unit, v.every)} · {r.category}
         </span>
       </span>
       <span className="min-w-0">
@@ -185,21 +207,12 @@ function RepeatLine({
           </>
         )}
       </span>
-      <span className="text-right text-[0.875rem] font-semibold text-(--sp-text) tabular-nums">
-        {signedMoney(v.amount, dir)}
-      </span>
+      <SpMoney direction={dir} className="text-right text-[0.875rem] font-semibold">
+        {signedMoney(v.amount, dir, v.currency)}
+      </SpMoney>
       <span className="relative flex justify-end gap-[6px] empty:hidden">
         {due ? (
           <>
-            {due.canEdit ? (
-              <SkipOccurrence
-                id={due.id}
-                dueDate={due.dueDate}
-                onDone={onNotice}
-                label="Skip"
-                className={cn(SMALL, "dk-rep-skip")}
-              />
-            ) : null}
             <Link
               href={duePath(due.id)}
               aria-label={`Add ${v.name}`}
@@ -210,142 +223,18 @@ function RepeatLine({
             >
               Add
             </Link>
+            {due.canEdit ? (
+              <SkipOccurrence
+                id={due.id}
+                dueDate={due.dueDate}
+                onDone={onNotice}
+                label="Skip"
+                className={cn(SMALL, "dk-rep-skip")}
+              />
+            ) : null}
           </>
         ) : null}
       </span>
     </li>
   );
 }
-
-const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const NAV =
-  "flex size-[32px] items-center justify-center rounded-full bg-(--sp-soft) text-(--sp-text) outline-none hover:brightness-95 focus-visible:ring-3 focus-visible:ring-(--sp-ring) disabled:pointer-events-none disabled:opacity-35 [&_svg]:size-[14px]";
-
-/** On which days money goes out (purple) or comes in (yellow), from today on. A click on a day marks it in the list. */
-function PayCalendar({
-  items,
-  due,
-  today,
-  onOpen,
-}: {
-  items: CompanyRecurring[];
-  due: Occurrence[];
-  today: string;
-  onOpen: (id: string) => void;
-}) {
-  const dates = useDates();
-  const [month, setMonth] = useState(monthOf(today));
-  const [picked, setPicked] = useState<string | null>(null);
-
-  const [y, m] = month.split("-").map(Number);
-  const length = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  const before = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;
-  const dayOf = (n: number) => `${month}-${String(n).padStart(2, "0")}`;
-
-  const byDay = new Map<string, CompanyRecurring[]>();
-  for (const r of items) {
-    const days = new Set(repeatDatesIn(r, dayOf(1), dayOf(length), today));
-    // A reminder that waits counts too; the others of this repeat were saved or skipped.
-    for (const o of due) if (o.recurringId === r.id && o.dueDate >= today && monthOf(o.dueDate) === month) days.add(o.dueDate);
-    for (const d of days) byDay.set(d, [...(byDay.get(d) ?? []), r]);
-  }
-  const all = [...byDay.values()].flat();
-  const out = all.filter((r) => r.type === "EXPENSE").reduce((total, r) => total + Number(r.amount), 0);
-
-  return (
-    <section aria-label="Payment days" className="dk-rep-fill flex flex-col rounded-[24px] bg-(--sp-panel) p-[14px]">
-      <div className="flex items-center gap-[6px]">
-        <div className="mr-auto min-w-0">
-          <h2 className="text-[0.9375rem] leading-snug font-medium text-(--sp-text)">{longMonth(month)}</h2>
-          <p className="text-[0.6875rem] leading-snug text-(--sp-text-muted)">
-            {out ? `${formatMoney(out)} ${month === monthOf(today) ? "still to pay" : "to pay"}` : "Nothing to pay"}
-          </p>
-        </div>
-        <button
-          type="button"
-          aria-label="Month before"
-          className={NAV}
-          disabled={month <= monthOf(today)}
-          onClick={() => setMonth(addMonths(month, -1))}
-        >
-          <IconBack aria-hidden />
-        </button>
-        <button type="button" aria-label="Month after" className={NAV} onClick={() => setMonth(addMonths(month, 1))}>
-          <IconChevronRight aria-hidden />
-        </button>
-      </div>
-
-      <div className="mt-[8px] grid max-h-[290px] flex-1 auto-rows-[minmax(32px,1fr)] grid-cols-7 grid-rows-[auto] gap-[3px] text-center text-[0.75rem] tabular-nums">
-        {WEEK.map((d) => (
-          <span key={d} aria-hidden className="pb-[2px] text-[0.625rem] text-(--sp-text-faint)">
-            {d}
-          </span>
-        ))}
-        {Array.from({ length: before }, (_, i) => (
-          <span key={`b${i}`} />
-        ))}
-        {Array.from({ length }, (_, i) => {
-          const day = dayOf(i + 1);
-          const list = byDay.get(day);
-          const cls = cn(
-            "flex min-h-[32px] items-center justify-center rounded-[10px]",
-            day === today && "ring-2 ring-(--sp-text) ring-inset",
-          );
-          if (!list) {
-            return (
-              <span key={day} className={cn(cls, day < today ? "text-(--sp-text-faint)" : "text-(--sp-text)")}>
-                {i + 1}
-              </span>
-            );
-          }
-          const names = list.map((r) => r.description || r.category.name).join(", ");
-          return (
-            <Tip key={day} label={names} side="top">
-<button
-              type="button"
-              aria-pressed={day === picked}
-              aria-label={`${dates.day(day)}: ${names}`}
-              
-              onClick={() => setPicked(day === picked ? null : day)}
-              className={cn(
-                cls,
-                "font-semibold outline-none focus-visible:ring-3 focus-visible:ring-(--sp-ring)",
-                day === picked
-                  ? "bg-(--sp-card-front) text-white"
-                  : TONE[list.every((r) => r.type === "INCOME") ? "in" : "out"],
-              )}
-            >
-              {i + 1}
-            </button>
-</Tip>
-          );
-        })}
-      </div>
-
-      <ul className="mt-[12px] flex flex-col gap-[4px]" aria-label="Payments of this month">
-        {[...byDay.keys()].sort().flatMap((day) =>
-          byDay.get(day)!.map((r) => (
-            <li key={`${day}-${r.id}`}>
-              <button
-                type="button"
-                onClick={() => onOpen(r.id)}
-                className={cn(
-                  "flex w-full items-center gap-[8px] rounded-[14px] px-[12px] py-[9px] text-left text-[0.75rem] leading-snug outline-none hover:brightness-97 focus-visible:ring-3 focus-visible:ring-(--sp-ring)",
-                  day === picked ? TONE[r.type === "INCOME" ? "in" : "out"] : "bg-(--sp-soft) text-(--sp-text)",
-                )}
-              >
-                <DayText>{shortDay(day, { dateFormat: dates.settings.dateFormat, today })}</DayText>
-                <span className="min-w-0 flex-1 truncate font-medium">{r.description || r.category.name}</span>
-                <span className="font-semibold tabular-nums">{formatMoney(r.amount)}</span>
-              </button>
-            </li>
-          )),
-        )}
-      </ul>
-    </section>
-  );
-}
-
-const DayText = ({ children }: { children: ReactNode }) => (
-  <span className="shrink-0 whitespace-nowrap opacity-65">{children}</span>
-);

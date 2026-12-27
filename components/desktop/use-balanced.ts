@@ -97,6 +97,19 @@ const GROWS: Record<string, { part: number; most: number }> = {
   members: { part: 0.5, most: 180 },
 };
 
+/** The first tile of a card with tiles: its height and the height of all its rows, both without what they grew. */
+function tileOf(card: Element | null) {
+  const el = card?.querySelector<HTMLElement>("[data-grow]");
+  const first = el?.querySelector<HTMLElement>("li");
+  if (!el || !first) return null;
+  const all = (el.tagName === "UL" ? [el] : [...el.querySelectorAll<HTMLElement>("ul")]).reduce((t, r) => t + r.offsetHeight, 0);
+  const rows = all - Number(el.dataset.grow);
+  return rows > 0 && all > 0 ? { height: (first.offsetHeight * rows) / all, rows } : null;
+}
+
+/** "Where money comes in" and "Recent" are often side by side: this close (px), they get the same height. */
+const SAME = 30;
+
 /**
  * All columns end on the same line (desktop.css). Here the charts and tiles of the shorter columns
  * grow into the free height, so it is not white space: `grow` = extra px for each card name. The
@@ -137,21 +150,48 @@ export function useFilled(
           }
         }
       });
-      columns.forEach((names, c) => {
-        let free = longest - sums[c];
-        let open = names.filter((n) => GROWS[n] && el.querySelector(`[data-card="${n}"] [data-grow]`));
-        while (free >= 1 && open.length) {
-          const parts = open.reduce((t, n) => t + GROWS[n].part, 0);
-          // A card that would pass its most takes that; the others share the rest again.
-          const full = open.filter((n) => (free * GROWS[n].part) / parts >= GROWS[n].most);
-          for (const n of full.length ? full : open) {
-            next[n] = Math.floor(full.length ? GROWS[n].most : (free * GROWS[n].part) / parts);
+      const canGrow = (n: string) => !!GROWS[n] && !!el.querySelector(`[data-card="${n}"] [data-grow]`);
+      const incomeAt = columns.findIndex((names) => names.includes("income"));
+      /** Shares the free height. `income` = what that card takes first; null = it shares like the others. */
+      const share = (income: number | null) => {
+        const got: Record<string, number> = income ? { income } : {};
+        const tops = sums.map((t, c) => (c === incomeAt ? t + (income ?? 0) : t));
+        const line = Math.max(longest, ...tops);
+        columns.forEach((names, c) => {
+          let free = line - tops[c];
+          let open = names.filter((n) => canGrow(n) && !(n === "income" && income !== null));
+          while (free >= 1 && open.length) {
+            const parts = open.reduce((t, n) => t + GROWS[n].part, 0);
+            // A card that would pass its most takes that; the others share the rest again.
+            const full = open.filter((n) => (free * GROWS[n].part) / parts >= GROWS[n].most);
+            for (const n of full.length ? full : open) {
+              got[n] = Math.floor(full.length ? GROWS[n].most : (free * GROWS[n].part) / parts);
+            }
+            if (!full.length) break;
+            free -= full.reduce((t, n) => t + GROWS[n].most, 0);
+            open = open.filter((n) => !full.includes(n));
           }
-          if (!full.length) break;
-          free -= full.reduce((t, n) => t + GROWS[n].most, 0);
-          open = open.filter((n) => !full.includes(n));
+        });
+        return got;
+      };
+      // The yellow tile is as high as the biggest purple one of "Top categories" (the owner's wish).
+      const yellow = canGrow("income") ? tileOf(el.querySelector('[data-card="income"]')) : null;
+      const purple = canGrow("top") ? tileOf(el.querySelector('[data-card="top"]')) : null;
+      let income: number | null = null;
+      if (yellow && purple) {
+        // The purple one grows with the free height, and that changes with the yellow one: a few rounds settle it.
+        for (let i = 0; i < 5; i++) {
+          const want: number = purple.height * (1 + (share(income).top ?? 0) / purple.rows);
+          income = Math.max(0, Math.round(yellow.rows * (want / yellow.height - 1)));
         }
-      });
+        const recent = listOf(el.querySelector('[data-card="recent"]'));
+        if (recent) {
+          const more = ((rows.recent ?? LEAST_ROWS.recent) - LEAST_ROWS.recent) * recent.row;
+          const same = (tall.get("recent") ?? 0) + more - (tall.get("income") ?? 0);
+          if (same >= 0 && Math.abs(same - income!) <= SAME) income = same;
+        }
+      }
+      Object.assign(next, share(income));
     }
     const all = { grow: next, rows };
     setExtra((old) => (JSON.stringify(old) === JSON.stringify(all) ? old : all));

@@ -27,7 +27,7 @@ export default async function EditBalancePage({ params }: { params: Promise<{ id
     const missing = res.status === 404;
     return (
       <div className="flex flex-col gap-[16px]">
-        <PageHeader back={back} title="Edit balance" />
+        <PageHeader back={back} deskBack={back} title="Edit balance" />
         <EmptyState
           className={PLAIN_STATE_ICON}
           tone={missing ? "accent" : "danger"}
@@ -40,7 +40,7 @@ export default async function EditBalancePage({ params }: { params: Promise<{ id
   }
   return (
     <div className="flex flex-col gap-[16px]">
-      <PageHeader back={back} title="Edit balance" subtitle="Company" />
+      <PageHeader back={back} deskBack={back} title="Edit balance" subtitle="Company" />
       <BalanceForm balance={res.data.balance} categories={categories ?? []} today={todayIn(dates.zone)} />
     </div>
   );

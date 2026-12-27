@@ -21,17 +21,24 @@ export type RailItem = {
  * (Month / Quarter / Year, Out / In…). The phone shows the same switch in the page.
  * As wide as the bell under it, so the texts are short. It stays in place while the page scrolls. A new page: add its height in ./paths.ts.
  */
-export function Rail({
-  label,
-  value,
-  items,
-  onChange,
-}: {
+export function Rail({ above, below, ...pill }: Pill & { /** A second pill over this one: the sections of the wallet. */ above?: Pill; below?: ReactNode }) {
+  return (
+    <div className="hidden fixed top-[calc(50svh+28px)] left-[20px] -translate-y-1/2 z-10 w-[44px] lg:flex flex-col items-center gap-[10px]">
+      {above ? <PillBox {...above} /> : null}
+      <PillBox {...pill} />
+      {below}
+    </div>
+  );
+}
+
+export type Pill = {
   label: string;
   value: string;
   items: RailItem[];
   onChange?: (value: string) => void;
-}) {
+};
+
+function PillBox({ label, value, items, onChange }: Pill) {
   const links = items.some((i) => i.href);
   const cls = (on: boolean) =>
     cn(
@@ -69,19 +76,14 @@ export function Rail({
 </Tip>
     );
   });
-  const box = "hidden fixed top-[calc(50svh+28px)] left-[20px] -translate-y-1/2 z-10 w-[44px] lg:flex justify-center";
   const pill = "flex flex-col gap-[4px] rounded-full bg-(--sp-panel) p-[4px] shadow-[0_1px_2px_rgb(0_0_0/.06)]";
-  return (
-    <div className={box}>
-      {links ? (
-        <nav aria-label={label} className={pill}>
-          {body}
-        </nav>
-      ) : (
-        <div role="radiogroup" aria-label={label} className={pill}>
-          {body}
-        </div>
-      )}
+  return links ? (
+    <nav aria-label={label} className={pill}>
+      {body}
+    </nav>
+  ) : (
+    <div role="radiogroup" aria-label={label} className={pill}>
+      {body}
     </div>
   );
 }

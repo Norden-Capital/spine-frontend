@@ -17,6 +17,7 @@ import {
   arrayMove,
   sortableKeyboardCoordinates,
   useSortable,
+  rectSortingStrategy,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -38,12 +39,14 @@ import {
   SpField,
   SpInput,
   SpMoney,
+  TxHero,
 } from "@/components/spine-ui";
 import { api, ApiError, errorMessage } from "@/lib/api";
 import { parseAmountInput } from "@/lib/transactions-types";
 import {
   convertMoney,
   rateOf,
+  savingsOf,
   walletBalance,
   walletCurrencyOf,
   walletMoney,
@@ -59,6 +62,9 @@ import { useDates } from "@/components/prefs/prefs-provider";
 import { ConfirmSheet } from "@/components/admin/confirm-sheet";
 import { NoticeBox } from "@/components/admin/notice";
 import { cn } from "@/lib/utils";
+import { Tip } from "@/components/ui/tip";
+import { useDesktop } from "@/components/desktop/use-desktop";
+import { PANEL_TITLE } from "./budgets-manager";
 import { ProgressBar } from "./progress";
 
 /** A goal's money in the goal's own currency: "$1,234.00" / "1,234.00 MAD". */
@@ -90,6 +96,7 @@ export function GoalsManager({
 }) {
   const router = useRouter();
   const dates = useDates();
+  const desktop = useDesktop();
   const walletDefaults = useWalletDefaults();
   const availableIn: TotalsIn = {
     currency: availableCurrency ? walletCurrencyOf(availableCurrency) : walletDefaults.currency,
@@ -234,10 +241,174 @@ export function GoalsManager({
 
   const undoTakeOut = money?.item.type === "TAKE_OUT";
 
+  /** What you do with one goal, and its money moves: in the card on a phone, at the right on desktop. */
+  const actions = (g: Goal) => {
+    const left = Number(g.target) - Number(g.saved);
+    const hasMoney = Number(g.saved) > 0;
+    return (
+      <div className="flex flex-col gap-[14px] border-t border-(--sp-soft) pt-[14px] lg:border-0 lg:pt-0">
+        <p className="px-[4px] text-[0.8125rem] leading-snug text-(--sp-text-muted)">
+          {left > 0
+            ? `${goalMoney(left, g)} to go.`
+            : "Goal reached!"}
+        </p>
+        <div className="flex flex-col gap-[8px]">
+          <SpButton
+            className="w-full"
+            icon={<IconAdd aria-hidden />}
+            onClick={() =>
+              setMove({ goal: g, kind: "add", open: true })
+            }
+            data-testid="goal-money-add"
+          >
+            Add money
+          </SpButton>
+          <SpButton
+            className="w-full"
+            variant="secondary"
+            size="md"
+            icon={<IconMinus aria-hidden />}
+            disabled={!hasMoney}
+            onClick={() =>
+              setMove({ goal: g, kind: "out", open: true })
+            }
+            data-testid="goal-money-out"
+          >
+            Take money out
+          </SpButton>
+        </div>
+        {g.contributions.length > 0 && (
+          <ul
+            className="flex flex-col rounded-[16px] bg-(--sp-soft) p-[4px]"
+            data-testid="goal-moves"
+          >
+            {g.contributions.map((c) => {
+              const out = c.type === "TAKE_OUT";
+              return (
+                <li
+                  key={c.id}
+                  data-testid="goal-move"
+                  data-kind={out ? "out" : "in"}
+                  className="flex min-h-[52px] items-center gap-[8px] py-[4px] pr-[4px] pl-[12px]"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[0.8125rem] leading-normal">
+                      <SpMoney
+                        direction={out ? "out" : "in"}
+                        className="font-medium"
+                      >
+                        {goalMoney(
+                          c.amount,
+                          g,
+                          out ? "-" : "+",
+                        )}
+                      </SpMoney>
+                      <span className="text-(--sp-text)">
+                        {out
+                          ? " back to balance"
+                          : " to goal"}
+                      </span>
+                      <span className="text-(--sp-text-muted)">
+                        {" "}
+                        · {dates.day(c.date)}
+                      </span>
+                    </span>
+                    {c.note && (
+                      <span className="block truncate text-[0.6875rem] leading-normal text-(--sp-text-muted)">
+                        {c.note}
+                      </span>
+                    )}
+                  </span>
+                  <IconButton
+                    variant="ghost"
+                    label={
+                      out
+                        ? "Undo this take out"
+                        : "Remove this money"
+                    }
+                    icon={
+                      out ? (
+                        <IconRestore aria-hidden />
+                      ) : (
+                        <IconDelete aria-hidden />
+                      )
+                    }
+                    data-testid="goal-move-undo"
+                    onClick={() => {
+                      setMoney({ goal: g, item: c });
+                      setMoneyError(null);
+                      setMoneyOpen(true);
+                    }}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <div className="grid grid-cols-2 gap-[8px]">
+          <SpButton
+            variant="secondary"
+            size="md"
+            icon={<IconEdit aria-hidden />}
+            onClick={() => setEdit({ goal: g, open: true })}
+          >
+            Edit
+          </SpButton>
+          <SpButton
+            variant="danger"
+            size="md"
+            icon={<IconDelete aria-hidden />}
+            onClick={() => {
+              setRemove(g);
+              setRemoveError(null);
+              setRemoveOpen(true);
+            }}
+          >
+            Remove
+          </SpButton>
+        </div>
+      </div>
+    );
+  };
+  // Desktop: always one goal at the right.
+  const chosen = shown.find((g) => g.id === openId) ?? shown[0];
+  const savings = savingsOf(goals, availableIn);
+
   return (
-    <div className="dk-narrow flex flex-col gap-[12px]">
+    <div className="dk-rep dk-space-wallet flex flex-col gap-[12px]">
+      <div className="dk-cat-add hidden lg:block">
+        <Tip label="Add a goal">
+          <IconButton label="Add a goal" icon={<IconAdd />} variant="ink" onClick={() => setEdit({ goal: null, open: true })} />
+        </Tip>
+      </div>
+      {/* Desktop: the goals in one wide panel; the savings and the chosen goal at the right. A phone: one column. */}
+      <div className="dk-rep-box contents lg:block">
+      <div className="dk-rep-grid contents">
+      {chosen ? (
+        <div className="dk-rep-side dk-rep-side-right hidden lg:flex lg:flex-col lg:gap-[14px]">
+          <TxHero
+            icon={<IconGoal aria-hidden />}
+            tag="Savings"
+            title="Saved in your goals"
+            meta={`${savings.count} ${savings.count === 1 ? "goal" : "goals"} · ${savings.percent}% of the way`}
+            amount={walletMoney(savings.saved, availableIn.currency)}
+            kind={`of ${walletMoney(savings.target, availableIn.currency)}`}
+          />
+          <section aria-label={chosen.name} className="dk-rep-shrink rounded-[24px] bg-(--sp-panel) p-[14px]">
+            <h2 className="mb-[4px] px-[4px] text-[0.9375rem] leading-snug font-medium break-words text-(--sp-text)">{chosen.name}</h2>
+            {actions(chosen)}
+          </section>
+        </div>
+      ) : null}
+      <div className={cn("dk-table dk-rep-table contents lg:block", !chosen && "lg:col-span-2")}>
+      {chosen ? (
+        <h2 className={PANEL_TITLE}>
+          Your goals
+          <span className="text-[0.75rem] font-normal text-(--sp-text-muted)">{goals.length} · click one to add or take money</span>
+        </h2>
+      ) : null}
       <SpButton
-        className="w-full lg:w-fit"
+        className="w-full lg:hidden"
         icon={<IconAdd aria-hidden />}
         onClick={() => setEdit({ goal: null, open: true })}
         data-testid="goal-add"
@@ -260,16 +431,15 @@ export function GoalsManager({
         >
           <SortableContext
             items={shown.map((g) => g.id)}
-            strategy={verticalListSortingStrategy}
+            strategy={desktop ? rectSortingStrategy : verticalListSortingStrategy}
           >
-            <ul className="flex flex-col gap-[12px]">
+            <ul className="dk-wcards flex flex-col gap-[12px]">
               {shown.map((g) => {
                 const open = openId === g.id;
-                const left = Number(g.target) - Number(g.saved);
-                const hasMoney = Number(g.saved) > 0;
                 return (
                   <SortableGoal
                     key={g.id}
+                    on={g === chosen}
                     id={g.id}
                     name={g.name}
                     busy={sorting}
@@ -280,11 +450,12 @@ export function GoalsManager({
                           {grip}
                           <button
                             type="button"
-                            aria-expanded={open}
-                            onClick={() => setOpenId(open ? null : g.id)}
+                            aria-expanded={desktop ? undefined : open}
+                            aria-pressed={desktop ? g === chosen : undefined}
+                            onClick={() => setOpenId(open && !desktop ? null : g.id)}
                             className="-mr-[6px] flex min-h-[52px] min-w-0 flex-1 items-center gap-[10.8px] rounded-2xl px-[6px] py-[4px] text-left transition outline-none hover:bg-(--sp-soft) focus-visible:ring-3 focus-visible:ring-(--sp-ring) motion-reduce:transition-none"
                           >
-                            <span className="flex size-[33px] shrink-0 items-center justify-center rounded-full bg-[color-mix(in_oklab,var(--sp-card-front)_14%,var(--sp-panel))] text-(--sp-card-front) [&_svg]:size-[15px]">
+                            <span className="flex size-[33px] shrink-0 items-center justify-center rounded-full bg-[color-mix(in_oklab,var(--sp-card-front)_14%,var(--sp-panel))] text-(--sp-card-front) lg:bg-(--sp-panel) lg:text-(--sp-text) [&_svg]:size-[15px]">
                               <IconGoal aria-hidden />
                             </span>
                             <span className="min-w-0 flex-1">
@@ -301,7 +472,7 @@ export function GoalsManager({
                             </span>
                             <IconChevronDown
                               className={cn(
-                                "size-[18px] shrink-0 text-(--sp-text-faint) transition-transform motion-reduce:transition-none",
+                                "size-[18px] shrink-0 text-(--sp-text-faint) transition-transform motion-reduce:transition-none lg:hidden",
                                 open && "rotate-180",
                               )}
                               aria-hidden
@@ -313,128 +484,7 @@ export function GoalsManager({
                           label={`${g.name}: ${g.percent}% saved`}
                         />
                         {open && (
-                          <div className="flex flex-col gap-[14px] border-t border-(--sp-soft) pt-[14px]">
-                            <p className="px-[4px] text-[0.8125rem] leading-snug text-(--sp-text-muted)">
-                              {left > 0
-                                ? `${goalMoney(left, g)} to go.`
-                                : "Goal reached!"}
-                            </p>
-                            <div className="flex flex-col gap-[8px]">
-                              <SpButton
-                                className="w-full"
-                                icon={<IconAdd aria-hidden />}
-                                onClick={() =>
-                                  setMove({ goal: g, kind: "add", open: true })
-                                }
-                                data-testid="goal-money-add"
-                              >
-                                Add money
-                              </SpButton>
-                              <SpButton
-                                className="w-full"
-                                variant="secondary"
-                                size="md"
-                                icon={<IconMinus aria-hidden />}
-                                disabled={!hasMoney}
-                                onClick={() =>
-                                  setMove({ goal: g, kind: "out", open: true })
-                                }
-                                data-testid="goal-money-out"
-                              >
-                                Take money out
-                              </SpButton>
-                            </div>
-                            {g.contributions.length > 0 && (
-                              <ul
-                                className="flex flex-col rounded-[16px] bg-(--sp-soft) p-[4px]"
-                                data-testid="goal-moves"
-                              >
-                                {g.contributions.map((c) => {
-                                  const out = c.type === "TAKE_OUT";
-                                  return (
-                                    <li
-                                      key={c.id}
-                                      data-testid="goal-move"
-                                      data-kind={out ? "out" : "in"}
-                                      className="flex min-h-[52px] items-center gap-[8px] py-[4px] pr-[4px] pl-[12px]"
-                                    >
-                                      <span className="min-w-0 flex-1">
-                                        <span className="block truncate text-[0.8125rem] leading-normal">
-                                          <SpMoney
-                                            direction={out ? "out" : "in"}
-                                            className="font-medium"
-                                          >
-                                            {goalMoney(
-                                              c.amount,
-                                              g,
-                                              out ? "-" : "+",
-                                            )}
-                                          </SpMoney>
-                                          <span className="text-(--sp-text)">
-                                            {out
-                                              ? " back to balance"
-                                              : " to goal"}
-                                          </span>
-                                          <span className="text-(--sp-text-muted)">
-                                            {" "}
-                                            · {dates.day(c.date)}
-                                          </span>
-                                        </span>
-                                        {c.note && (
-                                          <span className="block truncate text-[0.6875rem] leading-normal text-(--sp-text-muted)">
-                                            {c.note}
-                                          </span>
-                                        )}
-                                      </span>
-                                      <IconButton
-                                        variant="ghost"
-                                        label={
-                                          out
-                                            ? "Undo this take out"
-                                            : "Remove this money"
-                                        }
-                                        icon={
-                                          out ? (
-                                            <IconRestore aria-hidden />
-                                          ) : (
-                                            <IconDelete aria-hidden />
-                                          )
-                                        }
-                                        data-testid="goal-move-undo"
-                                        onClick={() => {
-                                          setMoney({ goal: g, item: c });
-                                          setMoneyError(null);
-                                          setMoneyOpen(true);
-                                        }}
-                                      />
-                                    </li>
-                                  );
-                                })}
-                              </ul>
-                            )}
-                            <div className="grid grid-cols-2 gap-[8px]">
-                              <SpButton
-                                variant="secondary"
-                                size="md"
-                                icon={<IconEdit aria-hidden />}
-                                onClick={() => setEdit({ goal: g, open: true })}
-                              >
-                                Edit
-                              </SpButton>
-                              <SpButton
-                                variant="danger"
-                                size="md"
-                                icon={<IconDelete aria-hidden />}
-                                onClick={() => {
-                                  setRemove(g);
-                                  setRemoveError(null);
-                                  setRemoveOpen(true);
-                                }}
-                              >
-                                Remove
-                              </SpButton>
-                            </div>
-                          </div>
+                          <div className="contents lg:hidden">{actions(g)}</div>
                         )}
                       </>
                     )}
@@ -445,6 +495,9 @@ export function GoalsManager({
           </SortableContext>
         </DndContext>
       )}
+      </div>
+      </div>
+      </div>
 
       <GoalSheet
         open={edit.open}
@@ -958,10 +1011,13 @@ function SortableGoal({
   id,
   name,
   busy,
+  on,
   children,
 }: {
   id: string;
   name: string;
+  /** Desktop: the one shown at the right. */
+  on: boolean;
   /** An order is saving: grips are off until it ends. */
   busy: boolean;
   children: (grip: ReactNode) => ReactNode;
@@ -982,6 +1038,7 @@ function SortableGoal({
     <li
       ref={setNodeRef}
       data-testid="goal-item"
+      data-on={on ? "" : undefined}
       style={{
         transform: CSS.Translate.toString(transform),
         transition: transition ?? undefined,

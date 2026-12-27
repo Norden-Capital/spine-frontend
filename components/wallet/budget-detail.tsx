@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { IconButton, IconCalendar, IconDelete, IconEdit, PageHeader, SpPanel } from "@/components/spine-ui";
+import { IconButton, IconCalendar, IconDelete, IconEdit, PageHeader, SpPanel, TxHero } from "@/components/spine-ui";
+import { WalletRail } from "@/components/nav/wallet-rail";
+import { CategoryIcon } from "@/components/expenses/category-icon";
 import { ConfirmSheet } from "@/components/admin/confirm-sheet";
 import { NoticeBox } from "@/components/admin/notice";
 import { api, errorMessage } from "@/lib/api";
@@ -75,10 +77,12 @@ export function BudgetDetail({
   const spent = walletMoneyParts(b.spent, b.currency).main;
 
   return (
-    <div className="dk-masonry flex flex-col gap-[16px]">
-      <div className="flex flex-col gap-[8px]">
+    <div className="dk-fit dk-fit-col flex flex-col gap-[16px]">
+      <WalletRail path="/wallet/budgets" />
+      <div className="contents">
         <PageHeader
           back={{ href: "/wallet/budgets", label: "Back to budgets" }}
+          deskBack={{ href: "/wallet/budgets", label: "Back to budgets" }}
           title={name}
           action={
             <div className="flex items-center gap-[8px]">
@@ -102,14 +106,51 @@ export function BudgetDetail({
             </div>
           }
         />
-        <p className="px-[4px] text-[0.8125rem] leading-snug text-(--sp-text-muted)">Budget · {perMonthText(b)}</p>
+        <p className="-mt-[8px] px-[4px] text-[0.8125rem] leading-snug text-(--sp-text-muted) lg:hidden">Budget · {perMonthText(b)}</p>
       </div>
 
       {notice && <NoticeBox notice={notice} />}
 
+      {/* Desktop: this month on the left, the past months on the right. A phone: one column ("contents" = no box). */}
+      <div className="dk-rep-box dk-rep-left contents lg:block">
+      <div className="dk-rep-grid contents">
+      <div className="dk-rep-side dk-space-wallet contents lg:flex lg:flex-col lg:gap-[14px]">
+      <div className="hidden lg:block">
+        <TxHero
+          icon={<CategoryIcon name={b.category?.icon ?? "banknote"} />}
+          tag={month.name}
+          title={over ? "Over this month" : "Left this month"}
+          meta={`${spent} spent · ${STATUS_LOWER[b.status]} (${b.percent}%)`}
+          amount={walletMoney(Math.abs(left), b.currency)}
+          kind={`of ${walletMoney(b.limit, b.currency)}`}
+        />
+      </div>
+      <section className="dk-rep-fill hidden rounded-[24px] bg-(--sp-panel) p-[14px] lg:block">
+        <TriBar percent={b.percent} legend label={`${name}: ${b.percent}% used`} />
+        <dl className="mt-[10px]">
+          {(
+            [
+              ["Days left", String(month.daysLeft)],
+              ["Left for each day", over || left === 0 ? "—" : walletMoney(left / month.daysLeft, b.currency)],
+              ...(summary && summary.months > 0
+                ? [
+                    [summary.months === 1 ? "Last month" : `Average of ${summary.months} months`, walletMoney(summary.average, b.currency)],
+                    ["Under the limit", `${summary.underLimit} of ${summary.months}`],
+                    ["Biggest month", summary.biggest ? `${budgetMonthShort(summary.biggest.month)} · ${wholeMoney(summary.biggest.spent, b.currency)}` : "—"],
+                  ]
+                : []),
+            ] as [string, string][]
+          ).map(([k, v]) => (
+            <div key={k} className="flex min-h-[42px] items-center justify-between gap-[14px] text-[0.8125rem] leading-snug">
+              <dt className="text-(--sp-text-muted)">{k}</dt>
+              <dd className="font-medium text-(--sp-text) tabular-nums">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
       <section
         data-testid="budget-this-month"
-        className="flex flex-col gap-[14px] rounded-(--sp-radius) bg-(--sp-card-front) p-[18px] text-(--sp-card-front-text)"
+        className="lg:hidden flex flex-col gap-[14px] rounded-(--sp-radius) bg-(--sp-card-front) p-[18px] text-(--sp-card-front-text)"
       >
         <div className="flex items-center justify-between text-[0.8125rem]">
           <span className="font-medium">{month.name}</span>
@@ -131,8 +172,10 @@ export function BudgetDetail({
         </p>
       </section>
 
+      </div>
+      <div className="dk-rep-main contents">
       {months.length === 0 ? (
-        <SpPanel title="Past months">
+        <SpPanel title="Past months" className="dk-rep-fill">
           <div className="flex flex-col items-center gap-[6px] py-[18px] text-center" data-testid="budget-no-months">
             <span className="flex size-[46px] items-center justify-center rounded-full bg-(--sp-soft) text-(--sp-text-muted) [&_svg]:size-[20px]">
               <IconCalendar aria-hidden />
@@ -146,7 +189,7 @@ export function BudgetDetail({
       ) : (
         <>
           {summary && summary.months > 0 ? (
-            <SpPanel title={summary.months === 1 ? "Last month" : `Last ${summary.months} months`}>
+            <SpPanel className="lg:hidden" title={summary.months === 1 ? "Last month" : `Last ${summary.months} months`}>
               <div className="grid grid-cols-3 gap-[8px]">
                 {[
                   ["Average", walletMoneyParts(summary.average, b.currency).main],
@@ -167,7 +210,7 @@ export function BudgetDetail({
             </SpPanel>
           ) : null}
 
-          <SpPanel title="Past months">
+          <SpPanel title="Past months" className="dk-rep-fill">
             <ul className="-my-[8px] flex flex-col divide-y divide-(--sp-divider)" data-testid="budget-months">
               {months.map((m) => (
                 <MonthRow key={m.month} m={m} year={year} />
@@ -179,6 +222,9 @@ export function BudgetDetail({
           </p>
         </>
       )}
+      </div>
+      </div>
+      </div>
 
       <BudgetSheet
         open={editOpen}

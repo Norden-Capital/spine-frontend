@@ -3,9 +3,10 @@ import { PageHeader, SpSkeleton } from "@/components/spine-ui";
 import { AdminRail } from "@/components/nav/admin-tabs";
 import { SettingsTop } from "@/components/nav/settings-top";
 import { SettingsSideSk } from "@/components/settings/settings-side-sk";
-import { useWelcome } from "./desk-data";
+import { useDesk, useWelcome } from "./desk-data";
 import { HOME_COLUMN, HOME_GRID } from "./desk-parts";
-import { isHomePath, railHeight } from "./paths";
+import { WalletRail } from "@/components/nav/wallet-rail";
+import { hasWalletRail, isHomePath, railHeight } from "./paths";
 import { LEAST_ROWS } from "./use-balanced";
 
 // Loading blocks of the desktop view: gray boxes only, never data. They use the same header and the
@@ -20,9 +21,25 @@ const Box = ({ h, fill, className = "" }: { h: number; fill?: boolean; className
   </div>
 );
 
+/** Balances: as rows or as cards, like the page. */
+function BalanceRows() {
+  return useDesk().hasCards("balances") ? (
+    <div className="dk-bal-cards">
+      {Array.from({ length: 6 }, (_, i) => (
+        <div key={i} className="h-[246px] rounded-[22px] bg-(--sp-soft)" />
+      ))}
+    </div>
+  ) : (
+    <>
+      <div className="h-[40px]" />
+      <Rows n={24} h={60} icon={38} />
+    </>
+  );
+}
+
 /** The purple card. */
-const Front = ({ h }: { h: number }) => (
-  <div className="rounded-[26px] bg-(--sp-card-front) p-[18px] opacity-40" style={{ height: h }} />
+const Front = ({ h, sun }: { h: number; /** The wallet's yellow. */ sun?: boolean }) => (
+  <div className={`rounded-[22px] p-[18px] opacity-40 ${sun ? "bg-(--sp-card-back)" : "bg-(--sp-card-front)"}`} style={{ height: h }} />
 );
 
 function Rows({ n, h = 46, icon = 30, more = true }: { n: number; h?: number; icon?: number; more?: boolean }) {
@@ -55,6 +72,15 @@ function Two({ children, side, wide, left }: { children: ReactNode; side: ReactN
     </div>
   );
 }
+/** One thing's page: the narrow column at the left, cards at the right. */
+const Split = ({ children, side }: { children: ReactNode; side: ReactNode }) => (
+  <div className="dk-rep-box dk-rep-left">
+    <div className="dk-rep-grid">
+      <div className="dk-rep-side flex flex-col gap-[14px]">{side}</div>
+      <div className="dk-rep-main">{children}</div>
+    </div>
+  </div>
+);
 const PanelTitle = () => <SpSkeleton className="mt-[20px] mb-[14px] ml-[10px] h-[14px] w-[130px]" />;
 const Fill = () => (
   <div className={`dk-rep-fill ${PANEL} p-[18px]`}>
@@ -84,8 +110,8 @@ export function HomeWaiting({ cards, recent }: { cards: ReactNode; recent: React
         {recent}
       </div>
       <div className="dk-home-3 flex-col gap-[18px]">
-        <Box h={333} />
-        <Box h={421} />
+        <Box h={394} />
+        <Box h={437} />
         <Box h={249} />
         <Box h={273} fill />
       </div>
@@ -100,26 +126,25 @@ const TITLES: [RegExp, string, string?][] = [
   [/^\/recurring$/, "Repeat expenses", "A reminder on each date. Nothing is added by itself."],
   [/^\/balances$/, "Balances", "Company · accounts you top up"],
   [/^\/wallet$/, "Wallet", "Personal · only you"],
-  [/^\/wallet\/transactions$/, "Wallet transactions", "Personal · only you"],
+  [/^\/wallet\/transactions$/, "Wallet transactions", "\u00a0"],
+  [/^\/balances\/new$/, "New balance", "Company"],
+  [/^\/wallet\/budgets$/, "Budgets", "Monthly limits. Tap one to see its details."],
+  [/^\/wallet\/goals$/, "Goals", "Money you put aside. It leaves your balance until you take it out."],
+  [/^\/wallet\/recurring$/, "Recurring", "Added for you on each date. You get an alert the day before."],
+  [/^\/wallet\/categories$/, "Categories", "Only for your wallet."],
   [/^\/admin/, "Admin"],
 ];
 
 const isList = (p: string) => /^\/(wallet\/)?transactions$/.test(p);
+/** The pages as high as the window (.dk-fit). */
+const isFitPath = (p: string) =>
+  isList(p) || /^\/(recurring(\/due\/[^/]+)?|admin\/users\/[^/]+|balances(\/(?!new$)[^/]+)?|wallet(\/(goals|recurring|budgets(\/[^/]+)?|transactions\/(?!new$)[^/]+))?)$/.test(p);
 const isSettings = (p: string) => /^\/settings/.test(p);
 const isAdmin = (p: string) => /^\/admin/.test(p) && !/^\/admin\/users\/./.test(p);
 
-/** ‹ month › in the middle of the header. */
-const Period = () => (
-  <div className="dk-period flex h-[44px] items-center justify-between">
-    <SpSkeleton className="size-[44px]" />
-    <SpSkeleton className="h-[12px] w-[120px]" />
-    <SpSkeleton className="size-[44px]" />
-  </div>
-);
-
 /** The page's own round buttons, at the right of the header. */
 function buttons(p: string): ReactNode {
-  const n = p === "/transactions" ? 2 : p === "/recurring" || p === "/balances" ? 1 : 0;
+  const n = isList(p) ? 2 : p === "/balances" ? 2 : p === "/recurring" ? 1 : 0;
   return n ? (
     <div className="flex gap-[8px]">
       {Array.from({ length: n }, (_, i) => (
@@ -160,7 +185,6 @@ function shape(path: string): ReactNode {
     return (
       <>
         <div className="dk-no-chips-sk">
-          {path === "/transactions" ? null : <Period />}
           <div className="sp-search-bar flex gap-[8px]">
             <SpSkeleton className="h-[44px] flex-1" />
             <SpSkeleton className="size-[44px]" />
@@ -173,29 +197,36 @@ function shape(path: string): ReactNode {
       </>
     );
   }
-  if (path === "/recurring") {
+  if (path === "/recurring" || path === "/wallet/recurring") {
     return (
-      <Two side={<><Front h={147} /><Fill /></>}>
+      <Two side={<><Front h={187} sun={path !== "/recurring"} /><Fill /></>}>
+        <div className="h-[28px]" />
         <PanelTitle />
-        <Rows n={3} h={60} icon={38} />
-        <PanelTitle />
-        <Rows n={6} h={60} icon={38} />
+        <Rows n={24} h={60} icon={38} />
       </Two>
     );
   }
-  if (path === "/balances") {
+  if (path === "/wallet/budgets" || path === "/wallet/goals") {
     return (
-      <Two side={<><Front h={147} /><Fill /></>}>
+      <Two side={<><Front h={187} sun /><Fill /></>}>
         <PanelTitle />
-        <div className="dk-bal-cards">
+        <div className="dk-wcards">
           {Array.from({ length: 6 }, (_, i) => (
-            <div key={i} className="h-[246px] rounded-[22px] bg-(--sp-soft)" />
+            <div key={i} className={`rounded-[22px] bg-(--sp-soft) ${path === "/wallet/goals" ? "h-[118px]" : "h-[174px]"}`} />
           ))}
         </div>
       </Two>
     );
   }
-  if (path === "/admin/categories") {
+  if (path === "/balances") {
+    return (
+      <Two side={<><Front h={187} /><Fill /></>}>
+        <PanelTitle />
+        <BalanceRows />
+      </Two>
+    );
+  }
+  if (path === "/admin/categories" || path === "/wallet/categories") {
     return (
       <>
         <span aria-hidden className="dk-cat-add size-[44px] rounded-full bg-(--sp-panel)" />
@@ -238,28 +269,51 @@ function shape(path: string): ReactNode {
   }
   if (path === "/wallet") {
     return (
-      <div className="grid items-start gap-[18px] xl:grid-cols-[340px_minmax(0,1fr)]">
-        <div className="flex flex-col gap-[16px]">
-          <Front h={231} />
-          <Box h={110} />
+      <Split side={<><Front h={275} sun /><Fill /></>}>
+        <div className="grid grid-cols-2 gap-[14px]">
+          <Box h={187} />
+          <Box h={187} />
         </div>
-        <div className="flex flex-col gap-[16px]">
-          <Box h={104} />
-          <Box h={170} />
-          <Table rows={5} />
-        </div>
-      </div>
+        <Table rows={24} className="dk-rep-fill dk-sk-cut" />
+      </Split>
     );
   }
   if (/^\/balances\/(?!new$)[^/]+$/.test(path)) {
     return (
-      <div className="grid items-start gap-[18px] xl:grid-cols-[330px_minmax(0,1fr)]">
-        <div className="flex flex-col gap-[14px]">
-          <Front h={275} />
-          <Box h={110} />
-          <Box h={230} />
+      <Split side={<><Front h={261} /><div className="h-[52px] rounded-full bg-(--sp-soft)" /><Fill /></>}>
+        <div className="grid grid-cols-3 gap-[8px]">
+          {[0, 1, 2].map((n) => (
+            <div key={n} className="h-[101px] rounded-[18px] bg-(--sp-panel)" />
+          ))}
         </div>
-        <Table rows={9} />
+        <Table rows={24} className="dk-rep-fill dk-sk-cut" />
+      </Split>
+    );
+  }
+  if (/^\/(recurring\/due|admin\/users|wallet\/transactions|wallet\/budgets)\/(?!new$)[^/]+$/.test(path)) {
+    return (
+      <Split side={<><Front h={path.startsWith("/admin") ? 208 : 187} sun={path.startsWith("/wallet")} /><Fill /></>}>
+        <Table rows={6} className="dk-rep-fill dk-sk-cut" />
+      </Split>
+    );
+  }
+  if (/^\/balances\/(new|[^/]+\/edit)$/.test(path)) {
+    const edit = path !== "/balances/new";
+    return (
+      <div className="@container">
+        <div className="dk-bf" data-edit={edit ? "" : undefined}>
+          {["a", "b", "q", "l"].map((n) => (
+            <div key={n} className={`dk-bf-${n}`}>
+              <div className={`${PANEL} grow p-[18px] ${n === "a" ? "" : "h-full min-h-[200px]"}`}>
+                <SpSkeleton className="h-[14px] w-[90px]" />
+              </div>
+            </div>
+          ))}
+          <div className="dk-bf-p">
+            <Front h={187} />
+            <div className="h-[64px]" />
+          </div>
+        </div>
       </div>
     );
   }
@@ -307,6 +361,8 @@ export function DeskSkeleton({ path, noTitle, inside }: { path: string; noTitle?
   const p = path.replace(/\/+$/, "") || "/";
   const known = TITLES.find(([re]) => re.test(p) && (re.source !== "^\\/admin" || isAdmin(p)));
   const rail = railHeight(p);
+  // One user: inside the Admin layout, but with its own title.
+  const oneUser = /^\/admin\/users\/[^/]+$/.test(p);
   if (isSettings(p) && inside) {
     return (
       <div className="hidden lg:block">
@@ -314,7 +370,16 @@ export function DeskSkeleton({ path, noTitle, inside }: { path: string; noTitle?
       </div>
     );
   }
-  const fit = isSettings(p) ? "dk-adm" : isAdmin(p) ? (noTitle ? "dk-grow" : "dk-adm") : isList(p) || p === "/recurring" || p === "/balances" ? "dk-fit dk-fit-col" : "";
+  const fit =
+    isSettings(p) || p === "/wallet/categories"
+      ? "dk-adm"
+      : isAdmin(p) && !oneUser
+        ? noTitle
+          ? "dk-grow"
+          : "dk-adm"
+        : isFitPath(p)
+          ? "dk-fit dk-fit-col"
+          : "";
   return (
     <div className={`hidden flex-col gap-[16px] lg:flex ${fit}`}>
       {rail ? (
@@ -324,13 +389,18 @@ export function DeskSkeleton({ path, noTitle, inside }: { path: string; noTitle?
           style={{ height: rail }}
         />
       ) : null}
+      {hasWalletRail(p) ? (
+        <WalletRail
+          path={p}
+          below={isList(p) ? <span aria-hidden className="h-[124px] w-[44px] rounded-full bg-(--sp-panel)" /> : undefined}
+        />
+      ) : null}
       {isSettings(p) ? (
         <SettingsTop path={p} />
-      ) : noTitle ? null : known ? (
+      ) : noTitle && !oneUser ? null : known ? (
         <PageHeader title={isHomePath(p) ? welcome : known[1]} subtitle={known[2]} action={buttons(p)} />
       ) : (
-        <div className="sp-page-header flex items-center gap-[12px]">
-          <SpSkeleton className="size-[44px]" />
+        <div className="sp-page-header flex min-h-[50px] items-center gap-[12px]">
           <SpSkeleton className="h-[26px] w-[220px]" />
         </div>
       )}

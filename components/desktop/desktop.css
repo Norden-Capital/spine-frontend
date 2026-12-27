@@ -428,7 +428,7 @@
       box-shadow: none;
       clip-path: none;
     }
-    .dk-shell:not([data-panel], :has(.dk-coming[data-open])) .dk-main:is([data-path="/wallet/transactions"], [data-path^="/admin"], [data-path^="/settings"]) .sp-page-header {
+    .dk-shell:not([data-panel], :has(.dk-coming[data-open])) .dk-main:is([data-path^="/admin"], [data-path^="/settings"]) .sp-page-header {
       padding-right: calc(50% + 197px);
     }
     /* Nothing is left in this box then: no second gap. */
@@ -445,7 +445,7 @@
       box-shadow: none;
       clip-path: none;
     }
-    .dk-shell .dk-main:is([data-path="/wallet/transactions"], [data-path^="/admin"], [data-path^="/settings"]) .sp-page-header {
+    .dk-shell .dk-main:is([data-path^="/admin"], [data-path^="/settings"]) .sp-page-header {
       padding-right: calc(50% + 197px);
     }
     /* Nothing is left in this box then: no second gap. */
@@ -502,7 +502,7 @@
     width: 480px;
   }
   /* It is in the menu: no way back needed. */
-  .dk-main[data-path="/balances"] .sp-page-header > a {
+  .dk-main:is([data-path="/balances"], [data-path="/wallet/transactions"], [data-path="/wallet/budgets"], [data-path="/wallet/goals"], [data-path="/wallet/recurring"], [data-path="/wallet/categories"]) .sp-page-header > a {
     display: none;
   }
   .dk-main .sp-page-header > div {
@@ -554,9 +554,6 @@
   .dk-main:is([data-path="/transactions"], [data-path="/wallet/transactions"]) {
     --dk-acts: 104px;
   }
-  .dk-main[data-path="/wallet/transactions"] {
-    --dk-acts: 52px;
-  }
   .dk-main .sp-page-header:has(~ div .sp-search-bar) > div:last-child {
     position: fixed;
     top: 86px;
@@ -570,28 +567,25 @@
     padding-right: calc(var(--dk-search-w) + 72px + var(--dk-acts));
   }
   /* Expenses: green = in, red = out, the phone's colours (tokens.css). */
-  .dk-main[data-path="/transactions"] {
+  .dk-main:is([data-path="/transactions"], [data-path="/wallet/transactions"]) {
     --sp-money-in: #356d4c;
     --sp-money-out: #934f47;
   }
-  .dark .dk-main[data-path="/transactions"] {
+  .dark .dk-main:is([data-path="/transactions"], [data-path="/wallet/transactions"]) {
     --sp-money-in: #50a774;
     --sp-money-out: #c28881;
   }
-  .dk-main[data-path="/transactions"] {
+  .dk-main:is([data-path="/transactions"], [data-path="/wallet/transactions"]) {
     --dk-search-w: 200px;
   }
   /* Expenses has no month switch and no filter chips: this box is empty, so no second gap. Not by
      :last-child: an open sheet adds its own parts after the search, and the table would jump. */
-  .dk-shell .dk-main.dk-main[data-path="/transactions"] .dk-split > .dk-fit-col > div:has(> .sp-search-bar) {
+  .dk-shell .dk-main.dk-main:is([data-path="/transactions"], [data-path="/wallet/transactions"]) .dk-split > .dk-fit-col > div:has(> .sp-search-bar) {
     margin-bottom: 0;
   }
   @media (min-width: 80rem) {
     .dk-main:is([data-path="/transactions"], [data-path="/wallet/transactions"]) {
       --dk-search-w: 200px;
-    }
-    .dk-main[data-wallet] .sp-page-header:has(~ div .sp-search-bar) h1 {
-      font-size: 1.5rem;
     }
   }
 
@@ -686,7 +680,7 @@
   }
 
   /* Expenses: expense, category, amount, added by, date. */
-  .dk-main[data-path="/transactions"] {
+  .dk-main:is([data-path="/transactions"], [data-path="/wallet/transactions"]) {
     .dk-row > :is(.dk-head-amount, .dk-cell-amount) {
       order: 1;
     }
@@ -728,6 +722,10 @@
     height: calc(100svh - 72px - 22px - 62px);
     min-height: 340px;
   }
+  /* The loading page of one user, inside the Admin box. */
+  .dk-grow > .dk-fit {
+    flex-shrink: 0;
+  }
   .dk-fit > .dk-fit-col {
     height: 100%;
   }
@@ -758,7 +756,7 @@
     background: var(--sp-panel);
   }
   /* Admin: the same height as the lists. One user's page is a normal page. */
-  .dk-main:is([data-path="/admin/users"], [data-path="/admin/categories"], [data-path^="/admin/trash"], [data-path^="/settings"]) .dk-adm {
+  .dk-main:is([data-path="/admin/users"], [data-path="/admin/categories"], [data-path^="/admin/trash"], [data-path^="/settings"], [data-path="/wallet/categories"]) .dk-adm {
     height: calc(100svh - 72px - 22px - 62px);
     min-height: 340px;
   }
@@ -815,6 +813,19 @@
     right: calc(8px + var(--dk-side-w) + var(--dk-r));
   }
   .dk-main:is([data-path="/recurring"], [data-path="/balances"]) .sp-page-header {
+    padding-right: calc(var(--dk-search-w) + 72px);
+  }
+  /* Rows or cards (view-switch.tsx): beside the search, before the round +. */
+  .dk-shell:has(main[data-path="/balances"]) .dk-search {
+    margin-right: 104px;
+  }
+  .dk-main[data-path="/balances"] .sp-page-header {
+    padding-right: calc(var(--dk-search-w) + 124px);
+  }
+  .dk-shell:has(main[data-path^="/recurring/due/"]) .dk-search {
+    margin-right: 52px;
+  }
+  .dk-main[data-path^="/recurring/due/"] .sp-page-header {
     padding-right: calc(var(--dk-search-w) + 72px);
   }
   .dk-fit-col > .dk-rep {
@@ -874,6 +885,26 @@
     /* The last card takes the free height, so both sides end on the same line. */
     .dk-rep-side > .dk-rep-fill {
       flex: 1 0 auto;
+    }
+    /* Its list scrolls, not the card. */
+    .dk-rep-side > .dk-rep-scroll {
+      flex: 1 1 0;
+      min-height: 190px;
+      overflow: hidden;
+    }
+    /* Facts between a card and buttons: on a low window they scroll, the buttons stay on the screen. */
+    .dk-rep-side > .dk-rep-shrink {
+      flex: 1 1 0;
+      min-height: 70px;
+      overflow-y: auto;
+      clip-path: inset(0 round 22px);
+    }
+    .dk-rep-scroll > [data-scroll] {
+      flex: 1 1 0;
+      min-height: 0;
+      margin-right: -8px;
+      padding-right: 8px;
+      overflow-y: auto;
     }
   }
   .dk-sk-fit {
@@ -937,7 +968,7 @@
     right: calc(8px + var(--dk-side-w) + var(--dk-r));
     z-index: 9;
   }
-  .dk-shell:has(main:is([data-path="/admin/categories"], [data-path="/wallet/categories"])) .dk-search {
+  .dk-shell:has(main:is([data-path="/admin/categories"], [data-path="/wallet/categories"], [data-path="/wallet/budgets"], [data-path="/wallet/goals"], [data-path="/wallet/recurring"])) .dk-search {
     margin-right: 52px;
   }
 
@@ -989,7 +1020,55 @@
     }
   }
 
+  /* The payment calendar: always 6 weeks, a little tighter on a low window. */
+  .dk-pay-days {
+    grid-template-rows: auto repeat(6, minmax(28px, 1fr));
+    gap: 3px;
+  }
+  @media (max-height: 720px) {
+    .dk-pay-days.dk-pay-days {
+      grid-template-rows: auto repeat(6, minmax(21px, 1fr));
+      gap: 2px;
+      margin-top: 4px;
+    }
+    .dk-rep-side:has(.dk-pay-days) {
+      gap: 10px;
+    }
+    .dk-rep-side > section:has(> .dk-pay-days) {
+      padding: 10px 12px 8px;
+    }
+  }
+
   /* ---- the balances ---- */
+  .dk-bal-row {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr) 5.5rem 6rem;
+    align-items: center;
+    gap: 10px;
+    min-height: 3.75rem;
+    padding: 6px 10px;
+    color: var(--sp-text-muted);
+  }
+  .dk-bal-date,
+  .dk-bal-next {
+    display: none;
+  }
+  @container (min-width: 520px) {
+    .dk-bal-row {
+      grid-template-columns: 38px minmax(0, 1fr) 6rem 7.5rem 6rem;
+    }
+    .dk-bal-date {
+      display: block;
+    }
+  }
+  @container (min-width: 680px) {
+    .dk-bal-row {
+      grid-template-columns: 38px minmax(0, 1fr) 7rem 8rem 7.5rem 6.5rem;
+    }
+    .dk-bal-next {
+      display: block;
+    }
+  }
   .dk-bal-cards {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
@@ -1083,7 +1162,7 @@
   }
   /* Under 1280 px there is no room for three columns: with an item open, a panel lies over the page. */
   @media (max-width: 79.999rem) {
-    .dk-shell.dk-shell:has(main[data-path="/transactions"] .dk-side-slot:not([data-leaving])) {
+    .dk-shell.dk-shell:has(main:is([data-path="/transactions"], [data-path="/wallet/transactions"]) .dk-side-slot:not([data-leaving])) {
       --dk-side-w: 0px;
     }
   }
@@ -1203,6 +1282,111 @@
     max-width: 780px;
   }
 
+  /* A page as high as the window (.dk-fit): its cards end where the lists end and scroll inside. */
+  .dk-fit > .dk-rep-box {
+    flex: 1 1 0;
+  }
+  /* With or without a line under the title, the cards start at the same height. */
+  .dk-fit-col > .sp-page-header,
+  .dk-fit-col > .contents > .sp-page-header {
+    min-height: 50px;
+  }
+  /* A title with no line under it: the arrow in the middle too. */
+  .sp-page-header:has(> div > h1:only-child) > a[title] {
+    align-self: center;
+    margin-top: 0;
+  }
+  .dk-set.dk-set-user section > :first-child {
+    align-self: start;
+  }
+  /* The wide side when it is more than one card. */
+  .dk-rep-main {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+    min-height: 0;
+  }
+  .dk-rep-main > * {
+    flex-shrink: 0;
+  }
+  @container (min-width: 700px) {
+    .dk-rep-main > .dk-rep-fill {
+      flex: 1 1 0;
+      min-height: 0;
+      overflow-y: auto;
+      clip-path: inset(0 round 24px);
+    }
+  }
+
+  /* The narrow side is written first (the phone shows it first) but stands at the right. */
+  .dk-rep-side-right {
+    order: 1;
+  }
+  /* The wallet is yellow, also on the pages that are purple on a phone. */
+  .dk-space-wallet {
+    --sp-card-front: var(--sp-card-back);
+    --sp-card-front-text: var(--sp-card-back-text);
+    --sp-card-front-muted: rgb(0 0 0 / 0.6);
+  }
+  /* Budgets and goals: gray cards in the white panel, as many in a row as fit. */
+  .dk-wcards.dk-wcards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+    align-items: start;
+    gap: 10px;
+    padding: 0 8px 8px;
+  }
+  .dk-wcards > li {
+    background: var(--sp-soft);
+  }
+  .dk-wcards > li .bg-\(--sp-soft\) {
+    background: var(--sp-panel);
+  }
+  .dk-wcards > li[data-on] {
+    box-shadow: inset 0 0 0 2px var(--sp-text);
+  }
+
+  /* ---- one balance: what happened, and the cuts beside it (above it when there is less room) ---- */
+  .dk-bal-main {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 0;
+  }
+  .dk-bal-cuts {
+    order: -1;
+    flex-shrink: 0;
+  }
+  @container (min-width: 700px) {
+    .dk-bal-main > .contents > .dk-bal-activity,
+    .dk-bal-cuts {
+      overflow-y: auto;
+      clip-path: inset(0 round 24px);
+    }
+    .dk-bal-main > .contents > .dk-bal-activity {
+      flex: 1 1 0;
+      min-height: 0;
+    }
+    .dk-bal-cuts {
+      max-height: 45%;
+    }
+  }
+  @container (min-width: 1000px) {
+    .dk-bal-main {
+      flex-direction: row;
+    }
+    .dk-bal-cuts {
+      order: 1;
+      width: 36%;
+      max-height: none;
+    }
+    .dk-bal-cuts .dk-cuts {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
   /* ---- one balance: the cuts as blue tiles; the pill filters the activity ---- */
   .dk-cuts {
     display: grid;
@@ -1236,6 +1420,142 @@
   }
 
   /* ---- forms ---- */
+  /* Add / edit a balance: four columns (edit: three) that end where Add an expense ends; each card scrolls by itself. */
+  form:has(> .dk-bf) {
+    container-type: inline-size;
+  }
+  .dk-bf.dk-bf {
+    display: grid;
+    grid-template-areas: "a b" "a l" "q p";
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 14px 18px;
+  }
+  .dk-bf-a.dk-bf-a {
+    display: flex;
+    flex-direction: column;
+    grid-area: a;
+    container: dk-bf-a / inline-size;
+    gap: 20px;
+    border-radius: 24px;
+    background: var(--sp-panel);
+    padding: 16px;
+  }
+  .dk-bf-b.dk-bf-b,
+  .dk-bf-p.dk-bf-p {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+    min-height: 0;
+  }
+  .dk-bf-b.dk-bf-b {
+    grid-area: b;
+  }
+  .dk-bf-q {
+    grid-area: q;
+  }
+  .dk-bf-l {
+    grid-area: l;
+  }
+  .dk-bf-p.dk-bf-p {
+    grid-area: p;
+  }
+  .dk-bf section {
+    /* The hidden text for screen readers stays inside: else the whole page gets a scroll bar too. */
+    position: relative;
+  }
+  /* The first column is one card. */
+  .dk-bf-a > section {
+    flex-shrink: 0;
+    border-radius: 0;
+    background: none;
+    padding: 0;
+  }
+  .dk-bf-a > .dk-bf-note {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+  .dk-bf-note textarea {
+    flex: 1 0 auto;
+    height: 52px;
+    min-height: 52px;
+  }
+  .dk-bf-b > section,
+  .dk-bf-p > * {
+    flex-shrink: 0;
+  }
+  /* The columns end on one line; what does not fit scrolls inside its card. */
+  @container (min-width: 840px) {
+    .dk-bf.dk-bf {
+      grid-template-areas: "a b q" "a l q" "a l p";
+      grid-template-rows: fit-content(56%) minmax(0, 1fr) auto;
+      grid-template-columns: minmax(0, 1.15fr) repeat(2, minmax(0, 1fr));
+      align-items: stretch;
+      height: max(420px, calc(100svh - 222px));
+    }
+    .dk-bf-a,
+    .dk-bf-b,
+    .dk-bf-q,
+    .dk-bf-l {
+      min-height: 0;
+      overflow-y: auto;
+      clip-path: inset(0 round 24px);
+    }
+  }
+  /* A narrow first column: its fields under each other. */
+  @container dk-bf-a (max-width: 320px) {
+    .dk-bf-pair.dk-bf-pair {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 14px;
+    }
+    .dk-bf-pair > * {
+      grid-column: auto;
+    }
+  }
+  @container (max-width: 1119.9px) {
+    .dk-bf-b div:has(> .inline-grid) {
+      font-size: 1.375rem !important;
+    }
+  }
+  /* A low window with three columns: the fields and Save need the room of the preview. */
+  @media (max-height: 800px) {
+    @container (max-width: 1119.9px) {
+      .dk-bf-card.dk-bf-card {
+        display: none;
+      }
+    }
+    .dk-bf[data-edit] .dk-bf-card.dk-bf-card {
+      display: none;
+    }
+  }
+  @container (min-width: 1120px) {
+    .dk-bf.dk-bf:not([data-edit]) {
+      grid-template-areas: "a b q l" "a b q p";
+      grid-template-rows: minmax(0, 1fr) auto;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1.05fr);
+    }
+    .dk-bf:not([data-edit]) > .dk-bf-b > section:last-child {
+      flex-grow: 1;
+    }
+  }
+  /* Two fields beside each other: smaller text, so a whole date fits. */
+  .dk-bf-a :is(input, .dk-bf-pair button) {
+    font-size: 0.8125rem;
+  }
+  .dk-bf-q [role="group"] {
+    gap: 6px;
+  }
+  .dk-bf-q [role="group"] > button {
+    height: 34px;
+    padding: 0 12px 0 4px;
+    gap: 6px;
+  }
+  .dk-bf-q [role="group"] > button > span {
+    width: 26px;
+    height: 26px;
+  }
   /* Add / edit an expense: three equal columns that end on one line. With less room (a panel is open, a small
      window) the quick picks go under the two others. The wallet has no quick picks: two columns. */
   form:has(> .dk-form) {

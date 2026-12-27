@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { DueBadge, RowIcon, SectionCard, SpMoney, SpRow } from "@/components/spine-ui";
 import { CategoryIcon } from "@/components/expenses/category-icon";
 import type { DateFormat } from "@/lib/prefs";
@@ -62,5 +63,52 @@ export function WalletDueCard({
         })}
       </div>
     </SectionCard>
+  );
+}
+
+/** Desktop wallet: the next date of everything that repeats, soonest first; the list scrolls. */
+export function WalletNextCard({ items, today, dateFormat }: { items: Recurring[]; today: string; dateFormat: DateFormat }) {
+  const next = items
+    .filter((r) => r.active && !(r.pausedUntil && r.pausedUntil > today) && r.nextDate !== null)
+    .sort((a, b) => a.nextDate!.localeCompare(b.nextDate!));
+  return (
+    <section
+      aria-label="Coming next"
+      className="dk-rep-fill dk-rep-scroll hidden flex-col rounded-[24px] bg-(--sp-panel) p-[14px] lg:flex"
+      data-testid="wallet-next-card"
+    >
+      <h2 className="mb-[10px] text-[0.9375rem] leading-snug font-medium text-(--sp-text)">Coming next</h2>
+      {next.length === 0 ? (
+        <p className="text-[0.75rem] leading-snug text-(--sp-text-muted)">Nothing repeats now.</p>
+      ) : (
+        <ul className="flex flex-col gap-[4px]" data-scroll="">
+          {next.map((r) => {
+            const dir = txDirection(r.type);
+            const due = dueState(r.nextDate, today, { dateFormat });
+            return (
+              <li key={r.id}>
+                <Link
+                  href="/wallet/recurring"
+                  className="flex items-center gap-[10px] rounded-[14px] bg-(--sp-soft) px-[10px] py-[8px] text-(--sp-text) outline-none hover:brightness-97 focus-visible:ring-3 focus-visible:ring-(--sp-ring)"
+                >
+                  <span className="flex size-[30px] shrink-0 items-center justify-center rounded-full bg-(--sp-panel) [&_svg]:size-[14px]">
+                    <CategoryIcon name={r.category.icon} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[0.75rem] leading-snug font-medium">{r.name}</span>
+                    <span className="block truncate text-[0.6875rem] leading-snug text-(--sp-text-muted)">
+                      {due && due.state !== "later" ? due.label : shortDay(r.nextDate!, { dateFormat, today, weekday: true })}
+                    </span>
+                  </span>
+                  <SpMoney direction={dir} className="text-[0.75rem] font-semibold whitespace-nowrap">
+                    {walletSigned(r.amount, dir, r.currency)}
+                  </SpMoney>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }

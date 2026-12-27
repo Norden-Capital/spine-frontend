@@ -3,18 +3,20 @@
 import { PageEmpty } from "@/components/nav/page-empty";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { BottomSheet, DateField, IconAdd, IconCalendarRepeat, SpButton, SpField, SpInput } from "@/components/spine-ui";
+import { BottomSheet, DateField, IconAdd, IconButton, IconCalendarRepeat, SpButton, SpField, SpInput } from "@/components/spine-ui";
 import { useDates } from "@/components/prefs/prefs-provider";
 import { api, ApiError, errorMessage, fieldErrorText } from "@/lib/api";
 import type { Category } from "@/lib/catalog-types";
 import type { RepeatUnit } from "@/lib/repeat-schedule";
 import { parseAmountInput, type TxType } from "@/lib/transactions-types";
-import { walletCurrencyOf, type Recurring, type WalletCurrency } from "@/lib/wallet-types";
+import { convertMoney, walletCurrencyOf, walletMoney, type Recurring, type WalletCurrency } from "@/lib/wallet-types";
 import { CurrencyInputIcon, CurrencySwitch, currencyInputClass, useWalletDefaults } from "./currency-switch";
 import { CategoryIcon } from "@/components/expenses/category-icon";
 import { NoticeBox, type Notice } from "@/components/admin/notice";
 import { ConfirmSheet } from "@/components/admin/confirm-sheet";
 import { FrequencyPicker } from "@/components/recurring/frequency-picker";
+import { Tip } from "@/components/ui/tip";
+import { RepeatDesk } from "@/components/recurring/repeat-desk";
 import { RepeatRow } from "@/components/recurring/repeat-row";
 import { RepeatSheet, type RepeatView } from "@/components/recurring/repeat-sheet";
 import { CategorySelect, Segmented } from "./form-bits";
@@ -30,6 +32,8 @@ export function RecurringManager({
   today: string;
 }) {
   const router = useRouter();
+  // Sums on desktop: in my default currency.
+  const { currency, usdRate } = useWalletDefaults();
   // The list on screen: server data, replaced item by item by the sheet's answers.
   const [list, setList] = useState(items);
   const [prevItems, setPrevItems] = useState(items);
@@ -87,8 +91,13 @@ export function RecurringManager({
   }
 
   return (
-    <div className="flex flex-col gap-[16px]">
-      <SpButton icon={<IconAdd />} className="w-full lg:w-fit" onClick={() => openEdit(null)} data-testid="wallet-recurring-add">
+    <div className="dk-rep dk-space-wallet flex flex-col gap-[16px]">
+      <div className="dk-cat-add hidden lg:block">
+        <Tip label="Add a recurring item">
+          <IconButton label="Add a recurring item" icon={<IconAdd />} variant="ink" onClick={() => openEdit(null)} />
+        </Tip>
+      </div>
+      <SpButton icon={<IconAdd />} className="w-full lg:hidden" onClick={() => openEdit(null)} data-testid="wallet-recurring-add">
         Add a recurring item
       </SpButton>
       {notice && <NoticeBox notice={notice} />}
@@ -99,7 +108,25 @@ export function RecurringManager({
           text="Add rent, a subscription or your salary once, and it is added for you."
         />
       ) : (
-        <ul className="dk-cards flex flex-col gap-[12px]" data-testid="wallet-recurring-list">
+        <>
+        <RepeatDesk
+          items={list.map((r) => ({
+            id: r.id,
+            category: r.category.name,
+            view: walletView(r),
+            value: convertMoney(Number(r.amount) || 0, walletCurrencyOf(r.currency), currency, usdRate),
+            repeat: { ...r, paused: !r.active, endDate: null },
+          }))}
+          tag="Personal wallet"
+          total={(n) => walletMoney(n, currency)}
+          today={today}
+          onOpen={(id) => {
+            setSheetId(id);
+            setSheetOpen(true);
+          }}
+          onNotice={setNotice}
+        />
+        <ul className="flex flex-col gap-[12px] lg:hidden" data-testid="wallet-recurring-list">
           {list.map((r) => (
             <RepeatRow
               key={r.id}
@@ -112,6 +139,7 @@ export function RecurringManager({
             />
           ))}
         </ul>
+        </>
       )}
 
       <RepeatSheet

@@ -60,7 +60,7 @@ export default async function BalancePage({ params }: { params: Promise<{ id: st
     const missing = res.status === 404;
     return (
       <div className="flex flex-col gap-[16px]">
-        <PageHeader title="Balance" back={back} />
+        <PageHeader title="Balance" back={back} deskBack={back} />
         <EmptyState
           className={PLAIN_STATE_ICON}
           tone={missing ? "accent" : "danger"}
@@ -99,9 +99,10 @@ export default async function BalancePage({ params }: { params: Promise<{ id: st
   const nextDay = shortDay(b.nextCut, { ...fmt, weekday: true });
 
   return (
-    <div className="flex flex-col gap-[16px]" data-testid="balance-page" data-urgency={b.urgency}>
+    <div className="dk-fit dk-fit-col flex flex-col gap-[16px]" data-testid="balance-page" data-urgency={b.urgency}>
       <PageHeader
         back={back}
+        deskBack={back}
         title={b.name}
         subtitle={[b.website, category].filter(Boolean).join(" · ")}
         action={
@@ -112,11 +113,12 @@ export default async function BalancePage({ params }: { params: Promise<{ id: st
       />
 
       {/* Desktop: the balance on the left, what happened on the right. A phone: one column ("contents" = no box). */}
-      <div className="contents lg:grid lg:items-start lg:gap-[18px] xl:grid-cols-[330px_minmax(0,1fr)] xl:grid-rows-[auto_1fr]">
-        <div className="contents lg:flex lg:flex-col lg:gap-[14px]">
+      <div className="dk-rep-box dk-rep-left contents lg:block">
+      <div className="dk-rep-grid contents">
+        <div className="dk-rep-side contents lg:flex lg:flex-col lg:gap-[14px]">
           {/* Purple hero: white text only (no pills, no other colours). */}
           <section
-            className="rounded-(--sp-radius) bg-(--sp-card-front) px-[17px] pt-[16px] pb-[17px] text-(--sp-card-front-text)"
+            className="max-lg:order-1 rounded-(--sp-radius) bg-(--sp-card-front) px-[17px] pt-[16px] pb-[17px] text-(--sp-card-front-text)"
             data-testid="balance-hero"
           >
             <div className="flex items-center justify-between gap-3">
@@ -153,7 +155,38 @@ export default async function BalancePage({ params }: { params: Promise<{ id: st
             </div>
           </section>
 
+          {canEdit ? (
+            <div className="max-lg:order-3">
+              <FixButton b={b} today={today} />
+            </div>
+          ) : null}
+          <InfoList
+            title="Details"
+            className="dk-rep-shrink max-lg:order-6"
+            rows={[
+              ...(!many && only ? [{ label: "How often", value: frequencyLabel(only.unit, only.every) }] : []),
+              {
+                label: "Low limit",
+                value: b.lowLimit
+                  ? `${formatMoney(b.lowLimit)}${b.lowFrom ? ` · ${b.lowFrom <= today ? "since" : "from"} ${aboutDay(b.lowFrom, fmt)}` : ""}`
+                  : "None",
+              },
+              {
+                label: "Reminders",
+                value: b.remindDays?.length ? `${remindWords(b.remindDays)} before empty` : "Off",
+              },
+              {
+                label: "Alerts",
+                value: [b.lowLimit ? `Below ${formatMoney(b.lowLimit)}` : null, "at $0"].filter(Boolean).join(" · "),
+              },
+              { label: "Category", value: category },
+              ...(b.note ? [{ label: "Note", value: b.note }] : []),
+            ]}
+          />
+        </div>
+        <div className="dk-rep-main contents">
           <StatTiles
+            className="dk-bal-tiles max-lg:order-2"
             items={
               many || !only
                 ? [
@@ -187,73 +220,50 @@ export default async function BalancePage({ params }: { params: Promise<{ id: st
                   ]
             }
           />
-
-          {canEdit ? <FixButton b={b} today={today} /> : null}
-        </div>
-        <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-[14px] xl:col-start-2 xl:row-span-2 xl:row-start-1">
-          <ActivityFilter>
-            <BalanceActivity b={b} history={res.data.history} fmt={fmt} showNext={!trashed} />
-          </ActivityFilter>
-
-          {many && (
-            <SpPanel
-              className="lg:order-first"
-              title="The cuts"
-              aside={<span className="text-[0.625rem] text-(--sp-text-faint)">Soonest first</span>}
-            >
-              <ul className="dk-cuts space-y-[14px]" data-testid="balance-cuts">
-                {b.cuts.map((c, i) => (
-                  <li key={c.id} className="flex items-start gap-[12px]">
-                    <span className="flex size-[33px] shrink-0 items-center justify-center rounded-full bg-(--sp-soft) text-(--sp-text) [&_svg]:size-[15px]">
-                      <IconReceipt aria-hidden />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[0.8125rem] leading-snug font-medium text-(--sp-text)">
-                        {cutName(c, i)}
+          <div className="dk-bal-main contents">
+            <ActivityFilter>
+              <BalanceActivity b={b} history={res.data.history} fmt={fmt} showNext={!trashed} />
+            </ActivityFilter>
+            {many && (
+              <SpPanel
+                className="dk-bal-cuts max-lg:order-5"
+                title="The cuts"
+                aside={<span className="text-[0.625rem] text-(--sp-text-faint)">Soonest first</span>}
+              >
+                <ul className="dk-cuts space-y-[14px]" data-testid="balance-cuts">
+                  {b.cuts.map((c, i) => (
+                    <li key={c.id} className="flex items-start gap-[12px]">
+                      <span className="flex size-[33px] shrink-0 items-center justify-center rounded-full bg-(--sp-soft) text-(--sp-text) [&_svg]:size-[15px]">
+                        <IconReceipt aria-hidden />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[0.8125rem] leading-snug font-medium text-(--sp-text)">
+                          {cutName(c, i)}
+                        </p>
+                        <p className="mt-[2px] text-[0.6875rem] leading-snug text-(--sp-text-muted)">
+                          {frequencyLabel(c.unit, c.every)} · next {shortDay(c.nextCut, { ...fmt, weekday: true })}
+                        </p>
+                      </div>
+                      <p className="shrink-0 text-[0.8125rem] leading-snug font-semibold text-(--sp-text) tabular-nums">
+                        −{formatMoney(c.amount)}
                       </p>
-                      <p className="mt-[2px] text-[0.6875rem] leading-snug text-(--sp-text-muted)">
-                        {frequencyLabel(c.unit, c.every)} · next {shortDay(c.nextCut, { ...fmt, weekday: true })}
-                      </p>
-                    </div>
-                    <p className="shrink-0 text-[0.8125rem] leading-snug font-semibold text-(--sp-text) tabular-nums">
-                      −{formatMoney(c.amount)}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-[14px] flex items-center justify-between border-t border-(--sp-divider) pt-[12px] text-[0.8125rem] leading-snug">
-                <span className="text-(--sp-text-muted)">Total a month</span>
-                <span className="font-semibold text-(--sp-text) tabular-nums">{formatMoney(b.perMonth)}</span>
-              </div>
-            </SpPanel>
-          )}
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-[14px] flex items-center justify-between border-t border-(--sp-divider) pt-[12px] text-[0.8125rem] leading-snug">
+                  <span className="text-(--sp-text-muted)">Total a month</span>
+                  <span className="font-semibold text-(--sp-text) tabular-nums">{formatMoney(b.perMonth)}</span>
+                </div>
+              </SpPanel>
+            )}
+          </div>
+
         </div>
-        <InfoList
-          title="Details"
-          rows={[
-            ...(!many && only ? [{ label: "How often", value: frequencyLabel(only.unit, only.every) }] : []),
-            {
-              label: "Low limit",
-              value: b.lowLimit
-                ? `${formatMoney(b.lowLimit)}${b.lowFrom ? ` · ${b.lowFrom <= today ? "since" : "from"} ${aboutDay(b.lowFrom, fmt)}` : ""}`
-                : "None",
-            },
-            {
-              label: "Reminders",
-              value: b.remindDays?.length ? `${remindWords(b.remindDays)} before empty` : "Off",
-            },
-            {
-              label: "Alerts",
-              value: [b.lowLimit ? `Below ${formatMoney(b.lowLimit)}` : null, "at $0"].filter(Boolean).join(" · "),
-            },
-            { label: "Category", value: category },
-            ...(b.note ? [{ label: "Note", value: b.note }] : []),
-          ]}
-        />
+      </div>
       </div>
 
       {trashed && (
-        <p className="px-[4px] text-[0.6875rem] leading-snug text-(--sp-text-muted)" data-testid="balance-in-trash">
+        <p className="px-[4px] text-[0.6875rem] leading-snug text-(--sp-text-muted) max-lg:order-7" data-testid="balance-in-trash">
           In the trash{b.deletedBy?.name ? ` · deleted by ${b.deletedBy.name}` : ""}. Restore it from Admin › Trash ›
           Balances.
         </p>

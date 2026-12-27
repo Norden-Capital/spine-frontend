@@ -19,7 +19,7 @@ export default async function BudgetPage({ params }: PageProps<"/wallet/budgets/
   if (!res.ok) {
     return (
       <div className="flex flex-col gap-[16px]">
-        <PageHeader back={{ href: "/wallet/budgets", label: "Back to budgets" }} title="Budget" />
+        <PageHeader back={{ href: "/wallet/budgets", label: "Back to budgets" }} deskBack={{ href: "/wallet/budgets", label: "Back to budgets" }} title="Budget" />
         <WalletLoadError what="This budget" />
       </div>
     );

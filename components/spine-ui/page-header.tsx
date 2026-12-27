@@ -7,7 +7,7 @@ export type PageHeaderProps = {
   title: string;
   /** Small gray line under the title. */
   subtitle?: ReactNode;
-  /** Round back button left of the title. */
+  /** Round back button left of the title. With `deskBack` too: on a phone only. */
   back?: { href: string; label: string };
   /** Desktop only: an arrow on the title's line, no circle. (A phone has its own button in `action`.) */
   deskBack?: { href: string; label: string };
@@ -28,7 +28,10 @@ export function PageHeader({ title, subtitle, back, deskBack, action, className 
         <Link
           href={back.href}
           aria-label={back.label}
-          className="flex size-[44px] shrink-0 items-center justify-center rounded-full bg-(--sp-icon-btn) text-(--sp-icon-btn-text) outline-none focus-visible:ring-3 focus-visible:ring-(--sp-ring) active:scale-95 [&_svg]:size-[24px]"
+          className={cn(
+            "flex size-[44px] shrink-0 items-center justify-center rounded-full bg-(--sp-icon-btn) text-(--sp-icon-btn-text) outline-none focus-visible:ring-3 focus-visible:ring-(--sp-ring) active:scale-95 [&_svg]:size-[24px]",
+            deskBack && "lg:hidden",
+          )}
         >
           <IconBack />
         </Link>
@@ -50,7 +53,7 @@ export function PageHeader({ title, subtitle, back, deskBack, action, className 
           <p className="mt-[calc(3px-0.125em)] -mb-[0.125em] truncate text-[0.6875rem] leading-[1.5] text-(--sp-text-muted)">{subtitle}</p>
         ) : null}
       </div>
-      {action ? <div className={cn("shrink-0", deskBack && "lg:hidden")}>{action}</div> : null}
+      {action ? <div className={cn("shrink-0", deskBack && !back && "lg:hidden")}>{action}</div> : null}
     </div>
   );
 }

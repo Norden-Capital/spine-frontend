@@ -14,7 +14,7 @@ export default async function GoalsPage() {
   // The dashboard gives the AVAILABLE balance (shown in "Add money").
   const [goals, dates, dashboard] = await Promise.all([getGoals(), getDateSettings(), getDashboard()]);
   return (
-    <div className="flex flex-col gap-4">
+    <div className="dk-fit dk-fit-col flex flex-col gap-4">
       <WalletPageHead title="Goals" subtitle="Money you put aside. It leaves your balance until you take it out." />
       {goals.ok ? (
         <GoalsManager

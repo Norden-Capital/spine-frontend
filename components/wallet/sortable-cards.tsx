@@ -19,10 +19,12 @@ import {
   arrayMove,
   sortableKeyboardCoordinates,
   useSortable,
+  rectSortingStrategy,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { IconGrip } from "@/components/catalog/catalog-dnd";
+import { useDesktop } from "@/components/desktop/use-desktop";
 import { api, errorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -80,6 +82,8 @@ export function SortableCardList({
   children: ReactNode;
 }) {
   const dndId = useId();
+  // Desktop: the cards are a grid (.dk-wcards).
+  const desktop = useDesktop();
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
     // Long-press: a normal swipe on the grip still scrolls the page.
@@ -97,8 +101,8 @@ export function SortableCardList({
       collisionDetection={closestCenter}
       onDragEnd={onDragEnd}
     >
-      <SortableContext items={ids} strategy={verticalListSortingStrategy}>
-        <ul className="flex flex-col gap-[12px]">{children}</ul>
+      <SortableContext items={ids} strategy={desktop ? rectSortingStrategy : verticalListSortingStrategy}>
+        <ul className="dk-wcards flex flex-col gap-[12px]">{children}</ul>
       </SortableContext>
     </DndContext>
   );

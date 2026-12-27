@@ -7,11 +7,13 @@ import Link from "next/link";
 import {
   BottomSheet,
   IconAdd,
+  IconButton,
   IconChevronRight,
   IconSavings,
   SpButton,
   SpField,
   SpInput,
+  TxHero,
 } from "@/components/spine-ui";
 import { api, ApiError, errorMessage, fieldErrorText } from "@/lib/api";
 import type { Category } from "@/lib/catalog-types";
@@ -36,6 +38,7 @@ import {
 } from "./currency-switch";
 import { CategoryIcon } from "@/components/expenses/category-icon";
 import { NoticeBox } from "@/components/admin/notice";
+import { Tip } from "@/components/ui/tip";
 import { CategorySelect } from "./form-bits";
 import { STATUS_TEXT, STATUS_WORDS, StatusIcon, TriBar } from "./tri-bar";
 import { SortableCard, SortableCardList, useCardOrder } from "./sortable-cards";
@@ -72,10 +75,28 @@ export function BudgetsManager({
   const month = budgetMonthOf(today);
 
   return (
-    <div className="dk-narrow flex flex-col gap-[12px]">
-      {budgets.length > 0 && <BudgetsMonthCard budgets={budgets} month={month} />}
+    <div className="dk-rep flex flex-col gap-[12px]">
+      <div className="dk-cat-add hidden lg:block">
+        <Tip label="Add a budget">
+          <IconButton label="Add a budget" icon={<IconAdd />} variant="ink" onClick={() => setAddOpen(true)} />
+        </Tip>
+      </div>
+      {/* Desktop: the budgets in one wide panel, the month at the right. A phone: one column ("contents" = no box). */}
+      <div className="dk-rep-box contents lg:block">
+      <div className="dk-rep-grid contents">
+      {budgets.length > 0 && (
+        <div className="dk-rep-side dk-rep-side-right dk-space-wallet contents lg:flex lg:flex-col lg:gap-[14px]">
+          <BudgetsMonthCard budgets={budgets} month={month} />
+          <EachDay budgets={budgets} daysLeft={month.daysLeft} />
+        </div>
+      )}
+      <div className={cn("dk-table dk-rep-table contents lg:block", budgets.length === 0 && "lg:col-span-2")}>
+      <h2 className={cn(PANEL_TITLE, budgets.length === 0 && "lg:hidden")}>
+        Monthly limits
+        <span className="text-[0.75rem] font-normal text-(--sp-text-muted)">{budgets.length} · drag to change the order</span>
+      </h2>
       <SpButton
-        className="w-full lg:w-fit"
+        className="w-full lg:hidden"
         icon={<IconAdd aria-hidden />}
         onClick={() => setAddOpen(true)}
         data-testid="budget-add"
@@ -99,6 +120,9 @@ export function BudgetsManager({
           ))}
         </SortableCardList>
       )}
+      </div>
+      </div>
+      </div>
 
       <BudgetSheet
         open={addOpen}
@@ -111,6 +135,38 @@ export function BudgetsManager({
   );
 }
 
+/** Desktop only: the title of the wide panel. */
+export const PANEL_TITLE =
+  "hidden items-center gap-[8px] px-[10px] pt-[18px] pb-[12px] text-[1.0625rem] leading-snug font-medium text-(--sp-text) lg:flex";
+
+/** Desktop only: how much is left for each day of the month, for every budget. */
+function EachDay({ budgets, daysLeft }: { budgets: Budget[]; daysLeft: number }) {
+  return (
+    <section aria-label="Left for each day" className="dk-rep-fill dk-rep-scroll hidden flex-col rounded-[24px] bg-(--sp-panel) p-[14px] lg:flex">
+      <h2 className="text-[0.9375rem] leading-snug font-medium text-(--sp-text)">Left for each day</h2>
+      <p className="mb-[10px] text-[0.6875rem] leading-snug text-(--sp-text-muted)">
+        {daysLeft} {daysLeft === 1 ? "day" : "days"} to go this month.
+      </p>
+      <ul className="flex flex-col gap-[4px]" data-scroll="">
+        {budgets.map((b) => {
+          const left = Number(b.limit) - Number(b.spent);
+          return (
+            <li key={b.id} className="flex items-center gap-[10px] rounded-[14px] bg-(--sp-soft) px-[10px] py-[8px] text-[0.75rem] text-(--sp-text)">
+              <span className="flex size-[30px] shrink-0 items-center justify-center rounded-full bg-(--sp-panel) [&_svg]:size-[14px]">
+                <CategoryIcon name={b.category?.icon ?? "banknote"} />
+              </span>
+              <span className="min-w-0 flex-1 truncate font-medium">{budgetName(b)}</span>
+              <span className={cn("font-semibold whitespace-nowrap tabular-nums", left < 0 && "text-(--sp-over)")}>
+                {left > 0 ? walletMoney(left / daysLeft, b.currency) : left < 0 ? "Over" : "Nothing left"}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 /** "All spending" or the category name. */
 export function budgetName(b: Budget): string {
   return b.category ? b.category.name : "All spending";
@@ -120,6 +176,8 @@ export function budgetName(b: Budget): string {
 export function perMonthText(b: Budget): string {
   return `${walletMoney(b.limit, b.currency)} a month`;
 }
+
+const SHORT = { OK: "On track", WARNING: "Near", EXCEEDED: "Over" } as const;
 
 /** One budget: whole card opens its page; the grip still drags (it sits above the link). */
 function BudgetCard({ b, busy, daysLeft }: { b: Budget; busy: boolean; daysLeft: number }) {
@@ -171,17 +229,23 @@ function BudgetCard({ b, busy, daysLeft }: { b: Budget; busy: boolean; daysLeft:
             </p>
             <p className={cn("flex items-center gap-[5px] text-right text-[0.8125rem] font-medium", STATUS_TEXT[b.status])}>
               <StatusIcon status={b.status} />
-              {STATUS_WORDS[b.status]} · {b.percent}%
+              {/* Desktop: narrow cards, one line. */}
+              <span className="lg:hidden">{STATUS_WORDS[b.status]}</span>
+              <span className="hidden lg:inline">{SHORT[b.status]}</span> · {b.percent}%
             </p>
           </div>
           <div className="pointer-events-none pr-[6px]">
             <TriBar percent={b.percent} label={`${name}: ${b.percent}% used`} />
           </div>
           <p aria-hidden className="pointer-events-none pr-[6px] text-[0.6875rem] leading-snug text-(--sp-text-muted) tabular-nums">
-            {spent} spent ·{" "}
+            {spent} spent
+            {/* Desktop: the days are in the card at the right. */}
+            <span className="lg:hidden">
+            {" "}·{" "}
             {over || left === 0
               ? `${days} to go`
               : `about ${walletMoney(left / daysLeft, b.currency)} a day for ${days}`}
+            </span>
           </p>
         </>
       )}
@@ -204,9 +268,27 @@ function BudgetsMonthCard({ budgets, month }: { budgets: Budget[]; month: Return
   const count = (s: Budget["status"]) => budgets.filter((b) => b.status === s).length;
   const big = walletMoneyParts(spent, currency);
   return (
+    <>
+    {/* Desktop: the same card as on the other pages. */}
+    <div className="hidden lg:block">
+      <TxHero
+        icon={<IconSavings aria-hidden />}
+        tag={month.name}
+        title="Spent in your budgets"
+        meta={[
+          `${count("OK")} on track`,
+          count("WARNING") ? `${count("WARNING")} near the limit` : null,
+          count("EXCEEDED") ? `${count("EXCEEDED")} over` : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+        amount={walletMoney(spent, currency)}
+        kind={`of ${walletMoney(limit, currency)}`}
+      />
+    </div>
     <section
       data-testid="budgets-month"
-      className="flex flex-col gap-[14px] rounded-(--sp-radius) bg-(--sp-card-front) p-[18px] text-(--sp-card-front-text)"
+      className="lg:hidden flex flex-col gap-[14px] rounded-(--sp-radius) bg-(--sp-card-front) p-[18px] text-(--sp-card-front-text)"
     >
       <div className="flex items-center justify-between text-[0.8125rem]">
         <span className="font-medium">{month.name}</span>
@@ -240,6 +322,7 @@ function BudgetsMonthCard({ budgets, month }: { budgets: Budget[]; month: Return
         ))}
       </div>
     </section>
+    </>
   );
 }
 

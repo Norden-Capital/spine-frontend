@@ -16,6 +16,11 @@ const LEVEL = [
   "bg-[color-mix(in_oklab,var(--sp-card-front)_82%,black)] text-white dark:bg-[color-mix(in_oklab,var(--sp-card-front)_72%,white)] dark:text-black",
 ];
 const CELL = "flex aspect-square items-center justify-center rounded-[8px] text-[11px] leading-none tabular-nums";
+/** A day of the month before or after: stripes, closed (not a link). */
+const CLOSED =
+  "text-(--sp-text-faint) [--line:6%] dark:[--line:9%] bg-[repeating-linear-gradient(135deg,color-mix(in_oklab,var(--sp-text)_2%,var(--sp-panel))_0_5px,color-mix(in_oklab,var(--sp-text)_var(--line),var(--sp-panel))_5px_10px)]";
+/** Desktop: 6 weeks are as high as 5 rows of squares. */
+const LOW_CELL = "aspect-[6/5]";
 const SWATCH = "size-[11px] rounded-[3px]";
 
 /** Month only: one square a day, Monday first. A day with spending opens the expense list of that day. */
@@ -26,7 +31,7 @@ export function DayGrid({
 }: {
   d: Dashboard;
   dateFormat: DateFormat;
-  /** Desktop: `d` is always this month, and the card is there with no spending too. */
+  /** Desktop: `d` is always this month, the card is there with no spending too, and it has 6 weeks in every month. */
   always?: boolean;
 }) {
   const outOf = new Map(d.daily.current.map((x) => [x.date, Number(x.out)]));
@@ -44,6 +49,16 @@ export function DayGrid({
     values.length === 1 ? 3 : Math.min(3, Math.floor((values.indexOf(v) / (values.length - 1)) * 4));
   const best = spent.filter((x) => x.out === top);
   const lead = (new Date(`${d.from}T00:00:00Z`).getUTCDay() + 6) % 7;
+  const cell = always ? cn(CELL, LOW_CELL) : CELL;
+  const closed = (n: number, from: string) =>
+    Array.from({ length: n }, (_, i) => {
+      const date = addDays(from, i);
+      return (
+        <li key={date} aria-hidden data-closed="">
+          <span className={cn(cell, CLOSED)}>{Number(date.slice(8))}</span>
+        </li>
+      );
+    });
   const name = (date: string) => shortDay(date, { dateFormat, weekday: true });
 
   return (
@@ -55,19 +70,20 @@ export function DayGrid({
           ))}
         </div>
         <ul className="mt-[5px] grid grid-cols-7 gap-[4px]">
+          {always ? closed(lead, addDays(d.from, -lead)) : null}
           {days.map((x, i) => {
             const day = i + 1;
             const today = x.date === d.today;
             const mark = today && "outline-2 outline-offset-1 outline-(--sp-text) font-semibold";
             const words = `${name(x.date)}${today ? ", today" : ""}: ${x.out > 0 ? formatMoney(x.out) : "nothing"}`;
             return (
-              <li key={x.date} style={i === 0 ? { gridColumnStart: lead + 1 } : undefined} aria-hidden={x.date > d.today || undefined}>
+              <li key={x.date} style={i === 0 && !always ? { gridColumnStart: lead + 1 } : undefined} aria-hidden={x.date > d.today || undefined}>
                 {x.out > 0 ? (
                   <Link
                     href={`/transactions?${filtersToQuery({ from: x.date, to: x.date, type: "EXPENSE" })}`}
                     aria-label={words}
                     className={cn(
-                      CELL,
+                      cell,
                       LEVEL[level(x.out)],
                       "active:scale-95 motion-reduce:active:scale-100",
                       mark || "outline-none",
@@ -77,9 +93,9 @@ export function DayGrid({
                     {day}
                   </Link>
                 ) : x.date > d.today ? (
-                  <span className={cn(CELL, "text-(--sp-text-faint)")}>{day}</span>
+                  <span className={cn(cell, "text-(--sp-text-faint)")}>{day}</span>
                 ) : (
-                  <span className={cn(CELL, "bg-(--sp-soft) text-(--sp-text-muted)", mark)}>
+                  <span className={cn(cell, "bg-(--sp-soft) text-(--sp-text-muted)", mark)}>
                     <span aria-hidden>{day}</span>
                     <span className="sr-only">{words}</span>
                   </span>
@@ -87,6 +103,7 @@ export function DayGrid({
               </li>
             );
           })}
+          {always ? closed(42 - lead - days.length, addDays(d.to, 1)) : null}
         </ul>
         <div aria-hidden className="mt-[12px] flex items-center justify-between gap-[8px] text-[10px] leading-snug text-(--sp-text-muted)">
           <span className="flex items-center gap-[5px]">

@@ -193,7 +193,7 @@ export function BalanceActivity({
 }) {
   const rows = [...(showNext && b.nextCut ? [nextRow(b, fmt)] : []), ...historyRows(b, history, fmt)];
   return (
-    <SectionCard title="Activity">
+    <SectionCard title="Activity" className="dk-bal-activity max-lg:order-4">
       <div className="pb-[4px]" data-testid="balance-activity">
         {rows.map((row) => (
           <div key={row.key} data-activity={row.kind === "guessed" || row.kind === "next" ? "cuts" : "real"}>

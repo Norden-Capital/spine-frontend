@@ -17,6 +17,7 @@ import {
   SpPanel,
   SpSelect,
   SpTextarea,
+  TxHero,
   CATEGORY_ICON_MAP,
 } from "@/components/spine-ui";
 import { api, ApiError, errorMessage, fieldErrorText } from "@/lib/api";
@@ -49,7 +50,8 @@ import { daysBetween, shortDay } from "@/lib/repeat-schedule";
 import { formatMoney } from "@/lib/transactions-types";
 import { SpLinkButton } from "@/components/transactions/sp-link";
 import { ConfirmSheet } from "@/components/admin/confirm-sheet";
-import { QuickSites } from "@/components/transactions/quick-sites";
+import { TxLogo } from "@/components/expenses/tx-logo";
+import { QuickSites, siteDomain, siteLogoUrls } from "@/components/transactions/quick-sites";
 import { ProofPicker, type ProofItem } from "@/components/transactions/proof-picker";
 
 const MONEY_ICON = <span className="text-[1rem] font-medium text-(--sp-text-muted)">$</span>;
@@ -301,13 +303,46 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
     }
   }
 
+  const domain = siteDomain(website);
+  const category = categories.find((x) => x.id === categoryId);
+  /** The fields of all cuts; the desktop has them in two halves. */
+  const cutFields = (part: CutPart) =>
+    cuts.map((c, i) => (
+      <CutFields
+        key={c.key}
+        part={part}
+        cut={c}
+        n={i + 1}
+        many={many}
+        today={today}
+        onChange={(patch) => patchCut(c.key, patch)}
+        onRemove={() => setCuts((list) => (list.length > 1 ? list.filter((x) => x.key !== c.key) : list))}
+      />
+    ));
+  const proof = (
+    <>
+      <ProofPicker items={proofs} onChange={setProofs} surface="panel" />
+      {done.length === 0 && (
+        <p className="px-[4px] text-[0.6875rem] leading-snug text-(--sp-text-muted)">
+          Required. “Add balance” turns on once a proof is added.
+        </p>
+      )}
+    </>
+  );
+  const noteBox = (
+      <SpPanel className="dk-bf-note max-lg:order-5" title="Note" description="(optional)">
+        <SpTextarea aria-label="Note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
+      </SpPanel>
+  );
+
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-[16px]" noValidate data-testid="balance-form">
-      {/* Desktop: two columns. A phone: one ("contents" = no box). */}
-      <div className="contents lg:grid lg:items-start lg:gap-[18px] xl:grid-cols-[minmax(0,1fr)_360px]">
-      <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-[16px]">
-      <SpPanel title="The account">
-        <div className="space-y-[16px]">
+      {/* Desktop (desktop.css, .dk-bf): the account, the amount and day of each cut, the proof and the note | the first
+          top-up and how often | quick pick | the alerts, what it will be and the buttons. A phone: one column ("contents" = no box), in the order of `order-…`. */}
+      <div className="dk-bf contents" data-edit={edit ? "" : undefined}>
+      <div className="dk-bf-a contents">
+      <SpPanel title="The account" className="dk-bf-account max-lg:order-1">
+        <div className="dk-bf-pair space-y-[16px] lg:grid lg:grid-cols-2 lg:gap-x-[10px] lg:gap-y-[14px] lg:space-y-0">
           <SpField label="Name" htmlFor="b-name">
             <SpInput
               id="b-name"
@@ -318,7 +353,7 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
               autoComplete="off"
             />
           </SpField>
-          <SpField label="Website" optional htmlFor="b-site" hint="We show the site's logo, like on expenses.">
+          <SpField label="Website" optional htmlFor="b-site" hint={<span className="lg:hidden">We show the site&apos;s logo, like on expenses.</span>}>
             <SpInput
               id="b-site"
               icon={<GlobeIcon aria-hidden />}
@@ -331,7 +366,11 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
               maxLength={255}
             />
           </SpField>
-          <QuickSites value={website} onPick={setWebsite} surface="panel" />
+          {/* Desktop: a column of its own. */}
+          <div className="lg:hidden">
+            <QuickSites value={website} onPick={setWebsite} surface="panel" />
+          </div>
+          <div className="lg:col-span-2">
           <SpField label="Category" htmlFor="b-cat" hint="Recharges are saved as expenses in this category.">
             <SpSelect
               id="b-cat"
@@ -341,14 +380,28 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
               options={options}
             />
           </SpField>
+          </div>
         </div>
       </SpPanel>
-
+      {/* Desktop: this half of the cuts and the proof are here; a phone has them in the panels below. */}
+      <SpPanel title={many ? "The cuts" : "The cut"} className="max-lg:hidden">
+        <div className="space-y-[14px]">{cutFields("amount")}</div>
+      </SpPanel>
       {!edit && (
-        <SpPanel title="First top-up">
+        <SpPanel title="Proof" className="max-lg:hidden">
+          <div className="space-y-[8px]">{proof}</div>
+        </SpPanel>
+      )}
+      {noteBox}
+      </div>
+
+      <div className="dk-bf-b contents">
+      {!edit && (
+        <SpPanel title="First top-up" className="max-lg:order-2">
           <div className="space-y-[16px]">
             <AmountField
               id="b-bal"
+              className="lg:px-0 lg:pt-0 lg:pb-[6px]"
               label="Amount"
               symbol="$"
               value={start}
@@ -357,14 +410,9 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
               canDecrement={(Number(start) || 0) >= 10}
             />
             <DateField label="Date" value={startDay} onChange={setStartDay} today={today} max={today} surface="panel" />
-            <div className="space-y-[8px]">
+            <div className="space-y-[8px] lg:hidden">
               <p className="px-[4px] text-[0.8125rem] leading-snug font-medium text-(--sp-text)">Proof</p>
-              <ProofPicker items={proofs} onChange={setProofs} surface="panel" />
-              {done.length === 0 && (
-                <p className="px-[4px] text-[0.6875rem] leading-snug text-(--sp-text-muted)">
-                  Required. “Add balance” turns on once a proof is added.
-                </p>
-              )}
+              {proof}
             </div>
             <div className="flex gap-[10px] rounded-[16px] bg-[color-mix(in_oklab,var(--sp-card-front)_12%,var(--sp-panel))] px-[14px] py-[12px]">
               <span className="mt-[1px] text-(--sp-card-front) [&_svg]:size-[18px]">
@@ -378,8 +426,7 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
           </div>
         </SpPanel>
       )}
-
-      <SpPanel title="The cuts" description={many ? "Each cut is taken on its own day." : undefined}>
+      <SpPanel title={<><span className="lg:hidden">The cuts</span><span className="max-lg:hidden">How often it is cut</span></>} className="max-lg:order-3" description={many ? "Each cut is taken on its own day." : undefined}>
         <div className="space-y-[16px]">
           {edit && (
             <p className="rounded-[16px] bg-(--sp-soft) px-[14px] py-[12px] text-[0.75rem] leading-snug text-(--sp-text-2)">
@@ -387,17 +434,8 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
               change it, use “Fix the real balance” on the balance page.
             </p>
           )}
-          {cuts.map((c, i) => (
-            <CutFields
-              key={c.key}
-              cut={c}
-              n={i + 1}
-              many={many}
-              today={today}
-              onChange={(patch) => patchCut(c.key, patch)}
-              onRemove={() => setCuts((list) => (list.length > 1 ? list.filter((x) => x.key !== c.key) : list))}
-            />
-          ))}
+          <div className="space-y-[16px] lg:hidden">{cutFields("all")}</div>
+          <div className="space-y-[16px] max-lg:hidden">{cutFields("often")}</div>
           <SpButton
             type="button"
             variant="secondary"
@@ -430,10 +468,13 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
           )}
         </div>
       </SpPanel>
-
       </div>
-      <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-[16px]">
-      <SpPanel title="Alerts">
+
+      <SpPanel className="dk-bf-q hidden lg:block">
+        <QuickSites value={website} onPick={setWebsite} surface="panel" />
+      </SpPanel>
+
+      <SpPanel title="Alerts" className="dk-bf-l max-lg:order-4">
         <div className="space-y-[16px]">
           <SpField
             label="Low limit"
@@ -470,13 +511,10 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
         </div>
       </SpPanel>
 
-      <SpPanel title="Note" description="(optional)">
-        <SpTextarea aria-label="Note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
-      </SpPanel>
-
+      <div className="dk-bf-p contents">
       {/* Live preview of the guess: white text only on the purple card. */}
       <div
-        className="rounded-(--sp-radius) bg-(--sp-card-front) px-[17px] py-[16px] text-(--sp-card-front-text)"
+        className="rounded-(--sp-radius) bg-(--sp-card-front) px-[17px] py-[16px] text-(--sp-card-front-text) max-lg:order-6 lg:hidden"
         aria-live="polite"
         data-testid="balance-preview"
       >
@@ -493,15 +531,36 @@ function BalanceFormBody({ balance, categories, today, onSaved }: Props & { onSa
         </p>
       </div>
 
+      {/* Desktop: the same as the card you get on the Balances page. */}
+      <section aria-label="Preview" className="dk-bf-card hidden lg:block">
+        <TxHero
+          className="min-h-[187px]"
+          icon={<TxLogo logoUrls={domain ? siteLogoUrls(domain) : null} icon={category?.icon ?? "receipt"} />}
+          tag="Company"
+          title={name.trim() || "New balance"}
+          meta={
+            preview
+              ? [many ? `${cuts.length} cuts` : "", preview.line].filter(Boolean).join(" · ") || "Type the first top-up"
+              : "Type the cut to see when it runs out"
+          }
+          amount={formatMoney(preview?.month ?? 0)}
+          kind="a month"
+        />
+      </section>
+
       {error && (
-        <p role="alert" className="px-[4px] text-[0.8125rem] leading-snug text-(--sp-danger)">
+        <p role="alert" className="max-lg:order-7 px-[4px] text-[0.8125rem] leading-snug text-(--sp-danger)">
           {error}
         </p>
       )}
 
-      {edit && <DeleteBalance id={balance.id} name={balance.name} onDeleted={onSaved} />}
+      {edit && (
+        <div className="max-lg:order-8">
+          <DeleteBalance id={balance.id} name={balance.name} onDeleted={onSaved} />
+        </div>
+      )}
 
-      <div className="dk-save sticky bottom-0 z-10 -mx-(--sp-gutter) bg-linear-to-t from-(--sp-bg) from-70% to-transparent px-(--sp-gutter) pt-[20px] pb-[calc(env(safe-area-inset-bottom)+12px)]">
+      <div className="dk-save max-lg:order-9 sticky bottom-0 z-10 -mx-(--sp-gutter) bg-linear-to-t from-(--sp-bg) from-70% to-transparent px-(--sp-gutter) pt-[20px] pb-[calc(env(safe-area-inset-bottom)+12px)]">
         <div className="grid grid-cols-[1fr_2fr] gap-[8px]">
           <SpLinkButton href={edit ? balancePath(balance.id) : "/balances"} variant="secondary" size="lg">
             Cancel
@@ -624,15 +683,19 @@ function RemindDays({ value, onChange }: { value: number[]; onChange: (days: num
           )}
         </div>
       )}
-      <p className="px-[4px] text-[0.6875rem] leading-snug text-(--sp-text-muted)">
+      <p className="px-[4px] text-[0.6875rem] leading-snug text-(--sp-text-muted) lg:hidden">
         Tap to turn a day on or off. Up to {MAX_REMIND_DAYS} days, from {REMIND_MIN} to {REMIND_MAX}.
       </p>
     </div>
   );
 }
 
+/** "all" = a phone. The desktop has two halves: the amount and the day in the first column, how often in the second. */
+type CutPart = "all" | "amount" | "often";
+
 /** One cut's fields. `many` = 2+ cuts: a "Cut N" header, a remove button and a label field. */
 function CutFields({
+  part,
   cut,
   n,
   many,
@@ -640,6 +703,7 @@ function CutFields({
   onChange,
   onRemove,
 }: {
+  part: CutPart;
   cut: CutState;
   n: number;
   many: boolean;
@@ -648,7 +712,7 @@ function CutFields({
   onRemove: () => void;
 }) {
   const { kind, count, custom } = cut;
-  const id = n === 1 ? "b-cut" : `b-cut-${n}`;
+  const id = `${n === 1 ? "b-cut" : `b-cut-${n}`}${part === "all" ? "" : `-${part}`}`;
   const value = money(cut.amount);
   const limits = UNIT_LIMITS[kind];
 
@@ -663,22 +727,36 @@ function CutFields({
     frequency(kind, c, { countText: Number(digits) > limits.max ? String(c) : digits });
   }
 
+  const nextCut = (
+    <DateField
+      label="Next cut"
+      value={cut.nextCut}
+      onChange={(d) => onChange({ nextCut: d, nextTouched: true })}
+      hint={many || part !== "all" ? undefined : "Spine counts the cuts from this day."}
+      today={today}
+      surface="panel"
+    />
+  );
+
   return (
     <div className={many && n > 1 ? "space-y-[16px] border-t border-(--sp-divider) pt-[16px]" : "space-y-[16px]"} data-testid="balance-cut">
       {many && (
-        <div className="-my-[6px] flex items-center justify-between gap-[8px]">
-          <p className="text-[0.8125rem] leading-[1.5] font-semibold text-(--sp-text)">Cut {n}</p>
-          <IconButton
+        <div className={part === "often" ? "" : "-my-[6px] flex items-center justify-between gap-[8px]"}>
+          <p className="min-w-0 truncate text-[0.8125rem] leading-[1.5] font-semibold text-(--sp-text)">
+            Cut {n}
+            {part === "often" && cut.label.trim() ? <span className="font-normal text-(--sp-text-muted)"> · {cut.label.trim()}</span> : null}
+          </p>
+          {part === "often" ? null : <IconButton
             type="button"
             variant="ghost"
             label={`Remove cut ${n}`}
             icon={<IconDelete aria-hidden />}
             className="-mr-[10px] text-(--sp-text-muted)"
             onClick={onRemove}
-          />
+          />}
         </div>
       )}
-      {many && (
+      {many && part !== "often" && (
         <SpField label="Label" optional htmlFor={`${id}-label`}>
           <SpInput
             id={`${id}-label`}
@@ -690,10 +768,11 @@ function CutFields({
           />
         </SpField>
       )}
+      {part === "often" ? null : <div className={part === "all" ? undefined : "dk-bf-pair grid grid-cols-[1fr_1.25fr] items-start gap-[10px]"}>
       <SpField
         label={many ? "Amount" : "Each cut"}
         htmlFor={id}
-        hint={many ? undefined : "How much the account takes each time."}
+        hint={many || part !== "all" ? undefined : "How much the account takes each time."}
         error={cut.amount.trim() !== "" && !value ? "Please type an amount above 0." : undefined}
       >
         <SpInput
@@ -706,10 +785,12 @@ function CutFields({
           className="tabular-nums"
         />
       </SpField>
+      {part === "amount" ? nextCut : null}
+      </div>}
 
       {/* How often: chips + Custom…, like the repeat expenses. */}
-      <div className="space-y-[8px]" role="group" aria-labelledby={`${id}-often-label`}>
-        <p id={`${id}-often-label`} className="px-[4px] text-[0.8125rem] leading-snug font-medium text-(--sp-text)">
+      {part === "amount" ? null : <div className="space-y-[8px]" role="group" aria-labelledby={`${id}-often-label`}>
+        <p id={`${id}-often-label`} className={part === "often" ? "sr-only" : "px-[4px] text-[0.8125rem] leading-snug font-medium text-(--sp-text)"}>
           How often{many ? <span className="sr-only">, cut {n}</span> : null}
         </p>
         <div className="chip-row">
@@ -767,16 +848,9 @@ function CutFields({
             </p>
           </div>
         )}
-      </div>
+      </div>}
 
-      <DateField
-        label="Next cut"
-        value={cut.nextCut}
-        onChange={(d) => onChange({ nextCut: d, nextTouched: true })}
-        hint={many ? undefined : "Spine counts the cuts from this day."}
-        today={today}
-        surface="panel"
-      />
+      {part === "all" ? nextCut : null}
     </div>
   );
 }

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export type SpPanelProps = {
-  title?: string;
+  title?: ReactNode;
   /** Gray line under the title. */
   description?: string;
   /** Right of the title, e.g. a link or a count. */

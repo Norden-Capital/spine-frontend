@@ -24,7 +24,7 @@ import { TxLogo } from "@/components/expenses/tx-logo";
 import { SpLinkButton } from "@/components/transactions/sp-link";
 import { api, ApiError, errorMessage } from "@/lib/api";
 import type { Category } from "@/lib/catalog-types";
-import { parseAmountInput, type TxType } from "@/lib/transactions-types";
+import { formatMoney, parseAmountInput, type TxType } from "@/lib/transactions-types";
 import {
   DEFAULT_REMIND_DAYS,
   REMIND_CHOICES,
@@ -148,9 +148,20 @@ export function CompanyRecurringManager({
       ) : (
         <>
         <RepeatDesk
-          items={list}
-          due={due}
-          view={(r) => companyView(r, due.find((o) => o.recurringId === r.id)?.dueDate)}
+          items={list.map((r) => {
+            const waiting = due.filter((o) => o.recurringId === r.id);
+            return {
+              id: r.id,
+              category: r.category.name,
+              view: companyView(r, waiting[0]?.dueDate),
+              value: Number(r.amount),
+              repeat: r,
+              due: waiting[0],
+              waiting: waiting.map((o) => o.dueDate),
+            };
+          })}
+          tag="Company"
+          total={(n) => formatMoney(n)}
           today={today}
           onOpen={(id) => {
             setSheetId(id);

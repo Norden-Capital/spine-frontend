@@ -13,7 +13,7 @@ export const instant = false;
 export default async function BudgetsPage() {
   const [budgets, categories, dates] = await Promise.all([getBudgets(), getWalletCategories(), getDateSettings()]);
   return (
-    <div className="flex flex-col gap-4">
+    <div className="dk-fit dk-fit-col flex flex-col gap-4">
       <WalletPageHead title="Budgets" subtitle="Monthly limits. Tap one to see its details." />
       {budgets.ok ? (
         <BudgetsManager

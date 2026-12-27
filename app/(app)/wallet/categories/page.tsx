@@ -15,7 +15,7 @@ export const instant = false;
 export default async function WalletCategoriesPage({ searchParams }: PageProps<"/wallet/categories">) {
   const [params, categories, icons] = await Promise.all([searchParams, getAllWalletCategories(), getCategoryIcons()]);
   return (
-    <div className="flex flex-col gap-4">
+    <div className="dk-adm flex flex-col gap-4">
       <WalletPageHead title="Categories" subtitle="Only for your wallet." />
       <CatalogAdmin
         categories={categories.ok ? categories.data : null}

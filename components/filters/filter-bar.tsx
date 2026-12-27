@@ -8,6 +8,7 @@ import { addMonths, formatMoney, signedMoney, type Currency } from "@/lib/transa
 import { CategoryIcon } from "@/components/expenses/category-icon";
 import { ActiveFilters, PeriodBar, SearchBar, SpMoney, type ActiveFilter } from "@/components/spine-ui";
 import { Rail } from "@/components/desktop/rail";
+import { walletPill } from "@/components/nav/wallet-rail";
 import { FilterSheet, type PersonOption } from "./filter-sheet";
 import { longMonth } from "./period";
 
@@ -189,6 +190,7 @@ export function FilterBar({
     <div className="flex flex-col gap-3">
       {/* Desktop: the tool pill on the left edge (on a phone the type is in the filter sheet). */}
       <Rail
+        above={apiPath === "/wallet/transactions" ? walletPill("/wallet/transactions") : undefined}
         label="Type"
         value={filters.type ?? "ALL"}
         onChange={(v) => {
